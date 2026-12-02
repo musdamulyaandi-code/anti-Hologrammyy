@@ -1,0 +1,12 @@
+{
+  "appId": "com.antihologram.app",
+  "appName": "ANTI-HOLOGRAM",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#fdf0e4",
+    "adjustMarginsForEdgeToEdge": "auto"
+  }
+}

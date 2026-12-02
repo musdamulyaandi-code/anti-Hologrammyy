@@ -1,0 +1,143 @@
+name: Build APK
+
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build dan terbitkan APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@v4
+
+      - name: Pasang Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Pasang Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Baca versi
+        id: ver
+        run: |
+          V=$(tr -d ' \r\n' < VERSION)
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "Versi $V, build #${{ github.run_number }}" | tee "$RUNNER_TEMP/build.log"
+
+      - name: Pasang Capacitor
+        run: npm install --no-audit --no-fund 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+
+      - name: Siapkan file web (offline + font)
+        run: node scripts/prepare-web.mjs 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+
+      - name: Buat proyek Android
+        run: |
+          {
+            npx cap add android
+            node scripts/patch-android.mjs "${{ steps.ver.outputs.version }}" "${{ github.run_number }}"
+            npx cap sync android
+          } 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+
+      - name: Build APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+
+      - name: Tanda tangani APK
+        id: sign
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::warning title=APK belum diterbitkan::Secret KEYSTORE_PASSWORD belum ada. Tambahkan di Settings > Secrets and variables > Actions, lalu jalankan build lagi."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          IN=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          APK="AntiHologram-v${{ steps.ver.outputs.version }}.apk"
+          {
+            "$BT/zipalign" -f -p 4 "$IN" aligned.apk
+            "$BT/apksigner" sign --ks signing/release.p12 --ks-type PKCS12 --ks-key-alias antihologram \
+              --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD --out "$APK" aligned.apk
+            "$BT/apksigner" verify --print-certs "$APK"
+          } 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+          echo "apk=$APK" >> "$GITHUB_OUTPUT"
+          echo "sha=$(sha256sum "$APK" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Terbitkan di Releases
+        if: steps.sign.outputs.signed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: v${{ steps.ver.outputs.version }}
+          APK: ${{ steps.sign.outputs.apk }}
+          SHA: ${{ steps.sign.outputs.sha }}
+        run: |
+          cat > notes.md <<EOF
+          ## 📲 ANTI-HOLOGRAM ${V}
+
+          ANTI-HOLOGRAM sebagai aplikasi Android: ikon sendiri, tanpa bilah Chrome, bisa dibuka offline.
+
+          ### Cara instal
+          1. Unduh **${APK}** di bagian *Assets* di bawah.
+          2. Buka file APK di HP Android.
+          3. Izinkan **"Instal dari sumber tidak dikenal"** jika diminta.
+          4. Ketuk **Instal**. Untuk update, instal versi baru di atas versi lama; data tetap ada.
+
+          **Persyaratan:** Android 6.0 ke atas.
+
+          ### 🔐 Verifikasi
+          SHA-256: \`${SHA}\`
+
+          _Build #${{ github.run_number }} dari commit ${GITHUB_SHA::7}._
+          EOF
+          if gh release view "$V" >/dev/null 2>&1; then
+            gh release upload "$V" "$APK" --clobber
+            gh release edit "$V" --notes-file notes.md
+          else
+            gh release create "$V" "$APK" --title "ANTI-HOLOGRAM $V" --notes-file notes.md --target "$GITHUB_SHA"
+          fi
+
+      - name: Catat error kalau gagal
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          L="$RUNNER_TEMP/build.log"
+          [ -f "$L" ] || echo "(log kosong)" > "$L"
+          {
+            echo "Build #${{ github.run_number }} gagal di commit ${GITHUB_SHA::7} (${GITHUB_REF_NAME})."
+            echo
+            echo '```'
+            grep -n -E "What went wrong|error:|ERROR|ERR!|FAILED|Error:" "$L" | head -n 40 || true
+            echo '--- akhir log ---'
+            tail -n 120 "$L"
+            echo '```'
+          } > report.md
+          N=$(gh issue list --state all --search "Log build APK in:title" --json number --jq '.[0].number // empty' 2>/dev/null || true)
+          if [ -n "$N" ]; then
+            gh issue comment "$N" --body-file report.md || true
+          else
+            gh issue create --title "Log build APK" --body-file report.md || true
+          fi

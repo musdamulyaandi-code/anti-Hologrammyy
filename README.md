@@ -1,1 +1,31 @@
-# anti-Hologrammyy
+# ANTI-HOLOGRAM — versi Android (APK)
+
+ANTI-HOLOGRAM (kokpit eksekusi, blueprint project, pemecah kebuntuan) yang dibungkus jadi aplikasi Android dengan [Capacitor](https://capacitorjs.com). APK dibuat otomatis oleh GitHub Actions dan diterbitkan di halaman **Releases**.
+
+## Unduh dan instal
+1. Buka **Releases**, pilih versi terbaru, unduh `AntiHologram-vX.Y.Z.apk`.
+2. Buka file APK di HP, izinkan "Instal dari sumber tidak dikenal", lalu ketuk **Instal**.
+3. Untuk update, instal versi baru di atas versi lama. Data tetap ada.
+
+## Pindah data dari versi Chrome
+Data versi Chrome dan versi APK terpisah. Di versi Chrome ketuk **⬇️ Export JSON**, lalu di APK ketuk **⬆️ Import JSON** dan pilih file tadi.
+
+## Isi repo
+- `web/` — file asli aplikasi (index.html, manifest, ikon). Ganti `web/index.html` untuk memperbarui aplikasi.
+- `scripts/prepare-web.mjs` — menyalin `web/` ke `www/`, mengunduh font agar offline, dan menyisipkan `scripts/apk-shim.js`.
+- `scripts/apk-shim.js` — penyesuaian khusus APK: mode aplikasi, font lokal, simpan file lewat Documents dan menu bagikan.
+- `scripts/patch-android.mjs` — memasang ikon, layar pembuka, izin mikrofon, dan nomor versi ke proyek Android.
+- `native/res/` — ikon dan layar pembuka Android.
+- `signing/release.p12` — kunci tanda tangan APK (terenkripsi; kata sandinya ada di secret `KEYSTORE_PASSWORD`).
+- `VERSION` — nomor versi rilis. Naikkan untuk membuat rilis baru.
+- `.github/workflows/build-apk.yml` — build APK otomatis setiap ada perubahan.
+
+## Penyiapan sekali saja
+Tambahkan secret `KEYSTORE_PASSWORD` di **Settings → Secrets and variables → Actions**. Tanpa secret ini APK tetap dibuild tetapi tidak diterbitkan. Jangan ganti kunci: APK dengan kunci berbeda tidak bisa meng-update APK lama.
+
+Kalau build gagal, ringkasan error-nya dicatat di issue **Log build APK**.
+
+## Catatan versi 1.0.0
+- Offline penuh: semua file dan font ada di dalam APK.
+- Export JSON dan unduh audio: file disimpan ke `Documents/ANTI-HOLOGRAM` (Android 11+) dan bisa langsung dibagikan.
+- Menyusul di update berikutnya: kartu status notifikasi, alarm yang tetap bunyi saat aplikasi ditutup, transkrip suara, widget.

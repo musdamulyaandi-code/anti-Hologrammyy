@@ -1,0 +1,9 @@
+# Dibuat otomatis saat build
+node_modules/
+package-lock.json
+www/
+android/
+*.apk
+sha256.txt
+notes.md
+report.md
