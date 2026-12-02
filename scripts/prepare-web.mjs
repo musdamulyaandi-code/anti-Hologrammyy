@@ -106,5 +106,11 @@ html = head
   ? html.slice(0, head.index + head[0].length) + '\n' + tag + html.slice(head.index + head[0].length)
   : tag + html;
 
+// 4) Mode launcher di akhir <body> (butuh DOM dan fungsi aplikasi yang sudah dimuat)
+const launcher = await fs.readFile(path.join(ROOT, 'scripts', 'apk-launcher.js'), 'utf8');
+const endBody = html.lastIndexOf('</body>');
+const launcherTag = `<script>\n${launcher}</script>\n`;
+html = endBody >= 0 ? html.slice(0, endBody) + launcherTag + html.slice(endBody) : html + launcherTag;
+
 await fs.writeFile(htmlPath, html);
 console.log('www/ siap:', (await fs.readdir(OUT)).join(', '));

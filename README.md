@@ -40,3 +40,10 @@ Kalau build gagal, ringkasan error-nya dicatat di issue **Log build APK**.
 ## Catatan versi 1.3.0
 - Widget Kokpit: perbesar widget sampai kira-kira 4x4 untuk tampilan seperti Kokpit Eksekusi (cincin hitung mundur, target, jam mulai-selesai, progres checklist, tombol Macet dan Selesai / Lapor). Ukuran kecil tetap kartu ringkas.
 - Saat laporan menunggu: tombol Jalan, Sebagian, Kepotong langsung dari widget.
+
+## Catatan versi 1.4.0 — mode launcher
+- ANTI-HOLOGRAM bisa jadi layar utama HP: Pengaturan → Aplikasi → Aplikasi default → Aplikasi layar utama → ANTI-HOLOGRAM. Tombol Home membuka ANTI-HOLOGRAM penuh.
+- Tombol ▦ di header membuka laci aplikasi: cari, ⭐ favorit, 🕘 terakhir dibuka, tekan lama untuk menu.
+- Wajib lapor: saat ada laporan menunggu, aplikasi dari laci terkunci 🔒 sampai lapor (satu ketukan: Jalan / Sebagian / Kepotong). Aplikasi penting 🛡️ (Telepon, Pesan, WhatsApp, Kamera, Maps, Jam, Pengaturan) selalu boleh dibuka; daftarnya bisa diubah lewat tekan lama ikon.
+- Tombol Back menutup kartu, laci, atau jendela lebih dulu; tidak lagi menutup aplikasi.
+- Kembali ke launcher bawaan: tombol "Atur layar utama" di laci, lalu pilih launcher bawaan. Pengaman: kalau aplikasi gagal terbuka berulang, layar utama menampilkan tombol darurat.

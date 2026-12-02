@@ -325,6 +325,9 @@
   if (isNative()) startNative();
   else window.addEventListener('load', function () { if (isNative()) startNative(); });
 
+  // Dipakai scripts/apk-launcher.js (mode launcher).
+  window.AH_APK = { isNative: isNative, plugin: plugin, state: state, toast: toast };
+
   // 3) Font Google -> salinan lokal di dalam APK (tetap tampil saat offline).
   try {
     var hrefDesc = Object.getOwnPropertyDescriptor(HTMLLinkElement.prototype, 'href');

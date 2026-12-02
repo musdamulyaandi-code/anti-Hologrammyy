@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tema layar utama (HomeActivity): polos, warna sama dengan aplikasi, tanpa animasi -->
+    <style name="AhHomeTheme" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/ah_icon_bg</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:statusBarColor">#FDF0E4</item>
+        <item name="android:navigationBarColor">#FDF0E4</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

@@ -89,6 +89,49 @@ if (!manifest.includes('AhWidgetProvider')) {
   console.log('widget terdaftar di manifest');
 }
 
+// 2d) Mode launcher: HomeActivity sebagai layar utama + izin melihat daftar aplikasi
+if (!manifest.includes('HomeActivity')) {
+  const home = `
+        <activity
+            android:name="com.antihologram.app.HomeActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:stateNotNeeded="true"
+            android:clearTaskOnLaunch="true"
+            android:resumeWhilePausing="true"
+            android:taskAffinity="com.antihologram.app.home"
+            android:theme="@style/AhHomeTheme"
+            android:label="ANTI-HOLOGRAM">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+`;
+  const at = manifest.lastIndexOf('</application>');
+  manifest = manifest.slice(0, at) + home.trimStart().replace(/^/, '    ') + '    ' + manifest.slice(at);
+  console.log('HomeActivity terdaftar di manifest');
+}
+if (!manifest.includes('android.intent.category.LAUNCHER" />\n        </intent>')) {
+  const queries = `    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
+    </queries>
+`;
+  const at = manifest.lastIndexOf('</manifest>');
+  manifest = manifest.slice(0, at) + queries + manifest.slice(at);
+  console.log('queries ditambahkan (daftar aplikasi)');
+}
+await fs.writeFile(manifestPath, manifest);
+
 // 3) Layar pembuka: warna latar ikon (Android 12+) dan gambar sendiri (Android 11 ke bawah)
 const stylesPath = path.join(RES, 'values', 'styles.xml');
 let styles = await readIf(stylesPath);
