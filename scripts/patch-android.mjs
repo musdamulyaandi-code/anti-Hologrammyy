@@ -60,6 +60,35 @@ if (missing.length) {
 }
 console.log('izin ditambahkan:', missing.join(', ') || '-');
 
+// 2b) Kode Java: widget, plugin jembatan, dan MainActivity yang mendaftarkan plugin
+const javaDir = path.join(MAIN, 'java', 'com', 'antihologram', 'app');
+await fs.mkdir(javaDir, { recursive: true });
+for (const f of await fs.readdir(path.join(ROOT, 'native', 'java'))) {
+  await fs.copyFile(path.join(ROOT, 'native', 'java', f), path.join(javaDir, f));
+  console.log('java:', f);
+}
+
+// 2c) Daftarkan widget di manifest
+if (!manifest.includes('AhWidgetProvider')) {
+  const receiver = `
+        <receiver
+            android:name="com.antihologram.app.AhWidgetProvider"
+            android:exported="true"
+            android:label="ANTI-HOLOGRAM">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/ah_widget_info" />
+        </receiver>
+`;
+  const at = manifest.lastIndexOf('</application>');
+  manifest = manifest.slice(0, at) + receiver.trimStart().replace(/^/, '    ') + '    ' + manifest.slice(at);
+  await fs.writeFile(manifestPath, manifest);
+  console.log('widget terdaftar di manifest');
+}
+
 // 3) Layar pembuka: warna latar ikon (Android 12+) dan gambar sendiri (Android 11 ke bawah)
 const stylesPath = path.join(RES, 'values', 'styles.xml');
 let styles = await readIf(stylesPath);

@@ -193,9 +193,43 @@
     }
   }
 
+  // Widget layar utama: kirim status terbaru, terima aksi dari tombolnya.
+  var AW = null;
+  function aw() { if (!AW && isNative()) AW = plugin('AhWidget'); return AW; }
+  function hm(ms) { var d = new Date(ms); return String(d.getHours()).padStart(2, '0') + '.' + String(d.getMinutes()).padStart(2, '0'); }
+  function widgetState() {
+    var s = state(); if (!s) return null;
+    var t = s.activeTimer, p = s.pendingReport, hx = false;
+    try { hx = !!(window.AH19 && typeof AH19.hectic === 'function' && AH19.hectic()); } catch (e) { }
+    if (p) return { title: '⏰ Laporan menunggu', body: String(p.target || 'Sesi fokus'), aksi: 'lapor', endMs: '0' };
+    if (t && t.endMs) return { title: '⏱️ Fokus sampai ' + hm(t.endMs), body: String(t.target || ''), aksi: 'fokus', endMs: String(Math.round(t.endMs)) };
+    if (hx) return { title: '🌪️ Mode hectic', body: 'Pegang HP? Lapor posisi, satu ketukan.', aksi: 'posisi', endMs: '0' };
+    var el = document.getElementById('abcTarget');
+    var next = el && el.value ? String(el.value).trim() : '';
+    return next
+      ? { title: '🎯 Berikutnya: ' + next.slice(0, 80), body: 'Ketuk ⏱️ Fokus untuk mulai.', aksi: 'fokus', endMs: '0' }
+      : { title: '🎯 ANTI-HOLOGRAM siap', body: 'Tulis satu aksi kecil, lalu mulai.', aksi: 'fokus', endMs: '0' };
+  }
+  var widgetSig = null;
+  function syncWidget() {
+    var W = aw(); if (!W) return;
+    var w = widgetState(); if (!w) return;
+    var sig = JSON.stringify(w);
+    if (sig === widgetSig) return;
+    widgetSig = sig;
+    W.update(w).catch(function () { widgetSig = null; });
+  }
+
   function startNative() {
     var L = ln(); if (!L) return;
     refreshPerm();
+    var W = aw();
+    if (W) {
+      try { W.addListener('aksi', function (ev) { if (ev && ev.aksi) runAksi(ev.aksi); }); } catch (e) { }
+      W.takeLaunchAksi().then(function (r) { if (r && r.aksi) runAksi(r.aksi); }).catch(function () { });
+      setInterval(syncWidget, 2000);
+      document.addEventListener('visibilitychange', function () { if (document.hidden) syncWidget(); });
+    }
     try {
       L.addListener('localNotificationActionPerformed', function (ev) {
         var a = ev && ev.actionId;
