@@ -50,11 +50,16 @@ const PERMISSIONS = [
   'android.permission.USE_EXACT_ALARM',
   'android.permission.SCHEDULE_EXACT_ALARM',
   'android.permission.RECEIVE_BOOT_COMPLETED',
+  'android.permission.CAMERA',
 ];
 const missing = PERMISSIONS.filter(p => !manifest.includes(`"${p}"`));
 if (missing.length) {
   const at = manifest.lastIndexOf('</manifest>');
-  const lines = missing.map(p => `    <uses-permission android:name="${p}" />`).join('\n');
+  let lines = missing.map(p => `    <uses-permission android:name="${p}" />`).join('\n');
+  // Android 9 ke bawah: menulis ke folder Download butuh izin penyimpanan (Android 10+ tidak).
+  if (!manifest.includes('WRITE_EXTERNAL_STORAGE')) lines += '\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />';
+  // Kamera opsional: aplikasi tetap bisa dipasang di perangkat tanpa kamera.
+  if (!manifest.includes('android.hardware.camera')) lines += '\n    <uses-feature android:name="android.hardware.camera" android:required="false" />';
   manifest = manifest.slice(0, at) + lines + '\n' + manifest.slice(at);
   await fs.writeFile(manifestPath, manifest);
 }
@@ -123,6 +128,12 @@ if (!manifest.includes('android.intent.category.LAUNCHER" />\n        </intent>'
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.HOME" />
+        </intent>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
         </intent>
     </queries>
 `;

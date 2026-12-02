@@ -439,8 +439,9 @@
   window.AH_back = function () {
     if (sheetOpen()) { closeSheet(); return true; }
     if (drawerOpen()) { closeDrawer(); return true; }
-    if (closeAppModal()) return true;
-    return typeof prevBack === 'function' ? !!prevBack() : false;
+    // Lembar kamera/perekam/backup (di atas jendela aplikasi) ditutup lebih dulu.
+    if (typeof prevBack === 'function' && prevBack()) return true;
+    return closeAppModal();
   };
 
   try {

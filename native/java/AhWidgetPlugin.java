@@ -1,6 +1,27 @@
 package com.antihologram.app;
 
+import android.Manifest;
+import android.app.Activity;
 import android.content.ComponentName;
+import android.content.ContentResolver;
+import android.content.ContentValues;
+import android.database.Cursor;
+import android.media.MediaScannerConnection;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import com.getcapacitor.PermissionState;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
+import java.util.HashMap;
+import java.util.Map;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -25,8 +46,16 @@ import java.util.List;
  * Jembatan aplikasi web <-> Android:
  *  - widget: kirim status, terima aksi dari tombol widget
  *  - launcher: daftar aplikasi + ikon, buka aplikasi, info aplikasi, pengaturan layar utama
+ *  - unduhan: tulis file langsung ke folder Download (MediaStore), tanpa menu Bagikan
+ *  - transkrip suara: pengenal suara Android untuk pengganti SpeechRecognition di WebView
  */
-@CapacitorPlugin(name = "AhWidget")
+@CapacitorPlugin(
+    name = "AhWidget",
+    permissions = {
+        @Permission(alias = "storage", strings = { Manifest.permission.WRITE_EXTERNAL_STORAGE }),
+        @Permission(alias = "microphone", strings = { Manifest.permission.RECORD_AUDIO })
+    }
+)
 public class AhWidgetPlugin extends Plugin {
     public static final String EXTRA_HOME = "ah_home";
     public static final String EXTRA_HOME_RESET = "ah_home_reset";
@@ -250,5 +279,288 @@ public class AhWidgetPlugin extends Plugin {
         i.setComponent(new ComponentName(r.activityInfo.packageName, r.activityInfo.name));
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         start(call, i, "Launcher bawaan tidak bisa dibuka");
+    }
+
+    // ---------------------------------------------------------------- izin aplikasi
+
+    @PluginMethod
+    public void openAppSettings(PluginCall call) {
+        Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", getContext().getPackageName(), null));
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        start(call, i, "Pengaturan aplikasi tidak bisa dibuka");
+    }
+
+    // ---------------------------------------------------------------- unduhan ke folder Download
+
+    private static final class Dl {
+        final OutputStream os;
+        final Uri uri;
+        final File file;
+        final String name;
+        final String mime;
+
+        Dl(OutputStream os, Uri uri, File file, String name, String mime) {
+            this.os = os;
+            this.uri = uri;
+            this.file = file;
+            this.name = name;
+            this.mime = mime;
+        }
+    }
+
+    private final Map<String, Dl> downloads = new HashMap<>();
+    private int dlSeq = 0;
+
+    private static String cleanName(String n) {
+        String s = n == null ? "" : n.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]+", "-").trim();
+        if (s.isEmpty()) s = "unduhan";
+        return s.length() > 120 ? s.substring(s.length() - 120) : s;
+    }
+
+    private static File uniqueFile(File dir, String name) {
+        File f = new File(dir, name);
+        if (!f.exists()) return f;
+        int dot = name.lastIndexOf('.');
+        String base = dot > 0 ? name.substring(0, dot) : name, ext = dot > 0 ? name.substring(dot) : "";
+        for (int i = 1; i < 1000; i++) {
+            f = new File(dir, base + " (" + i + ")" + ext);
+            if (!f.exists()) return f;
+        }
+        return new File(dir, base + "-" + System.currentTimeMillis() + ext);
+    }
+
+    @PluginMethod
+    public void dlOpen(PluginCall call) {
+        if (Build.VERSION.SDK_INT < 29 && getPermissionState("storage") != PermissionState.GRANTED) {
+            requestPermissionForAlias("storage", call, "dlOpenPermission");
+            return;
+        }
+        openDownload(call);
+    }
+
+    @PermissionCallback
+    private void dlOpenPermission(PluginCall call) {
+        if (getPermissionState("storage") == PermissionState.GRANTED) openDownload(call);
+        else call.reject("Izin penyimpanan ditolak");
+    }
+
+    private void openDownload(PluginCall call) {
+        String name = cleanName(call.getString("name", "unduhan"));
+        String mime = call.getString("mime", "application/octet-stream");
+        try {
+            OutputStream os;
+            Uri uri = null;
+            File file = null;
+            if (Build.VERSION.SDK_INT >= 29) {
+                ContentResolver cr = getContext().getContentResolver();
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+                v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+                v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                v.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                uri = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                if (uri == null) throw new Exception("MediaStore menolak membuat file");
+                os = cr.openOutputStream(uri);
+                if (os == null) throw new Exception("file tidak bisa ditulis");
+            } else {
+                File dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                if (!dir.exists()) dir.mkdirs();
+                file = uniqueFile(dir, name);
+                os = new FileOutputStream(file);
+            }
+            String id = "dl" + (++dlSeq);
+            downloads.put(id, new Dl(os, uri, file, name, mime));
+            JSObject r = new JSObject();
+            r.put("id", id);
+            call.resolve(r);
+        } catch (Exception e) {
+            call.reject("File tidak bisa dibuat di Download: " + e.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void dlWrite(PluginCall call) {
+        Dl d = downloads.get(call.getString("id", ""));
+        if (d == null) {
+            call.reject("Unduhan tidak ditemukan");
+            return;
+        }
+        try {
+            d.os.write(Base64.decode(call.getString("data", ""), Base64.DEFAULT));
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Gagal menulis file: " + e.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void dlClose(PluginCall call) {
+        Dl d = downloads.remove(call.getString("id", ""));
+        if (d == null) {
+            call.reject("Unduhan tidak ditemukan");
+            return;
+        }
+        String name = d.name;
+        try {
+            d.os.flush();
+            d.os.close();
+            if (d.uri != null) {
+                ContentResolver cr = getContext().getContentResolver();
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                cr.update(d.uri, v, null, null);
+                Cursor c = null;
+                try {
+                    c = cr.query(d.uri, new String[] { MediaStore.MediaColumns.DISPLAY_NAME }, null, null, null);
+                    if (c != null && c.moveToFirst()) name = c.getString(0);
+                } catch (Exception ignored) {
+                } finally {
+                    if (c != null) c.close();
+                }
+            } else if (d.file != null) {
+                name = d.file.getName();
+                MediaScannerConnection.scanFile(getContext(), new String[] { d.file.getAbsolutePath() }, new String[] { d.mime }, null);
+            }
+            JSObject r = new JSObject();
+            r.put("name", name);
+            r.put("uri", d.uri != null ? d.uri.toString() : (d.file != null ? d.file.getAbsolutePath() : ""));
+            call.resolve(r);
+        } catch (Exception e) {
+            call.reject("Gagal menyimpan file: " + e.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void dlAbort(PluginCall call) {
+        Dl d = downloads.remove(call.getString("id", ""));
+        if (d != null) {
+            try { d.os.close(); } catch (Exception ignored) { }
+            try {
+                if (d.uri != null) getContext().getContentResolver().delete(d.uri, null, null);
+                else if (d.file != null) d.file.delete();
+            } catch (Exception ignored) {
+            }
+        }
+        call.resolve();
+    }
+
+    // ---------------------------------------------------------------- transkrip suara
+
+    private SpeechRecognizer recognizer;
+
+    private void speechEmit(String type, String text, int code) {
+        JSObject d = new JSObject();
+        d.put("type", type);
+        if (text != null) d.put("text", text);
+        if (code != 0) d.put("code", code);
+        notifyListeners("speech", d);
+    }
+
+    private static String firstResult(Bundle b) {
+        if (b == null) return null;
+        java.util.ArrayList<String> list = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+        return list != null && !list.isEmpty() ? list.get(0) : null;
+    }
+
+    private final RecognitionListener speechListener = new RecognitionListener() {
+        @Override public void onReadyForSpeech(Bundle params) { speechEmit("start", null, 0); }
+        @Override public void onBeginningOfSpeech() { }
+        @Override public void onRmsChanged(float rmsdB) { }
+        @Override public void onBufferReceived(byte[] buffer) { }
+        @Override public void onEndOfSpeech() { }
+        @Override public void onError(int error) { speechEmit("error", null, error == 0 ? -1 : error); }
+        @Override public void onResults(Bundle results) { speechEmit("final", firstResult(results), 0); }
+        @Override public void onPartialResults(Bundle partial) {
+            String t = firstResult(partial);
+            if (t != null && !t.isEmpty()) speechEmit("partial", t, 0);
+        }
+        @Override public void onEvent(int eventType, Bundle params) { }
+    };
+
+    @PluginMethod
+    public void speechStart(PluginCall call) {
+        if (getPermissionState("microphone") != PermissionState.GRANTED) {
+            requestPermissionForAlias("microphone", call, "speechPermission");
+            return;
+        }
+        startSpeech(call);
+    }
+
+    @PermissionCallback
+    private void speechPermission(PluginCall call) {
+        if (getPermissionState("microphone") == PermissionState.GRANTED) startSpeech(call);
+        else call.reject("not-allowed");
+    }
+
+    private void startSpeech(PluginCall call) {
+        Activity act = getActivity();
+        if (act == null) {
+            call.reject("audio-capture");
+            return;
+        }
+        final String lang = call.getString("lang", "id-ID");
+        final boolean partial = Boolean.TRUE.equals(call.getBoolean("partial", true));
+        act.runOnUiThread(() -> {
+            try {
+                if (!SpeechRecognizer.isRecognitionAvailable(getContext())) {
+                    call.reject("service-not-allowed");
+                    return;
+                }
+                if (recognizer == null) {
+                    recognizer = SpeechRecognizer.createSpeechRecognizer(getContext());
+                    recognizer.setRecognitionListener(speechListener);
+                }
+                Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang);
+                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, lang);
+                i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, partial);
+                i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+                i.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getContext().getPackageName());
+                i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 4000L);
+                i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 3000L);
+                recognizer.startListening(i);
+                call.resolve();
+            } catch (Exception e) {
+                call.reject("audio-capture");
+            }
+        });
+    }
+
+    @PluginMethod
+    public void speechStop(PluginCall call) {
+        Activity act = getActivity();
+        if (act == null) { call.resolve(); return; }
+        act.runOnUiThread(() -> {
+            try { if (recognizer != null) recognizer.stopListening(); } catch (Exception ignored) { }
+            call.resolve();
+        });
+    }
+
+    @PluginMethod
+    public void speechAbort(PluginCall call) {
+        Activity act = getActivity();
+        if (act == null) { call.resolve(); return; }
+        act.runOnUiThread(() -> {
+            destroyRecognizer();
+            call.resolve();
+        });
+    }
+
+    private void destroyRecognizer() {
+        if (recognizer == null) return;
+        try { recognizer.cancel(); } catch (Exception ignored) { }
+        try { recognizer.destroy(); } catch (Exception ignored) { }
+        recognizer = null;
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        Activity act = getActivity();
+        if (act != null) act.runOnUiThread(this::destroyRecognizer);
+        for (Dl d : downloads.values()) { try { d.os.close(); } catch (Exception ignored) { } }
+        downloads.clear();
+        super.handleOnDestroy();
     }
 }

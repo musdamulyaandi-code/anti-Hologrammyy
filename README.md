@@ -47,3 +47,24 @@ Kalau build gagal, ringkasan error-nya dicatat di issue **Log build APK**.
 - Wajib lapor: saat ada laporan menunggu, aplikasi dari laci terkunci 🔒 sampai lapor (satu ketukan: Jalan / Sebagian / Kepotong). Aplikasi penting 🛡️ (Telepon, Pesan, WhatsApp, Kamera, Maps, Jam, Pengaturan) selalu boleh dibuka; daftarnya bisa diubah lewat tekan lama ikon.
 - Tombol Back menutup kartu, laci, atau jendela lebih dulu; tidak lagi menutup aplikasi.
 - Kembali ke launcher bawaan: tombol "Atur layar utama" di laci, lalu pilih launcher bawaan. Pengaman: kalau aplikasi gagal terbuka berulang, layar utama menampilkan tombol darurat.
+
+## Catatan versi 1.5.0 — aplikasi v22: lampiran foto & suara, backup ringan/lengkap
+- **Lampiran foto & suara** di Quick Capture (semua kategori, termasuk audio Studio Yapping), Lapor posisi + tombol 📷 Foto cepat / 🎙️ Rekam cepat saat hectic, laporan sesi, to-do baru, kelola item (⋯), Quick Capture project, lampiran project, dan sesi bedah.
+- **Penyimpanan terpisah**: teks tetap di localStorage, foto (dikompres maks. 1600 px, JPEG) dan audio (Opus 32 kbps) di IndexedDB, 100% offline. Catatan hanya menyimpan penanda kecil.
+- **Unduhan universal** `downloadFileUniversal(blob, filename, mimeType)`: di Chrome/PWA lewat `<a download>`, di APK langsung ke folder **Download** (MediaStore) tanpa menu Bagikan.
+- **Backup**: Export Ringan (teks saja, media diganti `mediaOmitted: true`), Salin JSON Ringan, Export Lengkap (dengan foto & audio, ada perkiraan ukuran). Import membaca keduanya dan backup lama.
+- **Kapasitas**: bar terpakai / batas (50 MB–1 GB) dengan warna hijau/kuning/merah, rincian Foto, Audio, Teks.
+- **Bersihkan Media Lama**: filter umur (> 30 hari, > 90 hari, > 6 bulan, semua) dan jenis, ringkasan sebelum hapus, konfirmasi. Catatan teks tetap utuh; lampiran diganti penanda "[Media dihapus untuk menghemat ruang]".
+- **Transkrip suara di APK** lewat pengenal suara Android (Google), dipasang sebagai pengganti `SpeechRecognition`.
+- **Crush Grind** di menu 🆘 Buntu / Macet. Di APK, "suara hening" mati secara bawaan (alarm sistem sudah aktif, hemat baterai).
+
+### Izin Android (diatur otomatis oleh `scripts/patch-android.mjs`)
+| Izin | Untuk apa |
+|---|---|
+| `CAMERA` | Kamera di dalam aplikasi (`getUserMedia`) dan tombol "Pakai kamera HP". Capacitor meneruskan permintaan izin dari WebView ke Android. |
+| `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS` | Rekam suara dan transkrip. |
+| `WRITE_EXTERNAL_STORAGE` (maxSdkVersion 28) | Simpan ke folder Download di Android 9 ke bawah. Android 10+ memakai MediaStore tanpa izin. |
+| `<uses-feature android.hardware.camera required=false>` | Aplikasi tetap bisa dipasang di perangkat tanpa kamera. |
+| `<queries>` RecognitionService & IMAGE_CAPTURE | Android 11+ wajib menyebutnya agar layanan transkrip dan aplikasi kamera bisa dipakai. |
+
+Kalau izin pernah ditolak, aplikasi menampilkan pesan jelas dan tombol **⚙️ Buka izin aplikasi**.

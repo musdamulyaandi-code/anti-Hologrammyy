@@ -344,11 +344,8 @@
     }
   } catch (e) { }
 
-  // 4) Unduhan (Export JSON, audio yapping, dll.): simpan ke Documents/ANTI-HOLOGRAM lalu buka menu bagikan.
-  function androidVersion() {
-    var m = /Android\s+(\d+)/.exec(navigator.userAgent || '');
-    return m ? parseInt(m[1], 10) : 0;
-  }
+  // 4) Unduhan (backup JSON, audio, foto): langsung ke folder Download HP, tanpa menu Bagikan.
+  //    Dipakai downloadFileUniversal() di aplikasi lewat window.AH_NATIVE_SAVE.
   function blobToBase64(blob) {
     return new Promise(function (resolve, reject) {
       var r = new FileReader();
@@ -357,48 +354,157 @@
       r.readAsDataURL(blob);
     });
   }
-  function isCancel(err) { return /cancel/i.test(String((err && err.message) || err)); }
-
-  async function saveFile(href, filename) {
-    var fsys = plugin('Filesystem');
-    var share = plugin('Share');
-    if (!fsys) throw new Error('penyimpanan belum tersedia');
-    var blob = await (await fetch(href)).blob();
-    var data = await blobToBase64(blob);
-    var name = String(filename || 'unduhan').replace(/[\\/:*?"<>|]+/g, '-');
-    var savedTo = '';
-    if (androidVersion() >= 11) {
-      try {
-        await fsys.writeFile({ path: 'ANTI-HOLOGRAM/' + name, data: data, directory: 'DOCUMENTS', recursive: true });
-        savedTo = 'Documents/ANTI-HOLOGRAM/' + name;
-      } catch (e) { }
-    }
-    if (savedTo) toast('📁 Tersimpan di ' + savedTo);
-    if (!share) {
-      if (!savedTo) throw new Error('penyimpanan belum tersedia');
-      return;
-    }
+  var CHUNK = 768 * 1024; // kelipatan 3 byte: tiap potongan base64 bisa diurai sendiri
+  window.AH_NATIVE_SAVE = async function (blob, name, mime) {
+    var W = plugin('AhWidget');
+    if (!W) throw new Error('penyimpanan belum tersedia');
+    var opened = await W.dlOpen({ name: String(name || 'unduhan'), mime: mime || blob.type || 'application/octet-stream' });
+    var id = opened && opened.id;
+    if (!id) throw new Error('file tidak bisa dibuat di Download');
     try {
-      var tmp = await fsys.writeFile({ path: 'bagikan/' + name, data: data, directory: 'CACHE', recursive: true });
-      await share.share({ title: name, files: [tmp.uri], dialogTitle: 'Simpan atau kirim ' + name });
+      for (var off = 0; off < blob.size; off += CHUNK) {
+        await W.dlWrite({ id: id, data: await blobToBase64(blob.slice(off, off + CHUNK)) });
+      }
+      var r = await W.dlClose({ id: id });
+      return { name: (r && r.name) || name, uri: r && r.uri };
     } catch (e) {
-      if (isCancel(e) || savedTo) return;
+      try { await W.dlAbort({ id: id }); } catch (x) { }
       throw e;
     }
-  }
-
+  };
+  window.AH_OPEN_APP_SETTINGS = function () {
+    var W = plugin('AhWidget');
+    if (W) W.openAppSettings().catch(function () { });
+  };
+  // Cadangan untuk kode lama yang masih memakai <a download>: arahkan ke penyimpanan yang sama.
   try {
     var nativeClick = HTMLAnchorElement.prototype.click;
     HTMLAnchorElement.prototype.click = function () {
       var name = this.getAttribute('download');
       var href = String(this.href || '');
       if (name !== null && /^(blob|data):/i.test(href) && isNative()) {
-        saveFile(href, name).catch(function (e) {
-          if (!isCancel(e)) toast('⚠️ Gagal menyimpan file: ' + ((e && e.message) || e));
-        });
+        fetch(href).then(function (r) { return r.blob(); }).then(function (b) {
+          if (typeof window.downloadFileUniversal === 'function') return window.downloadFileUniversal(b, name || 'unduhan', b.type);
+          return window.AH_NATIVE_SAVE(b, name || 'unduhan', b.type).then(function (r) { toast('✅ Tersimpan di folder Download: ' + r.name); });
+        }).catch(function (e) { toast('⚠️ Gagal menyimpan file: ' + ((e && e.message) || e)); });
         return;
       }
       return nativeClick.apply(this, arguments);
     };
   } catch (e) { }
+
+  // 5) Transkrip suara: WebView tidak punya SpeechRecognition, jadi dipasang pengganti
+  //    yang memakai layanan pengenal suara Android (Google). Antarmukanya sama dengan Chrome.
+  (function () {
+    var active = null, hooked = false;
+    function SR() {
+      this.lang = 'id-ID'; this.continuous = false; this.interimResults = false; this.maxAlternatives = 1;
+      this.onstart = this.onend = this.onresult = this.onerror = null;
+      this.onaudiostart = this.onaudioend = this.onspeechstart = this.onspeechend = this.onsoundstart = this.onsoundend = this.onnomatch = null;
+      this._on = false; this._stop = false; this._res = []; this._started = false; this._fails = 0; this._lis = {};
+    }
+    SR.prototype.addEventListener = function (t, f) { (this._lis[t] = this._lis[t] || []).push(f); };
+    SR.prototype.removeEventListener = function (t, f) { var a = this._lis[t] || []; var i = a.indexOf(f); if (i >= 0) a.splice(i, 1); };
+    SR.prototype._fire = function (type, ev) {
+      ev = ev || {}; ev.type = type; ev.target = this;
+      var h = this['on' + type];
+      try { if (typeof h === 'function') h.call(this, ev); } catch (e) { setTimeout(function () { throw e; }); }
+      (this._lis[type] || []).slice().forEach(function (f) { try { f.call(this, ev); } catch (e) { } }, this);
+    };
+    SR.prototype._emit = function () {
+      var list = this._res.map(function (r) {
+        var alt = { transcript: r.t, confidence: 0.9 }, res = [alt];
+        res.isFinal = r.f; res.item = function (i) { return res[i]; };
+        return res;
+      });
+      list.item = function (i) { return list[i]; };
+      this._fire('result', { resultIndex: Math.max(0, this._res.length - 1), results: list });
+    };
+    SR.prototype._begin = function () {
+      var self = this, W = plugin('AhWidget');
+      if (!W) { self._fail('service-not-allowed'); return; }
+      W.speechStart({ lang: self.lang || 'id-ID', partial: !!self.interimResults }).catch(function (e) {
+        self._fail(String((e && e.message) || e || 'audio-capture'));
+      });
+    };
+    SR.prototype._again = function (ms) {
+      var self = this;
+      setTimeout(function () { if (self._on && !self._stop) self._begin(); }, ms || 150);
+    };
+    SR.prototype._fail = function (code) {
+      if (!this._on) return;
+      var known = ['no-speech', 'aborted', 'audio-capture', 'network', 'not-allowed', 'service-not-allowed', 'language-not-supported'];
+      this._fire('error', { error: known.indexOf(code) >= 0 ? code : 'audio-capture', message: code });
+      this._end();
+    };
+    SR.prototype._end = function () {
+      if (!this._on) return;
+      this._on = false;
+      if (active === this) active = null;
+      this._fire('end');
+    };
+    SR.prototype.start = function () {
+      if (this._on) { var err = new Error('recognition has already started'); err.name = 'InvalidStateError'; throw err; }
+      if (active && active !== this) active.abort();
+      this._on = true; this._stop = false; this._res = []; this._started = false; this._fails = 0;
+      active = this;
+      hook();
+      this._begin();
+    };
+    SR.prototype.stop = function () {
+      if (!this._on) return;
+      var self = this, W = plugin('AhWidget');
+      self._stop = true;
+      if (W) W.speechStop().catch(function () { });
+      setTimeout(function () { if (self._on && self._stop) self._end(); }, 2500);
+    };
+    SR.prototype.abort = function () {
+      if (!this._on) return;
+      var W = plugin('AhWidget');
+      this._stop = true;
+      if (W) W.speechAbort().catch(function () { });
+      this._fire('error', { error: 'aborted' });
+      this._end();
+    };
+    function onSpeech(ev) {
+      var r = active;
+      if (!r || !r._on || !ev) return;
+      var last = r._res[r._res.length - 1];
+      if (ev.type === 'start') { if (!r._started) { r._started = true; r._fire('start'); r._fire('audiostart'); } return; }
+      if (ev.type === 'partial') {
+        if (!r.interimResults || !ev.text) return;
+        r._fails = 0;
+        if (last && !last.f) last.t = ev.text; else r._res.push({ t: ev.text, f: false });
+        r._emit();
+        return;
+      }
+      if (ev.type === 'final') {
+        r._fails = 0;
+        if (ev.text) { if (last && !last.f) { last.t = ev.text; last.f = true; } else r._res.push({ t: ev.text, f: true }); r._emit(); }
+        else if (last && !last.f) last.f = true;
+        if (r.continuous && !r._stop) r._again(150); else r._end();
+        return;
+      }
+      if (ev.type === 'error') {
+        var c = +ev.code || 0;
+        if (r._stop) { r._end(); return; }
+        // 6 = diam terlalu lama, 7 = tidak ada yang cocok -> dengarkan lagi
+        if (c === 6 || c === 7) { if (r.continuous) { r._again(150); return; } r._fail('no-speech'); return; }
+        // 5 = klien, 8 = pengenal sibuk -> coba lagi beberapa kali
+        if ((c === 5 || c === 8) && ++r._fails <= 6) { r._again(c === 8 ? 500 : 300); return; }
+        var map = { 1: 'network', 2: 'network', 3: 'audio-capture', 4: 'network', 9: 'not-allowed', 10: 'network', 11: 'network', 12: 'language-not-supported', 13: 'language-not-supported' };
+        r._fail(map[c] || 'aborted');
+      }
+    }
+    function hook() {
+      if (hooked) return;
+      var W = plugin('AhWidget');
+      if (!W) return;
+      hooked = true;
+      try { W.addListener('speech', onSpeech); } catch (e) { hooked = false; }
+    }
+    if (isNative()) {
+      try { window.SpeechRecognition = SR; window.webkitSpeechRecognition = SR; } catch (e) { }
+    }
+  })();
 })();

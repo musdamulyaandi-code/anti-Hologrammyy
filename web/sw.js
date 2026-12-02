@@ -1,5 +1,5 @@
-/* ANTI-HOLOGRAM v21 — service worker: buka offline + tombol di kartu status notifikasi */
-const VERSION = 'ah-v21-1';
+/* ANTI-HOLOGRAM v22 — service worker: buka offline + tombol di kartu status notifikasi */
+const VERSION = 'ah-v22-1';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './maskable-512.png', './badge-96.png',
   './sc-posisi.png', './sc-fokus.png', './sc-hectic.png', './sc-tangkap.png'];
 
