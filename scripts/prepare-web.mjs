@@ -4,10 +4,12 @@
 //     (kalau gagal, APK tetap jalan dengan font online)
 //  3. sisipkan scripts/apk-shim.js di awal <head>
 //  4. ganti beberapa pesan yang hanya relevan untuk versi Chrome
+// Pemakaian: node scripts/prepare-web.mjs [--edition lifeos]
+//  --edition: terapkan edisi dari editions/<nama>/ (isi, nama, tema, ikon web)
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(ROOT, 'web');
@@ -62,12 +64,25 @@ async function bundleFont(cssUrl, name) {
   return 'fonts/' + name + '.css';
 }
 
+const argv = process.argv.slice(2);
+const EDITION = argv.includes('--edition') ? argv[argv.indexOf('--edition') + 1] : '';
+const ED_DIR = EDITION ? path.join(ROOT, 'editions', EDITION) : '';
+const ed = EDITION ? await import(pathToFileURL(path.join(ED_DIR, 'transform.mjs')).href) : null;
+const edCfg = EDITION ? JSON.parse(await fs.readFile(path.join(ED_DIR, 'edition.json'), 'utf8')) : null;
+
 await fs.rm(OUT, { recursive: true, force: true });
 await copyDir(SRC, OUT);
 await fs.rm(path.join(OUT, 'sw.js'), { force: true });
+if (EDITION) {
+  // ikon & manifest edisi menimpa milik web/, file yang tidak dipakai dibuang
+  try { await copyDir(path.join(ED_DIR, 'web'), OUT); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+  for (const f of edCfg.removeWeb || []) await fs.rm(path.join(OUT, f), { force: true });
+  console.log('Edisi:', edCfg.fullName || EDITION);
+}
 
 const htmlPath = path.join(OUT, 'index.html');
 let html = await fs.readFile(htmlPath, 'utf8');
+if (ed) html = ed.transformHtml(html);
 
 // 1) Font offline
 const fontMap = {};
@@ -98,6 +113,17 @@ for (const [from, to] of TEXT_PATCHES) {
   if (html.includes(from)) html = html.split(from).join(to);
 }
 
+// 2b) Edisi: tema premium (akhir <head>) dan layar sambutan (akhir <body>)
+if (EDITION) {
+  const version = (await fs.readFile(path.join(ED_DIR, 'VERSION'), 'utf8')).trim();
+  const css = await fs.readFile(path.join(ED_DIR, 'premium.css'), 'utf8');
+  const endHead = html.lastIndexOf('</head>');
+  html = html.slice(0, endHead) + `<style id="edition-${EDITION}">\n${css}</style>\n` + html.slice(endHead);
+  const js = (await fs.readFile(path.join(ED_DIR, EDITION + '.js'), 'utf8')).replace('__LO_VERSION__', version);
+  const eb = html.lastIndexOf('</body>');
+  html = html.slice(0, eb) + `<script>\n${js}</script>\n` + html.slice(eb);
+}
+
 // 3) Shim APK di awal <head>
 const shim = (await fs.readFile(path.join(ROOT, 'scripts', 'apk-shim.js'), 'utf8'))
   .replace('__FONT_MAP__', JSON.stringify(fontMap));
@@ -113,5 +139,6 @@ const endBody = html.lastIndexOf('</body>');
 const launcherTag = `<script>\n${launcher}</script>\n`;
 html = endBody >= 0 ? html.slice(0, endBody) + launcherTag + html.slice(endBody) : html + launcherTag;
 
+if (ed) html = ed.transformScript(html); // nama aplikasi di pesan APK & skrip sisipan
 await fs.writeFile(htmlPath, html);
 console.log('www/ siap:', (await fs.readdir(OUT)).join(', '));

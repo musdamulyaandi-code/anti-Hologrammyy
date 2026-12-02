@@ -1,0 +1,183 @@
+name: Build LIFE OS
+
+# Edisi jual (Google Play): LIFE OS : ANTI MACET.
+# Hasil: APK (pasang langsung untuk dicoba), AAB (unggah ke Play Console), dan aset Play Store.
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'editions/lifeos/**'
+      - 'scripts/**'
+      - 'native/**'
+      - 'web/**'
+      - 'package.json'
+      - '.github/workflows/build-lifeos.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: build-lifeos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build LIFE OS (APK + AAB)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@v4
+
+      - name: Pasang Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Pasang Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Baca versi
+        id: ver
+        run: |
+          V=$(tr -d ' \r\n' < editions/lifeos/VERSION)
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "LIFE OS $V, build #${{ github.run_number }}" | tee "$RUNNER_TEMP/build.log"
+
+      - name: Pasang Capacitor
+        run: npm install --no-audit --no-fund 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+
+      - name: Siapkan file web edisi LIFE OS
+        run: |
+          cp editions/lifeos/capacitor.config.json capacitor.config.json
+          node scripts/prepare-web.mjs --edition lifeos 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+
+      - name: Buat proyek Android
+        run: |
+          {
+            npx cap add android
+            node scripts/patch-android.mjs "${{ steps.ver.outputs.version }}" "${{ github.run_number }}" --edition lifeos
+            npx cap sync android
+          } 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+
+      - name: Build APK dan AAB
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease bundleRelease --no-daemon 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+
+      - name: Cek isi build (target SDK, izin, library native)
+        run: |
+          {
+            BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+            APK=android/app/build/outputs/apk/release/app-release-unsigned.apk
+            "$BT/aapt2" dump badging "$APK" | grep -E "^package:|targetSdkVersion|sdkVersion|uses-permission|application-label:" || true
+            if "$BT/aapt2" dump badging "$APK" | grep -q "USE_EXACT_ALARM"; then echo "::error::USE_EXACT_ALARM masih ada"; exit 1; fi
+            echo "Library native (.so):"; unzip -l "$APK" | grep '\.so$' || echo "(tidak ada)"
+          } 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+
+      - name: Tanda tangani APK dan AAB
+        id: sign
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::warning title=Belum diterbitkan::Secret KEYSTORE_PASSWORD belum ada."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          V="${{ steps.ver.outputs.version }}"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          APK="LIFE-OS-v${V}.apk"
+          AAB="LIFE-OS-v${V}-play.aab"
+          {
+            "$BT/zipalign" -f -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
+            "$BT/apksigner" sign --ks signing/release.p12 --ks-type PKCS12 --ks-key-alias antihologram \
+              --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD --out "$APK" aligned.apk
+            "$BT/apksigner" verify --print-certs "$APK"
+            cp android/app/build/outputs/bundle/release/app-release.aab "$AAB"
+            jarsigner -storetype PKCS12 -keystore signing/release.p12 \
+              -storepass:env KEYSTORE_PASSWORD -keypass:env KEYSTORE_PASSWORD "$AAB" antihologram
+            jarsigner -verify "$AAB" | tail -n 2
+          } 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+          echo "apk=$APK" >> "$GITHUB_OUTPUT"
+          echo "aab=$AAB" >> "$GITHUB_OUTPUT"
+          echo "sha=$(sha256sum "$APK" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Buat aset Play Store (screenshot & feature graphic)
+        id: store
+        continue-on-error: true
+        run: |
+          {
+            npm install --no-save --no-audit --no-fund playwright-core@1
+            CHROME=$(command -v google-chrome || command -v google-chrome-stable || echo /usr/bin/google-chrome)
+            CHROME="$CHROME" node editions/lifeos/store/make-store-assets.mjs www store-out
+            (cd store-out && zip -q -r ../LIFE-OS-aset-play-store.zip .)
+          } 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+
+      - name: Terbitkan di Releases
+        if: steps.sign.outputs.signed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          T: lifeos-v${{ steps.ver.outputs.version }}
+          V: ${{ steps.ver.outputs.version }}
+          APK: ${{ steps.sign.outputs.apk }}
+          AAB: ${{ steps.sign.outputs.aab }}
+          SHA: ${{ steps.sign.outputs.sha }}
+        run: |
+          cat > notes.md <<EOF
+          ## ✨ LIFE OS : ANTI MACET v${V}
+
+          Edisi untuk dijual di Google Play. Isinya bersih (hanya contoh umum), tiga gaya premium, layar sambutan, dan halaman Tentang & Privasi.
+
+          ### File
+          - **${APK}**: pasang langsung di HP untuk mencoba (bisa berdampingan dengan ANTI-HOLOGRAM).
+          - **${AAB}**: file untuk diunggah ke Google Play Console.
+          - **LIFE-OS-aset-play-store.zip**: 7 screenshot ponsel, feature graphic, dan ikon 512 px.
+
+          ID aplikasi: \`id.lifeos.antimacet\` · target Android 16 (API 36) · versionCode ${{ github.run_number }}
+
+          SHA-256 APK: \`${SHA}\`
+
+          _Build #${{ github.run_number }} dari commit ${GITHUB_SHA::7}._
+          EOF
+          FILES=("$APK" "$AAB")
+          [ -f LIFE-OS-aset-play-store.zip ] && FILES+=(LIFE-OS-aset-play-store.zip)
+          if gh release view "$T" >/dev/null 2>&1; then
+            gh release upload "$T" "${FILES[@]}" --clobber
+            gh release edit "$T" --notes-file notes.md
+          else
+            gh release create "$T" "${FILES[@]}" --title "LIFE OS : ANTI MACET v${V}" --notes-file notes.md --target "$GITHUB_SHA" --prerelease
+          fi
+
+      - name: Catat error kalau gagal
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          L="$RUNNER_TEMP/build.log"
+          [ -f "$L" ] || echo "(log kosong)" > "$L"
+          {
+            echo "Build LIFE OS #${{ github.run_number }} gagal di commit ${GITHUB_SHA::7} (${GITHUB_REF_NAME})."
+            echo
+            echo '```'
+            grep -n -E "What went wrong|error:|ERROR|ERR!|FAILED|Error:" "$L" | head -n 40 || true
+            echo '--- akhir log ---'
+            tail -n 120 "$L"
+            echo '```'
+          } > report.md
+          N=$(gh issue list --state all --search "Log build APK in:title" --json number --jq '.[0].number // empty' 2>/dev/null || true)
+          if [ -n "$N" ]; then
+            gh issue comment "$N" --body-file report.md || true
+          else
+            gh issue create --title "Log build APK" --body-file report.md || true
+          fi

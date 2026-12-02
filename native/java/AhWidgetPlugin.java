@@ -283,6 +283,39 @@ public class AhWidgetPlugin extends Plugin {
 
     // ---------------------------------------------------------------- izin aplikasi
 
+    /**
+     * Warna bilah status & navigasi mengikuti tema aplikasi (dipanggil shim saat meta theme-color berubah).
+     * Android 15+ (edge-to-edge): bilah transparan, jadi latar jendela yang diwarnai.
+     */
+    @PluginMethod
+    public void setBars(PluginCall call) {
+        final String color = call.getString("color", null);
+        final boolean light = Boolean.TRUE.equals(call.getBoolean("light", true));
+        final Activity act = getActivity();
+        if (act == null || color == null) { call.resolve(); return; }
+        act.runOnUiThread(() -> {
+            try {
+                int c = android.graphics.Color.parseColor(color);
+                android.view.Window w = act.getWindow();
+                w.getDecorView().setBackgroundColor(c);
+                if (getBridge() != null && getBridge().getWebView() != null
+                        && getBridge().getWebView().getParent() instanceof android.view.View) {
+                    ((android.view.View) getBridge().getWebView().getParent()).setBackgroundColor(c);
+                }
+                if (Build.VERSION.SDK_INT < 35) {
+                    w.setStatusBarColor(c);
+                    w.setNavigationBarColor(c);
+                }
+                androidx.core.view.WindowInsetsControllerCompat ic =
+                        androidx.core.view.WindowCompat.getInsetsController(w, w.getDecorView());
+                ic.setAppearanceLightStatusBars(light);
+                ic.setAppearanceLightNavigationBars(light);
+            } catch (Exception ignored) {
+            }
+            call.resolve();
+        });
+    }
+
     @PluginMethod
     public void openAppSettings(PluginCall call) {
         Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,

@@ -1,0 +1,19 @@
+{
+  "appId": "com.antihologram.app",
+  "appName": "LIFE OS",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#f6f1ea",
+    "adjustMarginsForEdgeToEdge": "auto"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_ah",
+      "iconColor": "#B5532E",
+      "sound": "ah_alarm.wav"
+    }
+  }
+}

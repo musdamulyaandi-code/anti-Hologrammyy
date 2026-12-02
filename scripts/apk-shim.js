@@ -507,4 +507,30 @@
       try { window.SpeechRecognition = SR; window.webkitSpeechRecognition = SR; } catch (e) { }
     }
   })();
+
+  // 6) Bilah status & navigasi Android ikut warna tema (meta theme-color dari aplikasi).
+  (function () {
+    var last = '';
+    function hex(c) {
+      var m = /rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/i.exec(c || '');
+      if (m) return '#' + [m[1], m[2], m[3]].map(function (x) { return ('0' + (+x).toString(16)).slice(-2); }).join('');
+      m = /^#([0-9a-f]{6})$/i.exec((c || '').trim());
+      return m ? '#' + m[1].toLowerCase() : '';
+    }
+    function push() {
+      var meta = document.querySelector('meta[name="theme-color"]');
+      var c = hex(meta && meta.content); if (!c || c === last) return;
+      var P = plugin('AhWidget'); if (!P || !P.setBars) return;
+      last = c;
+      var r = parseInt(c.substr(1, 2), 16), g = parseInt(c.substr(3, 2), 16), b = parseInt(c.substr(5, 2), 16);
+      var light = (0.299 * r + 0.587 * g + 0.114 * b) > 150;
+      try { P.setBars({ color: c, light: light }); } catch (e) { }
+    }
+    function start() {
+      if (!isNative()) return;
+      push();
+      try { new MutationObserver(push).observe(document.head, { subtree: true, childList: true, attributes: true, attributeFilter: ['content'] }); } catch (e) { }
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  })();
 })();

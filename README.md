@@ -68,3 +68,15 @@ Kalau build gagal, ringkasan error-nya dicatat di issue **Log build APK**.
 | `<queries>` RecognitionService & IMAGE_CAPTURE | Android 11+ wajib menyebutnya agar layanan transkrip dan aplikasi kamera bisa dipakai. |
 
 Kalau izin pernah ditolak, aplikasi menampilkan pesan jelas dan tombol **⚙️ Buka izin aplikasi**.
+
+## Edisi jual: LIFE OS : ANTI MACET (Google Play)
+
+Edisi kedua dari kode yang sama, dibangun oleh `.github/workflows/build-lifeos.yml` dan diterbitkan dengan tag `lifeos-v<versi>`.
+
+- **Isi bersih:** project, area, dan contoh pribadi diganti contoh umum (`editions/lifeos/transform.mjs`). Build berhenti kalau masih ada sisa teks pribadi.
+- **Tampilan:** tiga tema premium (Hangat Elegan, Gelap Mewah, Bersih Minimal) di `editions/lifeos/premium.css`; tema lama tetap bisa dipilih.
+- **Layar sambutan, sapaan nama, Tentang & Privasi:** `editions/lifeos/lifeos.js`.
+- **Android:** ID `id.lifeos.antimacet` (bisa berdampingan dengan ANTI-HOLOGRAM), target Android 16 (API 36), tanpa izin `USE_EXACT_ALARM` (alarm tepat waktu diminta lewat izin "Alarm & pengingat"), ikon & warna widget sendiri (`editions/lifeos/edition.json`, `editions/lifeos/res/`).
+- **Hasil build:** APK untuk dicoba, AAB untuk Play Console, dan ZIP aset Play Store (7 screenshot 1080×1920, feature graphic 1024×500, ikon 512).
+- **Kebijakan privasi:** `docs/privacy-lifeos.html` (untuk GitHub Pages) dan di dalam aplikasi.
+- Versi edisi ada di `editions/lifeos/VERSION`; `versionCode` = nomor build workflow (selalu naik, syarat Play).

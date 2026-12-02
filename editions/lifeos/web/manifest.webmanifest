@@ -1,0 +1,88 @@
+{
+  "id": "./",
+  "name": "LIFE OS : ANTI MACET",
+  "short_name": "LIFE OS",
+  "description": "Fokus singkat, wajib lapor, dan alat anti macet. Semua data tersimpan di HP.",
+  "lang": "id",
+  "dir": "ltr",
+  "start_url": "./?src=app",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f1ea",
+  "theme_color": "#f6f1ea",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Lapor posisi",
+      "short_name": "Lapor posisi",
+      "description": "Catat posisi dengan satu ketukan",
+      "url": "./?aksi=posisi",
+      "icons": [
+        {
+          "src": "sc-posisi.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Mulai fokus",
+      "short_name": "Mulai fokus",
+      "description": "Langsung ke Target ABC",
+      "url": "./?aksi=fokus",
+      "icons": [
+        {
+          "src": "sc-fokus.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Mode hectic",
+      "short_name": "Mode hectic",
+      "description": "Nyalakan mode hectic",
+      "url": "./?aksi=hectic",
+      "icons": [
+        {
+          "src": "sc-hectic.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Tangkap cepat",
+      "short_name": "Tangkap cepat",
+      "description": "Catat hal penting sebelum lupa",
+      "url": "./?aksi=tangkap",
+      "icons": [
+        {
+          "src": "sc-tangkap.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

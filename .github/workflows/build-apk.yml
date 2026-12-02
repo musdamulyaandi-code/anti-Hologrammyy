@@ -3,6 +3,10 @@ name: Build APK
 on:
   push:
     branches: ['**']
+    paths-ignore:
+      - 'editions/**'
+      - 'docs/**'
+      - '.github/workflows/build-lifeos.yml'
   workflow_dispatch:
 
 permissions:
@@ -113,8 +117,8 @@ jobs:
           _Build #${{ github.run_number }} dari commit ${GITHUB_SHA::7}._
           EOF
           if gh release view "$V" >/dev/null 2>&1; then
-            gh release upload "$V" "$APK" --clobber
-            gh release edit "$V" --notes-file notes.md
+            # Versi yang sudah terbit tidak ditimpa diam-diam. Naikkan VERSION untuk rilis baru.
+            echo "::notice title=Tidak diterbitkan ulang::Release $V sudah ada. Naikkan VERSION untuk rilis baru."
           else
             gh release create "$V" "$APK" --title "ANTI-HOLOGRAM $V" --notes-file notes.md --target "$GITHUB_SHA"
           fi

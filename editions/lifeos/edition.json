@@ -1,0 +1,45 @@
+{
+  "name": "lifeos",
+  "appId": "id.lifeos.antimacet",
+  "appName": "LIFE OS",
+  "fullName": "LIFE OS : ANTI MACET",
+  "compileSdk": 36,
+  "targetSdk": 36,
+  "dropPermissions": [
+    "android.permission.USE_EXACT_ALARM"
+  ],
+  "removeWeb": [],
+  "colorMap": {
+    "#3A2C27": "#2A211C",
+    "#3F2E26": "#2A211C",
+    "#7A6558": "#6B5E55",
+    "#6B5246": "#6B5E55",
+    "#2F6B45": "#8A3A1D",
+    "#B5562F": "#B5532E",
+    "#FDF0E4": "#F6F1EA",
+    "#E8C9B3": "#E8DFD3",
+    "#FFFAF3": "#FFFDF9",
+    "#E8D5C4": "#E8DFD3",
+    "#F6D9C4": "#F3ECE2",
+    "#E3EFE0": "#F3E3DA",
+    "#BFD8BC": "#E6C9BA",
+    "#FAEBCA": "#F6EEDC",
+    "#EFD08F": "#E6D3A8",
+    "#FBDFDD": "#F7E6E3",
+    "#F2B8B5": "#E7C2BD",
+    "#F9E6D3": "#F3ECE2",
+    "#E2C6AB": "#E8DFD3",
+    "#4F8A62": "#B5532E",
+    "#DCE8D7": "#EFE6DA",
+    "#CFA985": "#D9C9B6",
+    "#C2566A": "#C8716B",
+    "#9C3A4A": "#8E3B35",
+    "#7E540F": "#74551A"
+  },
+  "javaReplace": [
+    [
+      "serif-monospace",
+      "serif"
+    ]
+  ]
+}

@@ -2,7 +2,8 @@
 //  - ikon, warna, dan layar pembuka dari native/res
 //  - izin mikrofon (Studio Yapping), getar, dan wake lock
 //  - nomor versi: versionName dari file VERSION, versionCode dari nomor build
-// Pemakaian: node scripts/patch-android.mjs <versi> <nomor-build>
+// Pemakaian: node scripts/patch-android.mjs <versi> <nomor-build> [--edition lifeos]
+//  --edition: ikon, warna widget, nama, ID aplikasi, dan target SDK dari editions/<nama>/edition.json
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,8 +12,25 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const APP = path.join(ROOT, 'android', 'app');
 const MAIN = path.join(APP, 'src', 'main');
 const RES = path.join(MAIN, 'res');
-const [version = '1.0.0', build = '1'] = process.argv.slice(2);
+const argv = process.argv.slice(2);
+const ei = argv.indexOf('--edition');
+const EDITION = ei >= 0 ? argv[ei + 1] : '';
+const [version = '1.0.0', build = '1'] = argv.filter((_, i) => ei < 0 || (i !== ei && i !== ei + 1));
+const ED = EDITION ? JSON.parse(await fs.readFile(path.join(ROOT, 'editions', EDITION, 'edition.json'), 'utf8')) : null;
+const APP_NAME = ED ? ED.appName : 'ANTI-HOLOGRAM';
 const stem = f => f.replace(/\.[^.]+$/, '');
+
+// Warna & nama khusus edisi untuk file milik kita (ah_*.xml dan kode Java).
+function recolor(text, java) {
+  if (!ED) return text;
+  for (const [from, to] of Object.entries(ED.colorMap || {})) {
+    const re = java ? new RegExp('0x[Ff]{2}' + from.slice(1), 'gi') : new RegExp(from, 'gi');
+    text = text.replace(re, java ? '0xFF' + to.slice(1).toUpperCase() : to);
+  }
+  text = text.split('ANTI-HOLOGRAM').join(APP_NAME);
+  if (java) for (const [a, b] of ED.javaReplace || []) text = text.split(a).join(b);
+  return text;
+}
 
 async function readIf(p) {
   try { return await fs.readFile(p, 'utf8'); } catch { return null; }
@@ -37,6 +55,17 @@ async function overlay(src, dst) {
   }
 }
 await overlay(path.join(ROOT, 'native', 'res'), RES);
+if (ED) {
+  await overlay(path.join(ROOT, 'editions', EDITION, 'res'), RES);
+  for (const dir of ['layout', 'drawable', 'values']) {
+    for (const f of await fs.readdir(path.join(RES, dir)).catch(() => [])) {
+      if (!/^ah_.*\.xml$/.test(f) || f === 'ah_colors.xml') continue;
+      const p = path.join(RES, dir, f);
+      await fs.writeFile(p, recolor(await fs.readFile(p, 'utf8'), false));
+    }
+  }
+  console.log('edisi:', ED.fullName, '(warna widget & ikon)');
+}
 
 // 2) Izin tambahan
 const manifestPath = path.join(MAIN, 'AndroidManifest.xml');
@@ -52,7 +81,8 @@ const PERMISSIONS = [
   'android.permission.RECEIVE_BOOT_COMPLETED',
   'android.permission.CAMERA',
 ];
-const missing = PERMISSIONS.filter(p => !manifest.includes(`"${p}"`));
+const DROP = new Set(ED ? ED.dropPermissions || [] : []);
+const missing = PERMISSIONS.filter(p => !DROP.has(p) && !manifest.includes(`"${p}"`));
 if (missing.length) {
   const at = manifest.lastIndexOf('</manifest>');
   let lines = missing.map(p => `    <uses-permission android:name="${p}" />`).join('\n');
@@ -69,7 +99,8 @@ console.log('izin ditambahkan:', missing.join(', ') || '-');
 const javaDir = path.join(MAIN, 'java', 'com', 'antihologram', 'app');
 await fs.mkdir(javaDir, { recursive: true });
 for (const f of await fs.readdir(path.join(ROOT, 'native', 'java'))) {
-  await fs.copyFile(path.join(ROOT, 'native', 'java', f), path.join(javaDir, f));
+  const src = await fs.readFile(path.join(ROOT, 'native', 'java', f), 'utf8');
+  await fs.writeFile(path.join(javaDir, f), recolor(src, true));
   console.log('java:', f);
 }
 
@@ -79,7 +110,7 @@ if (!manifest.includes('AhWidgetProvider')) {
         <receiver
             android:name="com.antihologram.app.AhWidgetProvider"
             android:exported="true"
-            android:label="ANTI-HOLOGRAM">
+            android:label="${APP_NAME}">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -105,9 +136,9 @@ if (!manifest.includes('HomeActivity')) {
             android:stateNotNeeded="true"
             android:clearTaskOnLaunch="true"
             android:resumeWhilePausing="true"
-            android:taskAffinity="com.antihologram.app.home"
+            android:taskAffinity="${ED ? ED.appId : 'com.antihologram.app'}.home"
             android:theme="@style/AhHomeTheme"
-            android:label="ANTI-HOLOGRAM">
+            android:label="${APP_NAME}">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />
@@ -157,11 +188,31 @@ if (styles) {
   console.log('layar pembuka:', launch ? 'Android 12+ dan lama' : 'Android lama saja');
 }
 
-// 4) Nomor versi
+// 4) Nomor versi (+ ID aplikasi edisi: kode tetap di paket com.antihologram.app)
 const gradlePath = path.join(APP, 'build.gradle');
 let gradle = await fs.readFile(gradlePath, 'utf8');
 gradle = gradle
   .replace(/versionCode\s+\d+/, `versionCode ${parseInt(build, 10) || 1}`)
   .replace(/versionName\s+"[^"]*"/, `versionName "${version}"`);
+if (ED && ED.appId) {
+  if (!/applicationId\s+"[^"]*"/.test(gradle)) throw new Error('applicationId tidak ditemukan di build.gradle');
+  gradle = gradle.replace(/applicationId\s+"[^"]*"/, `applicationId "${ED.appId}"`);
+}
 await fs.writeFile(gradlePath, gradle);
-console.log(`versi ${version} (build ${build})`);
+console.log(`versi ${version} (build ${build})${ED ? ' · ID ' + ED.appId : ''}`);
+
+// 5) Edisi: nama di HP dan target SDK (syarat Google Play)
+if (ED) {
+  const stringsPath = path.join(RES, 'values', 'strings.xml');
+  let strings = await fs.readFile(stringsPath, 'utf8');
+  for (const key of ['app_name', 'title_activity_main']) {
+    strings = strings.replace(new RegExp(`(<string name="${key}">)[^<]*(</string>)`), `$1${APP_NAME}$2`);
+  }
+  await fs.writeFile(stringsPath, strings);
+  const varsPath = path.join(ROOT, 'android', 'variables.gradle');
+  let vars = await fs.readFile(varsPath, 'utf8');
+  if (ED.compileSdk) vars = vars.replace(/compileSdkVersion\s*=\s*\d+/, `compileSdkVersion = ${ED.compileSdk}`);
+  if (ED.targetSdk) vars = vars.replace(/targetSdkVersion\s*=\s*\d+/, `targetSdkVersion = ${ED.targetSdk}`);
+  await fs.writeFile(varsPath, vars);
+  console.log('SDK:', (/compileSdkVersion\s*=\s*\d+/.exec(vars) || [''])[0], (/targetSdkVersion\s*=\s*\d+/.exec(vars) || [''])[0]);
+}
