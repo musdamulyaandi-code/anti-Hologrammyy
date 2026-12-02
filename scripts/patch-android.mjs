@@ -46,6 +46,10 @@ const PERMISSIONS = [
   'android.permission.MODIFY_AUDIO_SETTINGS',
   'android.permission.VIBRATE',
   'android.permission.WAKE_LOCK',
+  'android.permission.POST_NOTIFICATIONS',
+  'android.permission.USE_EXACT_ALARM',
+  'android.permission.SCHEDULE_EXACT_ALARM',
+  'android.permission.RECEIVE_BOOT_COMPLETED',
 ];
 const missing = PERMISSIONS.filter(p => !manifest.includes(`"${p}"`));
 if (missing.length) {

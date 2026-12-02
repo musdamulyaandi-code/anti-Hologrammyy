@@ -43,15 +43,171 @@
     }
   } catch (e) { }
 
-  // 2) Service worker tidak dibutuhkan: semua file sudah ada di dalam APK.
-  try {
-    if (navigator.serviceWorker) {
-      Object.defineProperty(navigator.serviceWorker, 'register', {
-        configurable: true,
-        value: function () { return Promise.reject(new Error('Service worker tidak dipakai di APK')); }
+  // 2) Notifikasi native. Service worker tidak dipakai (semua file ada di dalam APK);
+  //    penggantinya meneruskan "kartu status" milik aplikasi ke notifikasi Android,
+  //    dan menjadwalkan alarm yang tetap bunyi walau aplikasi ditutup.
+  var STATUS_ID = 1;
+  var ALARM_IDS = [1001, 1002, 1003];
+  var SMALL_ICON = 'ic_stat_ah', ICON_COLOR = '#8A5A44';
+  var permState = 'default';
+  var LN = null;
+  function ln() { if (!LN && isNative()) LN = plugin('LocalNotifications'); return LN; }
+
+  async function refreshPerm() {
+    var L = ln(); if (!L) { permState = 'denied'; return permState; }
+    try {
+      var r = await L.checkPermissions();
+      permState = r.display === 'granted' ? 'granted' : (r.display === 'denied' ? 'denied' : 'default');
+    } catch (e) { }
+    return permState;
+  }
+  async function askPerm() {
+    var L = ln(); if (!L) return 'denied';
+    try {
+      var r = await L.requestPermissions();
+      permState = r.display === 'granted' ? 'granted' : (r.display === 'denied' ? 'denied' : 'default');
+    } catch (e) { }
+    return permState;
+  }
+
+  // Pengganti Notification API (WebView tidak punya).
+  function FakeNotification() { throw new TypeError('Notifikasi lewat kartu status'); }
+  Object.defineProperty(FakeNotification, 'permission', { get: function () { return permState; } });
+  FakeNotification.maxActions = 2;
+  FakeNotification.requestPermission = askPerm;
+  try { window.Notification = FakeNotification; } catch (e) { }
+
+  var chReady = null;
+  function channels() {
+    var L = ln(); if (!L) return Promise.reject(new Error('notifikasi tidak tersedia'));
+    if (!chReady) {
+      chReady = Promise.all([
+        L.createChannel({ id: 'ah-status', name: 'Kartu status', description: 'Status ANTI-HOLOGRAM di panel notifikasi', importance: 2, visibility: 1, vibration: false }),
+        L.createChannel({ id: 'ah-alarm', name: 'Alarm fokus & laporan', description: 'Bunyi saat sesi fokus selesai dan pengingat laporan', importance: 5, visibility: 1, sound: 'ah_alarm.wav', vibration: true, lights: true, lightColor: '#E8875F' })
+      ]).catch(function (e) { chReady = null; throw e; });
+    }
+    return chReady;
+  }
+
+  // Tombol pada notifikasi -> diteruskan ke aplikasi seperti pesan service worker.
+  var swc = new EventTarget();
+  var appReady = false, queued = [];
+  function deliver(aksi) {
+    try { swc.dispatchEvent(new MessageEvent('message', { data: { type: 'aksi', aksi: aksi } })); } catch (e) { }
+  }
+  function runAksi(aksi) { if (!aksi) return; if (appReady) deliver(aksi); else queued.push(aksi); }
+  window.addEventListener('load', function () {
+    setTimeout(function () { appReady = true; queued.splice(0).forEach(deliver); }, 800);
+  });
+
+  var actionTypes = {};
+  async function actionTypeFor(actions) {
+    if (!actions || !actions.length) return undefined;
+    var id = 'ah-' + actions.map(function (a) { return a.action; }).join('-');
+    if (!actionTypes[id]) {
+      actionTypes[id] = actions.map(function (a) { return { id: a.action, title: a.title, foreground: true }; });
+      await ln().registerActionTypes({
+        types: Object.keys(actionTypes).map(function (k) { return { id: k, actions: actionTypes[k] }; })
       });
     }
-  } catch (e) { }
+    return id;
+  }
+
+  var fakeRegistration = {
+    scope: location.origin + '/',
+    showNotification: async function (title, o) {
+      o = o || {};
+      var L = ln(); if (!L) throw new Error('notifikasi tidak tersedia');
+      await channels();
+      var n = {
+        id: STATUS_ID, title: String(title || ''), body: String(o.body || ''), channelId: 'ah-status',
+        ongoing: true, autoCancel: false, smallIcon: SMALL_ICON, iconColor: ICON_COLOR,
+        extra: { aksi: (o.data && o.data.aksi) || 'fokus' }
+      };
+      var type = await actionTypeFor(o.actions);
+      if (type) n.actionTypeId = type;
+      await L.schedule({ notifications: [n] });
+    },
+    getNotifications: async function () {
+      return [{
+        close: function () {
+          var L = ln(); if (!L) return;
+          L.cancel({ notifications: [{ id: STATUS_ID }] }).catch(function () { });
+          try { L.removeDeliveredNotifications({ notifications: [{ id: STATUS_ID, title: '', body: '' }] }).catch(function () { }); } catch (e) { }
+        }
+      }];
+    }
+  };
+  swc.register = function () {
+    if (!isNative() || !ln()) return Promise.reject(new Error('notifikasi tidak tersedia'));
+    return refreshPerm().then(function () { return fakeRegistration; });
+  };
+  try { Object.defineProperty(navigator, 'serviceWorker', { configurable: true, get: function () { return swc; } }); } catch (e) { }
+
+  // Alarm: bunyi saat sesi fokus habis + 2 pengingat kalau laporan belum diisi (10 & 30 menit).
+  function state() { try { return typeof appState !== 'undefined' ? appState : null; } catch (e) { return null; } }
+  function alarmPlan() {
+    var s = state(); if (!s) return [];
+    var src = s.activeTimer || s.pendingReport;
+    if (!src || !src.endMs) return [];
+    var target = String(src.target || 'Sesi fokus').slice(0, 120);
+    return [
+      { id: 1001, at: src.endMs, title: '⏰ Waktu fokus habis', body: target + ' — saatnya lapor.' },
+      { id: 1002, at: src.endMs + 10 * 60000, title: '📝 Laporan masih menunggu', body: target + ' — cukup satu ketukan.' },
+      { id: 1003, at: src.endMs + 30 * 60000, title: '📝 Laporan masih menunggu (30 menit)', body: target + ' — ketuk untuk lapor sekarang.' }
+    ];
+  }
+  var alarmSig = null, alarmBusy = false, permAsked = false;
+  async function syncAlarms() {
+    var L = ln(); if (!L || alarmBusy) return;
+    var plan = alarmPlan();
+    var sig = JSON.stringify(plan.map(function (x) { return [x.id, x.at, x.body]; }));
+    if (sig === alarmSig) return;
+    alarmBusy = true;
+    try {
+      await L.cancel({ notifications: ALARM_IDS.map(function (id) { return { id: id }; }) }).catch(function () { });
+      var due = plan.filter(function (x) { return x.at > Date.now() + 1000; });
+      if (due.length) {
+        if (permState !== 'granted') await refreshPerm();
+        if (permState !== 'granted' && !permAsked) { permAsked = true; await askPerm(); }
+        if (permState !== 'granted') {
+          toast('⚠️ Izinkan notifikasi supaya alarm tetap bunyi walau aplikasi ditutup.');
+          alarmSig = sig; return;
+        }
+        await channels();
+        await L.schedule({
+          notifications: due.map(function (x) {
+            return {
+              id: x.id, title: x.title, body: x.body, channelId: 'ah-alarm', autoCancel: true,
+              smallIcon: SMALL_ICON, iconColor: ICON_COLOR, extra: { aksi: 'lapor' },
+              schedule: { at: new Date(x.at), allowWhileIdle: true }
+            };
+          })
+        });
+      }
+      alarmSig = sig;
+    } catch (e) {
+      alarmSig = null;
+    } finally {
+      alarmBusy = false;
+    }
+  }
+
+  function startNative() {
+    var L = ln(); if (!L) return;
+    refreshPerm();
+    try {
+      L.addListener('localNotificationActionPerformed', function (ev) {
+        var a = ev && ev.actionId;
+        if (!a || a === 'tap') a = (ev && ev.notification && ev.notification.extra && ev.notification.extra.aksi) || 'fokus';
+        runAksi(a);
+      });
+    } catch (e) { }
+    setInterval(syncAlarms, 2000);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) syncAlarms(); });
+  }
+  if (isNative()) startNative();
+  else window.addEventListener('load', function () { if (isNative()) startNative(); });
 
   // 3) Font Google -> salinan lokal di dalam APK (tetap tampil saat offline).
   try {

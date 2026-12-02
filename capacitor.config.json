@@ -8,5 +8,12 @@
   "android": {
     "backgroundColor": "#fdf0e4",
     "adjustMarginsForEdgeToEdge": "auto"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_ah",
+      "iconColor": "#8A5A44",
+      "sound": "ah_alarm.wav"
+    }
   }
 }

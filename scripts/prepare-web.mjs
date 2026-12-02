@@ -17,7 +17,7 @@ const SUBSETS = new Set(['latin', 'latin-ext']);
 const GOOGLE_CSS = 'https://fonts.googleapis.com/css2?family=';
 
 const TEXT_PATCHES = [
-  ['Kartu status butuh versi aplikasi (unggah file zip-nya)', 'Kartu status notifikasi di versi APK menyusul di update berikutnya'],
+  ['Kartu status butuh versi aplikasi (unggah file zip-nya)', 'Notifikasi belum siap. Tutup lalu buka lagi aplikasinya.'],
   ['Browser ini tidak mendukung transkrip suara. Audio tetap direkam.', 'Transkrip suara di versi APK menyusul. Audio tetap direkam.'],
   ['Browser ini tidak mendukung transkrip suara. Pakai Chrome.', 'Transkrip suara di versi APK menyusul. Untuk sementara pakai versi Chrome.'],
 ];

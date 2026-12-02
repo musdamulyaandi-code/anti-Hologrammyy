@@ -28,4 +28,8 @@ Kalau build gagal, ringkasan error-nya dicatat di issue **Log build APK**.
 ## Catatan versi 1.0.0
 - Offline penuh: semua file dan font ada di dalam APK.
 - Export JSON dan unduh audio: file disimpan ke `Documents/ANTI-HOLOGRAM` (Android 11+) dan bisa langsung dibagikan.
-- Menyusul di update berikutnya: kartu status notifikasi, alarm yang tetap bunyi saat aplikasi ditutup, transkrip suara, widget.
+- Menyusul: transkrip suara, widget.
+
+## Catatan versi 1.1.0
+- Alarm native: bunyi saat sesi fokus habis walau aplikasi ditutup, plus pengingat laporan 10 dan 30 menit kemudian (otomatis batal setelah lapor).
+- Kartu status di panel notifikasi dengan tombol (Jalan, Kepotong, Lapor posisi, dll.): nyalakan dari 🎨 Tampilan.
