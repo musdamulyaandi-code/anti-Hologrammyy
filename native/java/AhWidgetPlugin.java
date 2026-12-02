@@ -46,19 +46,7 @@ public class AhWidgetPlugin extends Plugin {
 
     @PluginMethod
     public void update(PluginCall call) {
-        long endMs = 0L;
-        try {
-            endMs = Long.parseLong(call.getString("endMs", "0"));
-        } catch (NumberFormatException ignored) {
-        }
-        Context context = getContext();
-        SharedPreferences.Editor e = context.getSharedPreferences(AhWidgetProvider.PREFS, Context.MODE_PRIVATE).edit();
-        e.putString("title", call.getString("title", "🎯 ANTI-HOLOGRAM siap"));
-        e.putString("body", call.getString("body", ""));
-        e.putString("aksi", call.getString("aksi", "fokus"));
-        e.putLong("endMs", endMs);
-        e.apply();
-        AhWidgetProvider.refreshAll(context);
+        AhWidgetProvider.saveState(getContext(), call.getData().toString());
         call.resolve();
     }
 }

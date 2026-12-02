@@ -92,8 +92,34 @@
   // Tombol pada notifikasi -> diteruskan ke aplikasi seperti pesan service worker.
   var swc = new EventTarget();
   var appReady = false, queued = [];
-  function deliver(aksi) {
+  function send(aksi) {
     try { swc.dispatchEvent(new MessageEvent('message', { data: { type: 'aksi', aksi: aksi } })); } catch (e) { }
+  }
+  function deliver(aksi) {
+    // Tombol widget yang tidak ada di menu aksi aplikasi: jalankan tombol aslinya di Kokpit.
+    if (aksi === 'macet' || aksi === 'selesai') {
+      send('fokus');
+      setTimeout(function () {
+        try {
+          var s = state();
+          if (!s || !s.activeTimer) return;
+          if (aksi === 'selesai' && typeof window.finishTimerEarly === 'function') window.finishTimerEarly();
+          if (aksi === 'macet' && typeof window.openStuckModal === 'function') window.openStuckModal('quick');
+        } catch (e) { }
+      }, 400);
+      return;
+    }
+    // Lapor cepat dari widget setelah waktu habis: tunggu aplikasi menutup sesi dulu.
+    if (/^q-/.test(aksi)) {
+      var tries = 0;
+      (function attempt() {
+        var s = state();
+        if (s && !s.pendingReport && s.activeTimer && tries++ < 12) { setTimeout(attempt, 300); return; }
+        send(aksi);
+      })();
+      return;
+    }
+    send(aksi);
   }
   function runAksi(aksi) { if (!aksi) return; if (appReady) deliver(aksi); else queued.push(aksi); }
   window.addEventListener('load', function () {
@@ -197,18 +223,74 @@
   var AW = null;
   function aw() { if (!AW && isNative()) AW = plugin('AhWidget'); return AW; }
   function hm(ms) { var d = new Date(ms); return String(d.getHours()).padStart(2, '0') + '.' + String(d.getMinutes()).padStart(2, '0'); }
+  function hhmm(ms) { var d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  // Progres checklist dihitung dari langkah paling bawah (daun), sama seperti di aplikasi.
+  function ckStats(L) {
+    L = Array.isArray(L) ? L : [];
+    var done = 0, total = 0;
+    for (var i = 0; i < L.length; i++) {
+      var leaf = !L[i + 1] || (L[i + 1].lvl || 0) <= (L[i].lvl || 0);
+      if (!leaf) continue;
+      total++;
+      if (L[i].done) done++;
+    }
+    return { done: done, total: total };
+  }
+  function btns(w, list) {
+    for (var i = 0; i < 3; i++) {
+      var b = list[i] || ['', '', ''];
+      w['b' + (i + 1) + 't'] = b[0]; w['b' + (i + 1) + 'a'] = b[1]; w['b' + (i + 1) + 'c'] = b[2];
+    }
+    return w;
+  }
   function widgetState() {
     var s = state(); if (!s) return null;
-    var t = s.activeTimer, p = s.pendingReport, hx = false;
-    try { hx = !!(window.AH19 && typeof AH19.hectic === 'function' && AH19.hectic()); } catch (e) { }
-    if (p) return { title: '⏰ Laporan menunggu', body: String(p.target || 'Sesi fokus'), aksi: 'lapor', endMs: '0' };
-    if (t && t.endMs) return { title: '⏱️ Fokus sampai ' + hm(t.endMs), body: String(t.target || ''), aksi: 'fokus', endMs: String(Math.round(t.endMs)) };
-    if (hx) return { title: '🌪️ Mode hectic', body: 'Pegang HP? Lapor posisi, satu ketukan.', aksi: 'posisi', endMs: '0' };
+    var t = s.activeTimer, p = s.pendingReport, hx = false, band = '';
+    try {
+      hx = !!(window.AH19 && typeof AH19.hectic === 'function' && AH19.hectic());
+      if (hx && typeof AH19.hxBandText === 'function') band = String(AH19.hxBandText() || '');
+    } catch (e) { }
+    var c;
+    if (p) {
+      c = ckStats(p.checklist);
+      var tg = String(p.target || 'Sesi fokus');
+      return btns({
+        phase: 'lapor', title: '⏰ Laporan menunggu', body: tg, aksi: 'lapor',
+        chip: '● Laporan', label: 'laporan menunggu', big: 'LAPOR', target: tg,
+        time: 'Selesai ' + (p.endTimeStr || '') + (p.actualDurationMin ? ' • ' + p.actualDurationMin + ' menit' : ''),
+        done: c.done, total: c.total
+      }, [['✅ Jalan', 'q-jalan', 'green'], ['◐ Sebagian', 'q-sebagian', 'amber'], ['✂️ Kepotong', 'q-kepotong', 'rose']]);
+    }
+    if (t && t.endMs) {
+      c = ckStats(t.checklist);
+      var start = t.endMs - (t.durationSec || 0) * 1000;
+      return btns({
+        phase: 'fokus', title: '⏱️ Fokus sampai ' + hm(t.endMs), body: String(t.target || ''), aksi: 'fokus',
+        chip: '● Eksekusi', label: 'sisa waktu fokus', big: 's/d ' + hhmm(t.endMs), target: String(t.target || 'Sesi fokus'),
+        time: 'Mulai ' + (t.startTimeStr || hhmm(start)) + ' • Selesai ' + hhmm(t.endMs),
+        startMs: Math.round(start), endMs: Math.round(t.endMs), done: c.done, total: c.total
+      }, [['🆘 Macet', 'macet', 'rose'], ['⏹️ Selesai / Lapor', 'selesai', 'amber']]);
+    }
+    if (hx) {
+      return btns({
+        phase: 'hectic', title: '🌪️ Mode hectic', body: 'Pegang HP? Lapor posisi, satu ketukan.', aksi: 'posisi',
+        chip: '🌪️ Hectic', label: 'mode hectic', big: '🌪️', target: 'Pegang HP? Lapor posisi, satu ketukan.',
+        time: band, done: 0, total: 0
+      }, [['📍 Lapor posisi', 'posisi', 'green'], ['✅ Selesai hectic', 'hectic-selesai', 'amber']]);
+    }
     var el = document.getElementById('abcTarget');
     var next = el && el.value ? String(el.value).trim() : '';
-    return next
-      ? { title: '🎯 Berikutnya: ' + next.slice(0, 80), body: 'Ketuk ⏱️ Fokus untuk mulai.', aksi: 'fokus', endMs: '0' }
-      : { title: '🎯 ANTI-HOLOGRAM siap', body: 'Tulis satu aksi kecil, lalu mulai.', aksi: 'fokus', endMs: '0' };
+    var sec = s.selectedDemoSec || (s.selectedDurationMin || 20) * 60;
+    c = ckStats(s.draftChecklist);
+    return btns({
+      phase: 'idle', title: next ? '🎯 Berikutnya: ' + next.slice(0, 80) : '🎯 ANTI-HOLOGRAM siap',
+      body: next ? 'Ketuk ⏱️ Fokus untuk mulai.' : 'Tulis satu aksi kecil, lalu mulai.', aksi: 'fokus',
+      chip: '● Komitmen', label: 'siap mulai',
+      big: String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0'),
+      target: next || 'Tulis satu aksi kecil, lalu mulai.',
+      time: s.selectedDemoSec ? 'Tes ' + sec + ' detik' : 'Durasi ' + Math.round(sec / 60) + ' menit',
+      done: c.done, total: c.total
+    }, [['📍 Posisi', 'posisi', 'plain'], ['⏱️ Mulai', 'fokus', 'green'], ['⚡ Tangkap', 'tangkap', 'plain']]);
   }
   var widgetSig = null;
   function syncWidget() {

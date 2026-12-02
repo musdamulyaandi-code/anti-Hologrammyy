@@ -36,3 +36,7 @@ Kalau build gagal, ringkasan error-nya dicatat di issue **Log build APK**.
 
 ## Catatan versi 1.2.0
 - Widget layar utama 4x2: status (fokus, laporan menunggu, hectic), hitung mundur, tombol Posisi, Fokus, Tangkap.
+
+## Catatan versi 1.3.0
+- Widget Kokpit: perbesar widget sampai kira-kira 4x4 untuk tampilan seperti Kokpit Eksekusi (cincin hitung mundur, target, jam mulai-selesai, progres checklist, tombol Macet dan Selesai / Lapor). Ukuran kecil tetap kartu ringkas.
+- Saat laporan menunggu: tombol Jalan, Sebagian, Kepotong langsung dari widget.
