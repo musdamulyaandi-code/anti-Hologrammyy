@@ -221,6 +221,8 @@
     k.rlog.forEach(r => { if (r.day === day) iv.push([r.at, r.at]); });
     k.hx.forEach(h => { if (h.day === day) iv.push([h.at, h.at]); });
     const o = opened(day); if (o) iv.push([o, o]);
+    // Mengisi Starting Day / Jurnal Vomit juga terhitung aktivitas (refleksi.js).
+    try { const rf = window.LO_REFLEKSI && LO_REFLEKSI.activity ? LO_REFLEKSI.activity(day) : []; rf.forEach(x => { if (x[0] <= t) iv.push([x[0], Math.min(x[1], t)]); }); } catch (e) { }
     iv.sort((x, y) => x[0] - y[0]);
     const out = [];
     iv.forEach(x => { const l = out[out.length - 1]; if (l && x[0] <= l[1]) l[1] = Math.max(l[1], x[1]); else out.push([x[0], x[1]]); });
@@ -1362,7 +1364,7 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden) bootCheck().then(tick); });
   }
   window.LO_KONTRAK = {
-    appLock: appLocked, appOverride, lockOn, onHome: () => setTimeout(tick, 300), sysLocked, open: openSheet,
+    appLock: appLocked, appOverride, lockOn, onHome: () => setTimeout(tick, 300), sysLocked, open: openSheet, share: (t, w, i) => share(t, w, i),
     _t: { share, evaluate, gapInfo, intervals, windows, prayer, splitChange, rules, K, addVio, forfeit, balance, fineDay, sumText, dayStats, startSess, endSess, want, decideAppeal, decideRecovery, active, tick, openAudit, openViolation, openRevival, openSummary, cardImage, tplCfg, usageScan }
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

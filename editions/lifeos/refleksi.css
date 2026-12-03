@@ -1,0 +1,36 @@
+/* LIFE OS — Refleksi (Starting Day, Jurnal Vomit, Rekap). Memakai token & kelas lok-* yang sudah ada. */
+.rf-banner{display:flex;flex-direction:column;gap:8px;padding:10px 12px}
+.rf-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;line-height:1.35}
+.rf-row>span:first-child{min-width:0;overflow-wrap:anywhere}
+.rf-btns{display:flex;gap:6px;flex:none}
+.rf-btn3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.rf-modal .lok-h3 small,.rf-det summary small{font-weight:600;color:var(--text-muted);font-size:11px}
+.rf-det{margin:6px 0}
+.rf-det summary{cursor:pointer;list-style:revert}
+.rf-cl{margin:10px 0 2px;font:800 11.5px/1.2 var(--font-body);letter-spacing:.04em;text-transform:uppercase;color:var(--lo-accent,var(--emerald))}
+.rf-sub{margin:14px 0 4px;font-weight:800;font-size:14px}
+.rf-list{display:flex;flex-direction:column;gap:6px;margin:4px 0 8px}
+.rf-it{border:1px solid var(--border);border-radius:var(--radius-sm);background:rgba(var(--rgb-card2),.38)}
+.rf-it-h{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;width:100%;padding:8px 10px;border:0;background:transparent;color:var(--text-main);text-align:left;font:inherit;cursor:pointer}
+.rf-it-t{flex:1 1 100%;font-size:13.5px;font-weight:600}
+.rf-it.arch .rf-it-t{text-decoration:line-through;color:var(--text-dim)}
+.rf-it-n{display:block;flex:1 1 100%;font-size:12px;color:var(--text-muted)}
+.rf-pill{padding:2px 8px;border-radius:999px;border:1px solid var(--border-light);font-size:11px;font-weight:700;color:var(--text-muted)}
+.rf-pill.act{border-color:var(--lo-accent,var(--emerald));color:var(--lo-accent-ink,var(--ink-green))}
+.rf-ed{display:flex;flex-direction:column;gap:6px;padding:0 10px 10px}
+.rf-chip{min-height:30px;padding:5px 10px;font-size:12px}
+.rf-labadd{margin:2px 0 6px}
+.rf-lev{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+.rf-empty{margin:4px 0}
+.rf-day{padding:10px 0;border-bottom:1px solid var(--border)}
+.rf-cnt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center}
+.rf-cnt>div{padding:8px 4px;border:1px solid var(--border);border-radius:var(--radius-sm)}
+.rf-cnt b{display:block;font-size:22px}
+.rf-cnt small{font-size:11px;color:var(--text-muted)}
+.rf-trend{display:flex;gap:4px;margin:8px 0;font-size:18px;flex-wrap:wrap}
+.rf-th{margin:6px 0 10px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;line-height:1.45}
+.rf-th .rf-cl{margin-top:0}
+.rf-kw{margin:4px 0 8px}
+.rf-kw .rf-pill{color:var(--text-main)}
+.rf-kw .rf-pill b{color:var(--lo-accent-ink,var(--ink-green))}
+.rf-day .rf-th{margin:6px 0 0}

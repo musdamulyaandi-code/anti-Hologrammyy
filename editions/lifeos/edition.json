@@ -45,11 +45,13 @@
   "inject": {
     "css": [
       "premium.css",
-      "kontrak.css"
+      "kontrak.css",
+      "refleksi.css"
     ],
     "js": [
       "lifeos.js",
-      "kontrak.js"
+      "kontrak.js",
+      "refleksi.js"
     ]
   },
   "addPermissions": [
