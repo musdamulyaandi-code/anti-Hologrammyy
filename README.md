@@ -76,6 +76,14 @@ Edisi kedua dari kode yang sama, dibangun oleh `.github/workflows/build-lifeos.y
 - **Isi bersih:** project, area, dan contoh pribadi diganti contoh umum (`editions/lifeos/transform.mjs`). Build berhenti kalau masih ada sisa teks pribadi.
 - **Tampilan:** tiga tema premium (Hangat Elegan, Gelap Mewah, Bersih Minimal) di `editions/lifeos/premium.css`; tema lama tetap bisa dipilih.
 - **Layar sambutan, sapaan nama, Tentang & Privasi:** `editions/lifeos/lifeos.js`.
+- **Penjaga Komitmen (v1.1.0):** kontrak harian yang dicek otomatis, di `editions/lifeos/kontrak.js` + `kontrak.css` (disisipkan lewat `inject` di `edition.json`). Isinya:
+  - Buka Hari wajib sebelum batas jam (muncul sendiri saat HP pertama dibuka) dan Tutup Hari paling lambat jam tertentu, lalu pemeriksaan jujur sebelum hari ditutup.
+  - Jeda maksimal tanpa sesi atau laporan, dengan pengingat dan balas "Lapor posisi" langsung dari notifikasi.
+  - Sesi ringan (sholat, makan, istirahat, hiburan, tidur siang) dan Sesi Tanpa HP berbukti foto; Hectic wajib alasan + bukti, ada jatah dan batas lama.
+  - Revival Log 3× sehari dengan jendela dari jadwal sholat (dihitung offline per kota), dikirim ke partner dalam format WhatsApp + gambar ringkasan.
+  - Kunci medsos & game sampai jam tertentu di launcher; buka darurat dicatat. Opsional: izin Akses penggunaan untuk mencatat pembukaan di luar launcher.
+  - Pelanggaran: 15 menit untuk menerima atau kirim alasan ke saksi lewat WhatsApp, deposit dan denda kebiasaan tercatat, Hari Pemulihan saat sakit, aturan hanya bisa dilonggarkan mulai besok.
+  - Native: `bootInfo`, `shareContent` (FileProvider `AhShareProvider`), `usageAccess`/`usageEvents`, dan kategori aplikasi di `listApps` (`native/java/AhWidgetPlugin.java`).
 - **Android:** ID `id.lifeos.antimacet` (bisa berdampingan dengan ANTI-HOLOGRAM), target Android 16 (API 36), tanpa izin `USE_EXACT_ALARM` (alarm tepat waktu diminta lewat izin "Alarm & pengingat"), ikon & warna widget sendiri (`editions/lifeos/edition.json`, `editions/lifeos/res/`).
 - **Hasil build:** APK untuk dicoba, AAB untuk Play Console, dan ZIP aset Play Store (7 screenshot 1080×1920, feature graphic 1024×500, ikon 512).
 - **Kebijakan privasi:** `docs/privacy-lifeos.html` (untuk GitHub Pages) dan di dalam aplikasi.

@@ -116,12 +116,15 @@ for (const [from, to] of TEXT_PATCHES) {
 // 2b) Edisi: tema premium (akhir <head>) dan layar sambutan (akhir <body>)
 if (EDITION) {
   const version = (await fs.readFile(path.join(ED_DIR, 'VERSION'), 'utf8')).trim();
-  const css = await fs.readFile(path.join(ED_DIR, 'premium.css'), 'utf8');
+  const inject = edCfg.inject || { css: ['premium.css'], js: [EDITION + '.js'] };
+  let css = '';
+  for (const f of inject.css) css += (await fs.readFile(path.join(ED_DIR, f), 'utf8')) + '\n';
   const endHead = html.lastIndexOf('</head>');
   html = html.slice(0, endHead) + `<style id="edition-${EDITION}">\n${css}</style>\n` + html.slice(endHead);
-  const js = (await fs.readFile(path.join(ED_DIR, EDITION + '.js'), 'utf8')).replace('__LO_VERSION__', version);
+  let js = '';
+  for (const f of inject.js) js += `<script>\n${(await fs.readFile(path.join(ED_DIR, f), 'utf8')).replace('__LO_VERSION__', version)}</script>\n`;
   const eb = html.lastIndexOf('</body>');
-  html = html.slice(0, eb) + `<script>\n${js}</script>\n` + html.slice(eb);
+  html = html.slice(0, eb) + js + html.slice(eb);
 }
 
 // 3) Shim APK di awal <head>

@@ -41,7 +41,11 @@
     if (free.del.indexOf(a.pkg) >= 0) return false;
     return ESSENTIAL_PKG.test(a.pkg) || ESSENTIAL_LABEL.test(String(a.label || '').trim());
   }
-  function locked(a) { return !!pending() && !isFree(a); }
+  function reportLocked(a) { return !!pending() && !isFree(a); }
+  // Kunci tambahan dari edisi (mis. Kontrak Komitmen LIFE OS: medsos & game sampai jam tertentu).
+  function klock(a) { try { return window.LO_KONTRAK && typeof LO_KONTRAK.appLock === 'function' ? LO_KONTRAK.appLock(a) : null; } catch (e) { return null; } }
+  function locked(a) { return reportLocked(a) || !!klock(a); }
+  function lockSig() { var k = ''; try { k = window.LO_KONTRAK && LO_KONTRAK.lockOn ? String(!!LO_KONTRAK.lockOn()) : ''; } catch (e) { } return !!pending() + '|' + k; }
   function goTab(t) { try { if (window.AH18 && typeof AH18.setTab === 'function') AH18.setTab(t, { force: true, restore: false, quiet: true }); } catch (e) { } }
   function closeAppModal() {
     var m = document.querySelector('.modal-backdrop.open');
@@ -141,7 +145,7 @@
     var k = keyOf(a), ic = icons[k], lock = locked(a);
     var face = ic ? '<img src="' + ic + '" alt="">'
       : '<span class="ahl-ph">' + esc((String(a.label || '?').trim().charAt(0) || '?').toUpperCase()) + '</span>';
-    var badge = lock ? '<i class="ahl-badge">🔒</i>' : (pending() && isFree(a) ? '<i class="ahl-badge">🛡️</i>' : '');
+    var badge = lock ? '<i class="ahl-badge">' + (reportLocked(a) ? '🔒' : '⏳') + '</i>' : (pending() && isFree(a) ? '<i class="ahl-badge">🛡️</i>' : '');
     return '<button type="button" class="ahl-app' + (lock ? ' ahl-locked' : '') + '" data-key="' + esc(k) + '">' +
       '<span class="ahl-ic">' + face + badge + '</span><span class="ahl-lb">' + esc(a.label) + '</span></button>';
   }
@@ -149,7 +153,7 @@
   var lastLock = null;
   function render() {
     var pr = pending();
-    lastLock = !!pr;
+    lastLock = lockSig();
     setupBar.classList.toggle('ahl-show', !isDefault);
     lockBar.classList.toggle('ahl-show', !!pr);
     if (pr) {
@@ -263,8 +267,23 @@
   function launch(k) {
     var a = byKey[k];
     if (!a) return;
-    if (locked(a)) { openGate(a); return; }
+    if (reportLocked(a)) { openGate(a); return; }
+    tryGo(a);
+  }
+  function tryGo(a) {
+    var kl = klock(a);
+    if (kl) { openKGate(a, kl); return; }
     go(a);
+  }
+  function openKGate(a, kl) {
+    panel.innerHTML =
+      '<div class="ahl-sh-t">' + esc(kl.title) + '</div>' +
+      '<div class="ahl-sh-s">' + esc(kl.sub || '') + '</div>' +
+      '<div class="ahl-sh-n">' + esc(kl.note || '') + '</div>' +
+      '<button type="button" class="ahl-row ahl-center" data-act="sheet-close">👍 Batal, lanjut aksi</button>' +
+      '<button type="button" class="ahl-row ahl-center ahl-muted" data-act="k-override">Buka darurat (dicatat pelanggaran)</button>';
+    openSheet();
+    gateApp = a;
   }
 
   /* ------------------------------------------------------------------ gerbang lapor (wajib) */
@@ -272,7 +291,7 @@
   function canQuick() { return !!(window.AH19 && typeof AH19.quick === 'function'); }
   function openGate(a) {
     var pr = pending();
-    if (!pr) { if (a) go(a); return; }
+    if (!pr) { if (a) tryGo(a); return; }
     var s = since();
     panel.innerHTML =
       '<div class="ahl-sh-t">⏰ ' + (a ? 'Lapor dulu, baru buka ' + esc(a.label) : 'Laporan menunggu') + '</div>' +
@@ -294,7 +313,7 @@
     if (pending()) { A.toast('⚠️ Laporan belum tersimpan. Coba Lapor lengkap di Kokpit.'); return; }
     closeSheet();
     render();
-    if (app) setTimeout(function () { go(app); }, 350);
+    if (app) setTimeout(function () { tryGo(app); }, 350);
   }
   function fullReport() {
     closeDrawer();
@@ -407,6 +426,11 @@
     var act = b.getAttribute('data-act');
     if (act === 'sheet-close') closeSheet();
     else if (act === 'full') fullReport();
+    else if (act === 'k-override') {
+      var app = gateApp;
+      closeSheet();
+      if (app) { try { if (window.LO_KONTRAK) LO_KONTRAK.appOverride(app); } catch (x) { } go(app); }
+    }
   });
 
   /* ------------------------------------------------------------------ tombol ▦ di header */
@@ -446,6 +470,7 @@
 
   try {
     W.addListener('home', function (ev) {
+      try { if (window.LO_KONTRAK && LO_KONTRAK.onHome) LO_KONTRAK.onHome(); } catch (e) { }
       var hadOverlay = sheetOpen() || drawerOpen();
       closeDrawer();
       if (hadOverlay) return;
@@ -461,7 +486,7 @@
 
   // Status kunci berubah (sesi selesai / sudah lapor) saat laci terbuka -> gambar ulang.
   setInterval(function () {
-    if (drawerOpen() && !!pending() !== lastLock) render();
+    if (drawerOpen() && lockSig() !== lastLock) render();
   }, 1500);
 
   // Muat daftar aplikasi lebih awal supaya laci langsung terisi.

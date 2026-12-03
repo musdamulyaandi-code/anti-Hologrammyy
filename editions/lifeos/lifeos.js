@@ -168,12 +168,13 @@
   var PRIVACY = [
     ['Ringkasnya', 'LIFE OS bekerja sepenuhnya di HP-mu. Tidak ada akun, iklan, pelacak, atau server milik pengembang. Pengembang tidak menerima data apa pun dari aplikasi ini.'],
     ['Data yang disimpan', 'Project, catatan, to-do, sesi fokus, laporan, dan pengaturan disimpan di penyimpanan lokal aplikasi di HP. Foto dan rekaman suara yang kamu ambil di aplikasi juga disimpan di HP. Data ini tidak dikirim ke mana pun.'],
-    ['Izin yang dipakai', 'Kamera: mengambil foto lampiran saat kamu menekan tombol kamera. Mikrofon: merekam suara atau membuat transkrip saat kamu menekan tombol rekam. Notifikasi: kartu status dan alarm fokus. Alarm & pengingat: alarm bunyi tepat waktu. Daftar aplikasi: mode launcher menampilkan dan membuka aplikasi lain di HP (daftar ini tidak disimpan di luar HP dan tidak dikirim). Mulai saat HP menyala: menjadwalkan ulang alarm setelah HP dinyalakan ulang.'],
+    ['Izin yang dipakai', 'Kamera: mengambil foto lampiran saat kamu menekan tombol kamera. Mikrofon: merekam suara atau membuat transkrip saat kamu menekan tombol rekam. Notifikasi: kartu status dan alarm fokus. Alarm & pengingat: alarm bunyi tepat waktu. Daftar aplikasi: mode launcher menampilkan dan membuka aplikasi lain di HP (daftar ini tidak disimpan di luar HP dan tidak dikirim). Mulai saat HP menyala: menjadwalkan ulang alarm setelah HP dinyalakan ulang. Akses penggunaan (opsional, untuk Penjaga Komitmen): membaca kapan aplikasi yang kamu kunci dibuka, supaya pembukaan sebelum jam bebas ikut tercatat; dibaca dan disimpan di HP saja.'],
+    ['Penjaga Komitmen', 'Kontrak, catatan pelanggaran, bukti foto atau rekaman, serta nama dan nomor WhatsApp saksi atau partner disimpan di HP. Pesan dan gambar ringkasan hanya dikirim saat kamu menekan tombol kirim, lewat WhatsApp atau aplikasi yang kamu pilih, dan isi yang terkirim mengikuti kebijakan aplikasi tersebut. Deposit dan denda hanya catatan; LIFE OS tidak memproses pembayaran.'],
     ['Transkrip suara', 'Fitur ubah suara jadi teks memakai layanan pengenalan suara bawaan Android (biasanya dari Google). Suara diproses oleh layanan itu sesuai kebijakan privasi penyedianya. LIFE OS tidak menyimpan suara dari fitur transkrip, kecuali kamu sengaja merekamnya sebagai lampiran.'],
     ['Backup', 'File backup dibuat hanya saat kamu memintanya dan disimpan ke folder Download di HP. Kamu sendiri yang menentukan apakah file itu dibagikan.'],
     ['Menghapus data', 'Hapus item langsung di aplikasi, pakai “Bersihkan Media Lama” untuk foto/suara, atau hapus semua data lewat Pengaturan HP → Aplikasi → LIFE OS → Penyimpanan → Hapus data. Uninstall juga menghapus semuanya.'],
     ['Anak-anak', 'LIFE OS tidak ditujukan untuk anak di bawah 13 tahun.'],
-    ['Perubahan', 'Kebijakan ini bisa diperbarui bersama versi aplikasi. Berlaku sejak 2 Desember 2026.'],
+    ['Perubahan', 'Kebijakan ini bisa diperbarui bersama versi aplikasi. Berlaku sejak 3 Desember 2026.'],
     ['Kontak', 'Hubungi pengembang lewat email yang tercantum di halaman Google Play aplikasi ini.']
   ];
   function aboutHtml() {

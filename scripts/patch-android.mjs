@@ -95,6 +95,19 @@ if (missing.length) {
 }
 console.log('izin ditambahkan:', missing.join(', ') || '-');
 
+// 2a) Izin khusus edisi (mis. Akses penggunaan untuk Kontrak Komitmen LIFE OS)
+const EXTRA_PERMS = (ED && ED.addPermissions) || [];
+if (EXTRA_PERMS.length) {
+  if (!/xmlns:tools=/.test(manifest)) manifest = manifest.replace('<manifest ', '<manifest xmlns:tools="http://schemas.android.com/tools" ');
+  const add = EXTRA_PERMS.filter(p => !manifest.includes(`"${p}"`));
+  if (add.length) {
+    const at = manifest.lastIndexOf('</manifest>');
+    manifest = manifest.slice(0, at) + add.map(p => `    <uses-permission android:name="${p}" tools:ignore="ProtectedPermissions" />`).join('\n') + '\n' + manifest.slice(at);
+  }
+  await fs.writeFile(manifestPath, manifest);
+  console.log('izin edisi:', add.join(', ') || '-');
+}
+
 // 2b) Kode Java: widget, plugin jembatan, dan MainActivity yang mendaftarkan plugin
 const javaDir = path.join(MAIN, 'java', 'com', 'antihologram', 'app');
 await fs.mkdir(javaDir, { recursive: true });
@@ -123,6 +136,25 @@ if (!manifest.includes('AhWidgetProvider')) {
   manifest = manifest.slice(0, at) + receiver.trimStart().replace(/^/, '    ') + '    ' + manifest.slice(at);
   await fs.writeFile(manifestPath, manifest);
   console.log('widget terdaftar di manifest');
+}
+
+// 2c2) FileProvider untuk berbagi gambar ringkasan (WhatsApp)
+if (!manifest.includes('AhShareProvider')) {
+  const prov = `
+        <provider
+            android:name="com.antihologram.app.AhShareProvider"
+            android:authorities="\${applicationId}.ahshare"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/ah_share_paths" />
+        </provider>
+`;
+  const at = manifest.lastIndexOf('</application>');
+  manifest = manifest.slice(0, at) + prov.trimStart().replace(/^/, '    ') + '    ' + manifest.slice(at);
+  await fs.writeFile(manifestPath, manifest);
+  console.log('FileProvider berbagi terdaftar');
 }
 
 // 2d) Mode launcher: HomeActivity sebagai layar utama + izin melihat daftar aplikasi

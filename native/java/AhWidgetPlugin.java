@@ -173,6 +173,14 @@ public class AhWidgetPlugin extends Plugin {
             CharSequence label = ri.loadLabel(pm);
             o.put("label", label == null ? ri.activityInfo.packageName : label.toString());
             o.put("self", self.equals(ri.activityInfo.packageName));
+            // Kategori dari Play/developer: 0 game, 2 video, 4 sosial (dipakai untuk saran kunci).
+            android.content.pm.ApplicationInfo ai = ri.activityInfo.applicationInfo;
+            int cat = -1;
+            if (ai != null && Build.VERSION.SDK_INT >= 26) cat = ai.category;
+            o.put("cat", cat);
+            @SuppressWarnings("deprecation")
+            boolean game = ai != null && (cat == 0 || (ai.flags & android.content.pm.ApplicationInfo.FLAG_IS_GAME) != 0);
+            o.put("game", game);
             arr.put(o);
         }
         JSObject r = new JSObject();
@@ -595,5 +603,158 @@ public class AhWidgetPlugin extends Plugin {
         for (Dl d : downloads.values()) { try { d.os.close(); } catch (Exception ignored) { } }
         downloads.clear();
         super.handleOnDestroy();
+    }
+    /** Waktu HP terakhir dinyalakan (untuk bukti "HP mati"). */
+    @PluginMethod
+    public void bootInfo(PluginCall call) {
+        long nowMs = System.currentTimeMillis();
+        JSObject r = new JSObject();
+        r.put("bootAt", nowMs - android.os.SystemClock.elapsedRealtime());
+        r.put("now", nowMs);
+        call.resolve(r);
+    }
+
+    /** Bagikan teks (dan gambar opsional) ke WhatsApp; kalau tidak ada, pemilih aplikasi Android. */
+    @PluginMethod
+    public void shareContent(PluginCall call) {
+        final String text = call.getString("text", "");
+        final String b64 = call.getString("base64", null);
+        final String mime = call.getString("mime", null);
+        final String rawName = call.getString("name", "lifeos.png");
+        final String pkg = call.getString("pkg", null);
+        final String jid = call.getString("jid", null);
+        final Activity act = getActivity();
+        if (act == null) { call.reject("Aktivitas tidak tersedia"); return; }
+        try {
+            Intent send = new Intent(Intent.ACTION_SEND);
+            if (b64 != null && b64.length() > 0) {
+                File dir = new File(getContext().getCacheDir(), "ah_share");
+                if (!dir.exists()) dir.mkdirs();
+                String safe = (rawName == null ? "lifeos.png" : rawName).replaceAll("[^A-Za-z0-9._-]", "_");
+                File f = new File(dir, safe);
+                FileOutputStream fo = new FileOutputStream(f);
+                try { fo.write(Base64.decode(b64, Base64.DEFAULT)); } finally { fo.close(); }
+                Uri uri = androidx.core.content.FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".ahshare", f);
+                send.setType(mime == null ? "image/png" : mime);
+                send.putExtra(Intent.EXTRA_STREAM, uri);
+                send.setClipData(android.content.ClipData.newRawUri("", uri));
+                send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            } else {
+                send.setType("text/plain");
+            }
+            if (text != null && text.length() > 0) send.putExtra(Intent.EXTRA_TEXT, text);
+            if (jid != null && jid.length() > 0) send.putExtra("jid", jid);
+            String how = "chooser";
+            List<String> targets = new ArrayList<>();
+            if (pkg != null && pkg.length() > 0) {
+                targets.add(pkg);
+                if ("com.whatsapp".equals(pkg)) targets.add("com.whatsapp.w4b");
+            }
+            for (String p : targets) {
+                try {
+                    Intent j = new Intent(send);
+                    j.setPackage(p);
+                    act.startActivity(j);
+                    how = p;
+                    break;
+                } catch (android.content.ActivityNotFoundException ignored) { }
+            }
+            if ("chooser".equals(how)) {
+                Intent plain = new Intent(send);
+                plain.removeExtra("jid");
+                act.startActivity(Intent.createChooser(plain, "Kirim lewat"));
+            }
+            JSObject r = new JSObject();
+            r.put("app", how);
+            call.resolve(r);
+        } catch (Exception e) {
+            call.reject("Gagal berbagi: " + e.getMessage());
+        }
+    }
+
+    private boolean usageGranted() {
+        try {
+            android.app.AppOpsManager ops = (android.app.AppOpsManager) getContext().getSystemService(Context.APP_OPS_SERVICE);
+            if (ops == null) return false;
+            int mode;
+            if (Build.VERSION.SDK_INT >= 29) {
+                mode = ops.unsafeCheckOpNoThrow(android.app.AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), getContext().getPackageName());
+            } else {
+                mode = ops.checkOpNoThrow(android.app.AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), getContext().getPackageName());
+            }
+            return mode == android.app.AppOpsManager.MODE_ALLOWED;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Apakah izin "Akses penggunaan" sudah diberikan. */
+    @PluginMethod
+    public void usageAccess(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("granted", usageGranted());
+        call.resolve(r);
+    }
+
+    /** Buka pengaturan "Akses penggunaan". */
+    @PluginMethod
+    public void openUsageSettings(PluginCall call) {
+        Context ctx = getContext();
+        try {
+            Intent i = new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS);
+            i.setData(Uri.parse("package:" + ctx.getPackageName()));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            ctx.startActivity(i);
+        } catch (Exception e) {
+            try {
+                Intent i = new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                ctx.startActivity(i);
+            } catch (Exception ignored) { }
+        }
+        call.resolve();
+    }
+
+    /** Kapan aplikasi tertentu dibuka (tampil di layar) antara from dan to. Butuh izin Akses penggunaan. */
+    @PluginMethod
+    public void usageEvents(PluginCall call) {
+        JSObject r = new JSObject();
+        JSArray out = new JSArray();
+        boolean ok = usageGranted();
+        r.put("ok", ok);
+        if (!ok) { r.put("events", out); call.resolve(r); return; }
+        Double fromD = call.getDouble("from", 0.0);
+        Double toD = call.getDouble("to", (double) System.currentTimeMillis());
+        long from = fromD == null ? 0L : fromD.longValue();
+        long to = toD == null ? System.currentTimeMillis() : toD.longValue();
+        java.util.HashSet<String> want = new java.util.HashSet<>();
+        JSArray pk = call.getArray("pkgs");
+        if (pk != null) {
+            for (int i = 0; i < pk.length(); i++) {
+                String p = pk.optString(i, "");
+                if (p.length() > 0) want.add(p);
+            }
+        }
+        try {
+            android.app.usage.UsageStatsManager um = (android.app.usage.UsageStatsManager) getContext().getSystemService(Context.USAGE_STATS_SERVICE);
+            if (um != null && to > from && !want.isEmpty()) {
+                android.app.usage.UsageEvents ev = um.queryEvents(from, to);
+                android.app.usage.UsageEvents.Event e = new android.app.usage.UsageEvents.Event();
+                int n = 0;
+                while (ev.hasNextEvent() && n < 500) {
+                    ev.getNextEvent(e);
+                    // 1 = ACTIVITY_RESUMED (dulu MOVE_TO_FOREGROUND)
+                    if (e.getEventType() == 1 && want.contains(e.getPackageName())) {
+                        JSObject o = new JSObject();
+                        o.put("pkg", e.getPackageName());
+                        o.put("at", e.getTimeStamp());
+                        out.put(o);
+                        n++;
+                    }
+                }
+            }
+        } catch (Exception ignored) { }
+        r.put("events", out);
+        call.resolve(r);
     }
 }

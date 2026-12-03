@@ -41,5 +41,18 @@
       "serif-monospace",
       "serif"
     ]
+  ],
+  "inject": {
+    "css": [
+      "premium.css",
+      "kontrak.css"
+    ],
+    "js": [
+      "lifeos.js",
+      "kontrak.js"
+    ]
+  },
+  "addPermissions": [
+    "android.permission.PACKAGE_USAGE_STATS"
   ]
 }
