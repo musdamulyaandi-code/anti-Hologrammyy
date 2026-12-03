@@ -649,6 +649,7 @@ public class AhWidgetPlugin extends Plugin {
             if (pkg != null && pkg.length() > 0) {
                 targets.add(pkg);
                 if ("com.whatsapp".equals(pkg)) targets.add("com.whatsapp.w4b");
+                if ("com.whatsapp.w4b".equals(pkg)) targets.add("com.whatsapp");
             }
             for (String p : targets) {
                 try {

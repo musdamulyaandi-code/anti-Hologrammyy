@@ -80,7 +80,7 @@ Edisi kedua dari kode yang sama, dibangun oleh `.github/workflows/build-lifeos.y
   - Buka Hari wajib sebelum batas jam (muncul sendiri saat HP pertama dibuka) dan Tutup Hari paling lambat jam tertentu, lalu pemeriksaan jujur sebelum hari ditutup.
   - Jeda maksimal tanpa sesi atau laporan, dengan pengingat dan balas "Lapor posisi" langsung dari notifikasi.
   - Sesi ringan (sholat, makan, istirahat, hiburan, tidur siang) dan Sesi Tanpa HP berbukti foto; Hectic wajib alasan + bukti, ada jatah dan batas lama.
-  - Revival Log 3× sehari dengan jendela dari jadwal sholat (dihitung offline per kota), dikirim ke partner dalam format WhatsApp + gambar ringkasan.
+  - Revival Log 3× sehari dengan jendela tetap (① 05.00–12.00, ② 12.01–18.00, ③ 18.01–Tutup Hari), dikirim dalam format WhatsApp + gambar ringkasan lewat WhatsApp Business, WhatsApp biasa, Discord, atau pilih sendiri.
   - Kunci medsos & game sampai jam tertentu di launcher; buka darurat dicatat. Opsional: izin Akses penggunaan untuk mencatat pembukaan di luar launcher.
   - Pelanggaran: 15 menit untuk menerima atau kirim alasan ke saksi lewat WhatsApp, deposit dan denda kebiasaan tercatat, Hari Pemulihan saat sakit, aturan hanya bisa dilonggarkan mulai besok.
   - Native: `bootInfo`, `shareContent` (FileProvider `AhShareProvider`), `usageAccess`/`usageEvents`, dan kategori aplikasi di `listApps` (`native/java/AhWidgetPlugin.java`).

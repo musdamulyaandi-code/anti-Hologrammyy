@@ -58,7 +58,7 @@
     hectic: { perDay: 3, max: 180 },
     work: { from: '08:00', to: '18:00', sysDay: 4 },
     lock: { until: '18:00', pkgs: [], names: {} },
-    rev: { city: 'Makassar', lat: -5.1477, lng: 119.4327, fields: F_UMUM },
+    rev: { city: 'Makassar', lat: -5.1477, lng: 119.4327, w: ['05:00', '12:00', '18:00'], fields: F_UMUM },
     appeal: { min: 15, perDay: 1 },
     recov: { every: 120, strongFrom: 4 },
     money: { deposit: 100000, per: 50000 }
@@ -185,12 +185,14 @@
       asr: loc(asr(13 / 24)) + 2, maghrib: loc(ang(0.833, 18 / 24)) + 2, isha: loc(ang(18, 18 / 24)) + 2
     };
   }
+  // Jendela tetap: ① 05.00–12.00, ② 12.01–18.00, ③ 18.01–batas Tutup Hari (bukan lagi mengikuti jadwal sholat).
   function windows(day) {
-    const c = rules(), p = prayer(day, c.rev.lat, c.rev.lng), cl = hmMin(c.closeBy);
+    const c = rules(), w = (c.rev && c.rev.w) || ['05:00', '12:00', '18:00'], cl = hmMin(c.closeBy);
+    const s1 = hmMin(w[0]), s2 = hmMin(w[1]) + 1, s3 = hmMin(w[2]) + 1;
     return [
-      { n: 1, name: 'Subuh', a: atMin(day, p.fajr), b: atMin(day, p.sunrise) },
-      { n: 2, name: 'Zuhur–Asar', a: atMin(day, p.dhuhr), b: atMin(day, p.maghrib) - 60000 },
-      { n: 3, name: 'Magrib–Isya', a: atMin(day, p.maghrib), b: atMin(day, cl) }
+      { n: 1, name: 'Subuh', a: atMin(day, s1), b: atMin(day, s2) - 1 },
+      { n: 2, name: 'Zuhur–Asar', a: atMin(day, s2), b: atMin(day, s3) - 1 },
+      { n: 3, name: 'Magrib–Isya', a: atMin(day, s3), b: atMin(day, cl) }
     ];
   }
   const revIn = (day, w) => K().rlog.filter(r => r.day === day && r.at >= w.a && r.at <= w.b);
@@ -378,12 +380,16 @@
   /* =================================================================== berbagi (WhatsApp) */
   function waNum(p) { let n = String((p && p.wa) || '').replace(/\D/g, ''); if (n.startsWith('0')) n = '62' + n.slice(1); return n; }
   async function blobB64(b) { return new Promise(r => { const f = new FileReader(); f.onload = () => r(String(f.result).split(',')[1] || ''); f.onerror = () => r(''); f.readAsDataURL(b); }); }
+  // Tujuan kirim: aplikasi (WA Business bawaan, WhatsApp biasa, Discord, atau pilih sendiri) dan sasaran (grup/pilih manual atau kontak langsung).
+  const SHARE_APPS = { wab: ['WhatsApp Business', 'com.whatsapp.w4b'], wa: ['WhatsApp', 'com.whatsapp'], discord: ['Discord', 'com.discord'], pilih: ['Pilih sendiri tiap kirim', null] };
+  const shareCfg = () => Object.assign({ app: 'wab', target: 'grup' }, K().share || {});
   async function share(text, who, img) {
-    const W = plug('AhWidget'), p = K().people[who] || {}, num = waNum(p);
+    const W = plug('AhWidget'), p = K().people[who] || {}, sc = shareCfg(), app = SHARE_APPS[sc.app] || SHARE_APPS.wab;
+    const num = sc.target === 'orang' && sc.app !== 'discord' && sc.app !== 'pilih' ? waNum(p) : '';
     if (native() && W) {
       try {
         const base64 = img ? await blobB64(img) : null;
-        await W.shareContent({ text, base64, mime: img ? 'image/png' : null, name: 'lifeos-ringkasan.png', pkg: 'com.whatsapp', jid: num ? num + '@s.whatsapp.net' : null });
+        await W.shareContent({ text, base64, mime: img ? 'image/png' : null, name: 'lifeos-ringkasan.png', pkg: app[1], jid: num ? num + '@s.whatsapp.net' : null });
         return true;
       } catch (e) { }
     }
@@ -1035,7 +1041,7 @@
       html: '<div class="lok-sec"><div class="lok-grid">' +
         [['Buka Hari', s.open ? fmt(s.open) : 'belum', 'batas ' + dot(c.openBy)], ['Tutup Hari', s.close ? fmt(s.close) : 'belum', 'batas ' + dot(c.closeBy)], ['Fokus', s.focus, durTxt(s.focusMin)],
           ['Lapor posisi', s.pos, 'kali'], ['Jeda terpanjang', Math.round(s.longest), 'menit'], ['Hectic', s.hx + '/' + c.hectic.perDay, 'hari ini']].map(stat).join('') + '</div>' +
-        '<div class="lok-h3">Revival Log · jadwal ' + esc(c.rev.city) + '</div><ul class="lok-ul">' + ws.map(w => { const r = revIn(d, w)[0]; return '<li>' + NUM[w.n - 1] + ' ' + w.name + ' ' + fmt(w.a) + '–' + fmt(w.b) + ': <b>' + (r ? '✓ ' + fmt(r.at) : t > w.b ? 'terlewat' : t >= w.a ? 'terbuka sekarang' : 'belum buka') + '</b></li>'; }).join('') + '</ul>' +
+        '<div class="lok-h3">Revival Log · tiga jendela</div><ul class="lok-ul">' + ws.map(w => { const r = revIn(d, w)[0]; return '<li>' + NUM[w.n - 1] + ' ' + w.name + ' ' + fmt(w.a) + '–' + fmt(w.b) + ': <b>' + (r ? '✓ ' + fmt(r.at) : t > w.b ? 'terlewat' : t >= w.a ? 'terbuka sekarang' : 'belum buka') + '</b></li>'; }).join('') + '</ul>' +
         (k.rlog.filter(r => r.day === d).length ? '<details class="more"><summary>Revival Log hari ini</summary>' + k.rlog.filter(r => r.day === d).map(r => '<pre class="lok-pre">' + esc(revText(r)) + '</pre>' + (r.media && r.media.length && window.AHM ? AHM.strip(r.media) : '')).join('') + '</details>' : '') +
         '<div class="lok-h3">Hari Pemulihan</div>' + (rec ? '<p class="lok-p">Hari ke-' + (rec.no || 1) + ' · <b>' + esc(rec.st) + '</b>' + (rec.end ? ' · selesai ' + fmt(rec.end) : '') + '</p>' + (rec.st === 'menunggu' ? '<div class="lok-row2"><button type="button" class="btn btn-sm" data-rc="0">' + esc(wName()) + ' menolak</button><button type="button" class="btn btn-sm btn-primary" data-rc="1">' + esc(wName()) + ' menyetujui</button></div>' : '') : '<button type="button" class="btn btn-block" data-go="rec">🤒 Ajukan Hari Pemulihan</button>') +
         '<button type="button" class="btn btn-primary btn-block lok-gap-top" data-go="sum">📤 Ringkasan hari ini</button></div>',
@@ -1164,7 +1170,10 @@
       '<div class="lok-row2"><input type="text" class="lok-in" id="lokWn" placeholder="Nama saksi" value="' + esc(k.people.witness.name) + '"' + dis + '><input class="lok-in" id="lokWw" type="tel" inputmode="tel" placeholder="No. WhatsApp" value="' + esc(k.people.witness.wa) + '"' + dis + '></div>' +
       '<div class="lok-row2"><input type="text" class="lok-in" id="lokPn" placeholder="Nama partner" value="' + esc(k.people.partner.name) + '"' + dis + '><input class="lok-in" id="lokPw" type="tel" inputmode="tel" placeholder="No. WhatsApp" value="' + esc(k.people.partner.wa) + '"' + dis + '></div>' +
       (k.on ? '' : '<div class="lok-h3">Taruhan</div><label class="lok-lbl">Deposit awal di saksi (Rp, isi 0 kalau tanpa taruhan)</label><input class="lok-in" id="lokDep" type="number" inputmode="numeric" value="' + cur.money.deposit + '">') +
-      '<div class="lok-h3">Revival Log</div><label class="lok-lbl">Jadwal sholat kota</label><select class="lok-in" id="lokCity"' + dis + '>' + CITIES.map(cc => '<option' + (cc[0] === cur.rev.city ? ' selected' : '') + '>' + esc(cc[0]) + '</option>').join('') + '</select>' +
+      '<div class="lok-h3">Revival Log</div><p class="lok-note">Jendela tetap: ① 05.00–12.00 · ② 12.01–18.00 · ③ 18.01–' + dot(cur.closeBy) + '.</p>' +
+      '<div class="lok-h3">Kirim laporan lewat</div><select class="lok-in" id="lokShApp">' + Object.keys(SHARE_APPS).map(i => '<option value="' + i + '"' + (shareCfg().app === i ? ' selected' : '') + '>' + esc(SHARE_APPS[i][0]) + '</option>').join('') + '</select>' +
+      '<select class="lok-in" id="lokShTo"><option value="grup"' + (shareCfg().target === 'grup' ? ' selected' : '') + '>Grup/chat: pilih sendiri (mis. grup LF)</option><option value="orang"' + (shareCfg().target === 'orang' ? ' selected' : '') + '>Langsung ke kontak (nomor WA di atas)</option></select>' +
+      '<p class="lok-note">Isi pesan dan gambar sudah terisi; kamu tinggal memilih grupnya lalu menekan kirim.</p>' +
       '<label class="lok-lbl">Isian (satu per baris)</label><textarea class="lok-in" rows="6" id="lokFields"' + dis + '>' + esc(cur.rev.fields.join('\n')) + '</textarea>' +
       '<details class="more"' + (k.on ? '' : ' open') + '><summary>Angka aturan</summary>' + SCHEMA.map(field).join('') + '</details>' +
       '<div class="lok-h3">Dikunci sampai ' + dot(cur.lock.until) + ' (termasuk Kamis)</div>' +
@@ -1198,8 +1207,7 @@
           }
           if (next.gap < 10) { toast('⚠️ Jeda maksimal minimal 10 menit.'); return; }
           if (hmMin(next.openBy) >= hmMin(next.closeBy)) { toast('⚠️ Batas Buka Hari harus sebelum Tutup Hari.'); return; }
-          const city = CITIES.find(cc => cc[0] === $('lokCity').value) || CITIES[0];
-          next.rev.city = city[0]; next.rev.lat = city[1]; next.rev.lng = city[2];
+          K().share = { app: $('lokShApp').value, target: $('lokShTo').value };
           next.rev.fields = $('lokFields').value.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 12);
           if (!next.rev.fields.length) { toast('⚠️ Isian Revival Log minimal satu.'); return; }
           next.lock.pkgs = pkgs.slice();
@@ -1355,7 +1363,7 @@
   }
   window.LO_KONTRAK = {
     appLock: appLocked, appOverride, lockOn, onHome: () => setTimeout(tick, 300), sysLocked, open: openSheet,
-    _t: { evaluate, gapInfo, intervals, windows, prayer, splitChange, rules, K, addVio, forfeit, balance, fineDay, sumText, dayStats, startSess, endSess, want, decideAppeal, decideRecovery, active, tick, openAudit, openViolation, openRevival, openSummary, cardImage, tplCfg, usageScan }
+    _t: { share, evaluate, gapInfo, intervals, windows, prayer, splitChange, rules, K, addVio, forfeit, balance, fineDay, sumText, dayStats, startSess, endSess, want, decideAppeal, decideRecovery, active, tick, openAudit, openViolation, openRevival, openSummary, cardImage, tplCfg, usageScan }
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
