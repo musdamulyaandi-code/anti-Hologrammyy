@@ -141,3 +141,18 @@ html[data-theme="lo-gelap"] .lok-tab.on{color:#1a150c}
 .lok-vio .lok-lbl,.lok-vio .lok-media{text-align:left}
 .lok-accept{color:var(--ink-rose)}
 #lokHx,#lokRecAsk{z-index:230}
+/* Sesi Sistem */
+.lok-acts{grid-template-columns:repeat(6,minmax(0,1fr))}
+.lok-acts .btn small{font-size:9.5px;opacity:.75;font-weight:700}
+@media (max-width:370px){.lok-acts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.lok-sys{background:rgba(var(--rgb-sky),.12)}
+.lok-quota{display:flex;align-items:center;gap:10px;margin:6px 0 10px;font-size:13px;color:var(--text-muted)}
+.lok-quota b{color:var(--text-main);font-size:15px}
+.lok-dots{display:inline-flex;gap:5px}
+.lok-dots i{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--lo-accent,var(--emerald));background:var(--lo-accent,var(--emerald))}
+.lok-dots i.used{background:transparent;border-color:var(--border-light)}
+.lok-sysbox{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid rgba(var(--rgb-sky),.5);border-radius:var(--radius-sm);background:rgba(var(--rgb-sky),.1)}
+.lok-sysbox p{margin:0;font-size:13.5px}
+.lok-sysbox small{color:var(--text-muted)}
+.lok-sysbox.ok{border-color:rgba(var(--rgb-green),.45);background:rgba(var(--rgb-green),.1)}
+.lok-warnbox .btn{margin-left:6px}

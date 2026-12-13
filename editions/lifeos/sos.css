@@ -1,0 +1,34 @@
+/* LIFE OS — tombol SOS: Buntu, Macet, Wasted */
+.sos-row{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));align-items:center;gap:6px;margin-top:10px}
+.sos-row>span{font-size:11.5px;font-weight:700;color:var(--text-muted);padding-right:2px}
+.sos-q{min-height:38px;padding:6px 4px;border:1px solid var(--border-light);border-radius:999px;background:var(--bg-card-2);color:var(--text-main);font:700 12.5px/1.1 var(--font-body);cursor:pointer;white-space:nowrap}
+.sos-q:active{transform:translateY(1px)}
+.sos-q.sos-buntu{border-color:rgba(var(--rgb-rose),.45);background:rgba(var(--rgb-rose),.1);color:var(--ink-rose)}
+.sos-q.sos-macet{border-color:rgba(var(--rgb-sky),.5);background:rgba(var(--rgb-sky),.11);color:var(--ink-sky)}
+.sos-q.sos-wasted{border-color:rgba(var(--rgb-amber),.55);background:rgba(var(--rgb-amber),.13);color:var(--ink-amber)}
+.sos-opts{display:flex;flex-direction:column;gap:8px;margin:6px 0 10px}
+.sos-opt{display:flex;align-items:flex-start;gap:12px;width:100%;padding:12px 14px;border:1.5px solid var(--border-light);border-radius:var(--radius-sm);background:var(--bg-card-2);color:var(--text-main);text-align:left;font:inherit;cursor:pointer}
+.sos-opt:active{transform:translateY(1px)}
+.sos-ic{flex:none;font-size:26px;line-height:1.1}
+.sos-tx{display:flex;flex-direction:column;gap:3px;min-width:0}
+.sos-tx b{font-size:16px}
+.sos-tx small{font-size:12.5px;line-height:1.45;color:var(--text-muted)}
+.sos-tx em{font-style:normal;font-weight:800;font-size:12.5px;margin-top:2px}
+.sos-opt.sos-buntu{border-color:rgba(var(--rgb-rose),.45)}.sos-opt.sos-buntu em{color:var(--ink-rose)}
+.sos-opt.sos-macet{border-color:rgba(var(--rgb-sky),.5)}.sos-opt.sos-macet em{color:var(--ink-sky)}
+.sos-opt.sos-wasted{border-color:rgba(var(--rgb-amber),.6)}.sos-opt.sos-wasted em{color:var(--ink-amber)}
+.sos-hint{margin:4px 0;font-size:13px}
+.sos-hint summary{cursor:pointer;font-weight:700;color:var(--text-muted)}
+.sos-week{margin:8px 0 0;font-size:12.5px;color:var(--text-muted)}
+.sos-timer{display:inline-flex;margin:2px 0 8px;padding:5px 10px;border-radius:999px;background:rgba(var(--rgb-sky),.12);color:var(--ink-sky);font:800 12.5px/1.2 var(--font-body);font-variant-numeric:tabular-nums}
+.sos-timer.over{background:rgba(var(--rgb-amber),.16);color:var(--ink-amber)}
+.sos-step{margin:10px 0;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm)}
+.sos-step>b{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:14px}
+.sos-step>b i{display:inline-flex;align-items:center;justify-content:center;flex:none;width:22px;height:22px;border-radius:50%;background:var(--lo-accent,var(--emerald));color:#fff;font:800 12px/1 var(--font-body);font-style:normal}
+html[data-theme="lo-gelap"] .sos-step>b i{color:#1a150c}
+.sos-step>b small{font-weight:600;color:var(--text-dim)}
+.sos-step .lok-in{margin-top:4px}
+.sos-link{display:block;width:100%;margin:6px 0;padding:8px 10px;border:1px dashed var(--border-light);border-radius:var(--radius-sm);background:transparent;color:var(--lo-accent-ink,var(--ink-green));font:800 12.5px/1.2 var(--font-body);text-align:left;cursor:pointer}
+.sos-alt{margin-top:8px}
+.sos-pat{display:flex;flex-direction:column;gap:2px;margin:12px 0 4px;padding:9px 11px;border-radius:var(--radius-sm);background:rgba(var(--rgb-amber),.1);font-size:12.5px;color:var(--text-muted)}
+.sos-pat b{color:var(--text-main)}

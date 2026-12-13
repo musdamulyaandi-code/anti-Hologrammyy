@@ -56,7 +56,7 @@
     light: { sholat: 15, makan: 30, istirahat: 30, hiburan: 120, hiburanFrom: '18:00', tidur: 60, tidurPerDay: 1 },
     nophone: { max: 120 },
     hectic: { perDay: 3, max: 180 },
-    work: { from: '08:00', to: '18:00', sysDay: 4 },
+    work: { from: '08:00', to: '18:00', sysPerWeek: 3 },
     lock: { until: '18:00', pkgs: [], names: {} },
     rev: { city: 'Makassar', lat: -5.1477, lng: 119.4327, w: ['05:00', '12:00', '18:00'], fields: F_UMUM },
     appeal: { min: 15, perDay: 1 },
@@ -86,6 +86,7 @@
     ['hectic.max', 'Lama Hectic paling lama (menit)', 'num', 'up'],
     ['work.from', 'Jam wajib aksi mulai', 'time', 'up'],
     ['work.to', 'Jam wajib aksi sampai', 'time', 'down'],
+    ['work.sysPerWeek', 'Jatah Sesi Sistem per pekan', 'num', 'up'],
     ['lock.until', 'Aplikasi terkunci sampai jam', 'time', 'down'],
     ['appeal.min', 'Waktu banding (menit)', 'num', 'up'],
     ['appeal.perDay', 'Banding per hari', 'num', 'up'],
@@ -95,7 +96,7 @@
   const RULE = {
     buka: 'Buka Hari terlambat atau dilewati', tutup: 'Tutup Hari terlewat', jeda: 'Jeda tanpa sesi atau laporan',
     rev: 'Revival Log terlewat', app: 'Membuka aplikasi terkunci', hectic: 'Hectic tidak benar-benar hectic',
-    waste: 'Jam wajib aksi macet atau terbuang', sys: 'Bahas sistem di luar hari Kamis', pulih: 'Hari Pemulihan ditolak saksi'
+    waste: 'Jam wajib aksi macet atau terbuang', sys: 'Bahas sistem di luar Sesi Sistem', pulih: 'Hari Pemulihan ditolak saksi'
   };
   const STC = { open: ['Menunggu pilihanmu', 'warn'], banding: ['Menunggu keputusan saksi', 'warn'], hangus: ['Hangus', 'bad'], diakui: ['Diakui, hangus', 'bad'], dimaafkan: ['Dimaafkan', 'ok'], gabung: ['Digabung', 'ok'] };
   const LIGHT = { sholat: ['🕌', 'Sholat'], makan: ['🍽️', 'Makan'], istirahat: ['🛋️', 'Istirahat'], hiburan: ['🎧', 'Hiburan'], tidur: ['💤', 'Tidur siang'] };
@@ -118,7 +119,7 @@
   function K() {
     if (!appState.kontrak || typeof appState.kontrak !== 'object') appState.kontrak = { v: 1, on: false };
     const k = appState.kontrak;
-    ['vio', 'led', 'fines', 'sessLog', 'hx', 'rlog', 'off'].forEach(n => { if (!Array.isArray(k[n])) k[n] = []; });
+    ['vio', 'led', 'fines', 'sessLog', 'hx', 'rlog', 'off', 'sysLog'].forEach(n => { if (!Array.isArray(k[n])) k[n] = []; });
     if (!k.audit || typeof k.audit !== 'object') k.audit = {};
     if (!k.rec || typeof k.rec !== 'object') k.rec = { on: false, days: {} };
     if (!k.rec.days) k.rec.days = {};
@@ -127,8 +128,11 @@
     if (!k.fineDone) k.fineDone = {};
     return k;
   }
+  // Versi lama: hari Kamis bebas bahas sistem. Sekarang: Sesi Sistem dengan jatah per pekan (bawaan 3).
+  const migrate = c => { if (c && c.work && c.work.sysPerWeek == null) { c.work.sysPerWeek = 3; delete c.work.sysDay; return true; } return false; };
   function rules() {
     const k = K();
+    if (migrate(k.cfg) | (k.next ? migrate(k.next.cfg) : false)) save();
     if (k.next && k.next.from <= today()) {
       if (k.next.off) k.on = false; else k.cfg = k.next.cfg;
       k.next = null; save();
@@ -157,6 +161,7 @@
     k.off = k.off.filter(o => o.to >= cutMs);
     Object.keys(k.audit).forEach(d => { if (d < cut) delete k.audit[d]; });
     Object.keys(k.fineDone).forEach(d => { if (d < cut) delete k.fineDone[d]; });
+    k.sysLog = k.sysLog.filter(s => s.start >= cutMs);
   }
 
   /* =================================================================== waktu sholat (offline) */
@@ -223,6 +228,8 @@
     const o = opened(day); if (o) iv.push([o, o]);
     // Mengisi Starting Day / Jurnal Vomit juga terhitung aktivitas (refleksi.js).
     try { const rf = window.LO_REFLEKSI && LO_REFLEKSI.activity ? LO_REFLEKSI.activity(day) : []; rf.forEach(x => { if (x[0] <= t) iv.push([x[0], Math.min(x[1], t)]); }); } catch (e) { }
+    // Mengisi Macet / Wasted di tombol SOS juga terhitung aktivitas (sos.js).
+    try { const so = window.LO_SOS && LO_SOS.activity ? LO_SOS.activity(day) : []; so.forEach(x => { if (x[0] <= t) iv.push([x[0], Math.min(x[1], t)]); }); } catch (e) { }
     iv.sort((x, y) => x[0] - y[0]);
     const out = [];
     iv.forEach(x => { const l = out[out.length - 1]; if (l && x[0] <= l[1]) l[1] = Math.max(l[1], x[1]); else out.push([x[0], x[1]]); });
@@ -346,6 +353,8 @@
       });
       if (d < d0) fineDay(d);
     }
+    // Sesi Sistem lewat waktu (atau tertinggal dari hari sebelumnya)
+    if (k.sys && (t >= k.sys.end || k.sys.day !== d0)) { endSys(false); toast('🔧 Sesi Sistem selesai. Kembali ke aksi nyata.'); }
     // sesi ringan / tanpa HP lewat waktu
     if (k.sess && t > k.sess.end) {
       const L = sessLabel(k.sess); endSess(false);
@@ -367,17 +376,24 @@
     (appState.areas || []).forEach(a => (a.habits || []).forEach(h => out.push({ a, h })));
     return out;
   }
+  // Kebiasaan yang tidak dicentang: dengan taruhan, langsung memotong deposit; tanpa taruhan, jadi tagihan ke partner.
+  const shortD = d => { const t = new Date(d + 'T12:00:00'); return t.getDate() + ' ' + MON[t.getMonth()]; };
   function fineDay(d) {
     const k = K(); if (k.fineDone[d]) return 0;
-    let n = 0;
+    let n = 0; const dep = hasMoney(), end = midnight(addDays(d, 1));
     allHabits().forEach(({ h }) => {
       const amt = +h.fine || 0; if (!amt || (h.log && h.log[d])) return;
-      if (k.fines.some(f => f.day === d && f.hid === h.id)) return;
-      k.fines.push({ id: uid('fn'), day: d, hid: h.id, name: h.name, amt, paid: false, media: [] }); n++;
+      if (h.created && h.created >= end) return; // kebiasaan baru dibuat setelah hari itu
+      if (k.fines.some(f => f.day === d && f.hid === h.id) || k.led.some(l => l.type === 'denda' && l.day === d && l.hid === h.id)) return;
+      if (dep) k.led.push({ id: uid('led'), at: now(), type: 'denda', amt: -amt, day: d, hid: h.id, note: 'Kebiasaan terlewat: ' + h.name + ' (' + shortD(d) + ')' });
+      else k.fines.push({ id: uid('fn'), day: d, hid: h.id, name: h.name, amt, paid: false, media: [] });
+      n++;
     });
     k.fineDone[d] = true; save();
     return n;
   }
+  // Total denda kebiasaan untuk satu hari (yang dipotong dari deposit + tagihan lama).
+  const fineSum = d => { const k = K(); return k.led.filter(l => l.type === 'denda' && l.day === d).reduce((x, l) => x - l.amt, 0) + k.fines.filter(f => f.day === d && !f.toDep).reduce((x, f) => x + f.amt, 0); };
 
   /* =================================================================== berbagi (WhatsApp) */
   function waNum(p) { let n = String((p && p.wa) || '').replace(/\D/g, ''); if (n.startsWith('0')) n = '62' + n.slice(1); return n; }
@@ -403,8 +419,8 @@
   const waLine = (k, v) => '*' + k + ' :* ' + String(v || '-').split(/\n+/).map(x => x.trim()).filter(Boolean).map(x => '_' + x + '_').join('\n');
 
   /* =================================================================== notifikasi */
-  const NID = { w1: 2101, w2: 2102, w3: 2103, r: 2200, re: 2210, open: 2301, c1: 2302, c2: 2303, sess: 2401, hx: 2501, ap: 2601 };
-  const ALL_IDS = [2101, 2102, 2103, 2201, 2202, 2203, 2211, 2212, 2213, 2301, 2302, 2303, 2401, 2501, 2601];
+  const NID = { w1: 2101, w2: 2102, w3: 2103, r: 2200, re: 2210, open: 2301, c1: 2302, c2: 2303, sess: 2401, hx: 2501, ap: 2601, sy1: 2701, sy2: 2702 };
+  const ALL_IDS = [2101, 2102, 2103, 2201, 2202, 2203, 2211, 2212, 2213, 2301, 2302, 2303, 2401, 2501, 2601, 2701, 2702];
   let planT = 0, planSig = '', ready = false;
   function planSoon() { clearTimeout(planT); planT = setTimeout(planNotifs, 900); }
   async function notifSetup() {
@@ -443,6 +459,10 @@
     }
     if (cl || !o) { const nd = cl ? addDays(d, 1) : d; if (!opened(nd)) add(NID.open, atHM(nd, c.openBy) - 30 * 60000, '☀️ Buka Hari sebelum ' + dot(c.openBy), 'Buka LIFE OS dan buka hari dulu.'); }
     if (k.sess) { const L = sessLabel(k.sess); add(NID.sess, k.sess.end, k.sess.type === 'tidur' ? '⏰ Waktunya bangun' : L[0] + ' ' + L[1] + ' selesai', 'Lanjut aksi atau lapor posisi; hitungan jeda mulai jalan.', { loud: k.sess.type === 'tidur', pos: true }); }
+    if (k.sys) {
+      add(NID.sy1, k.sys.end - 5 * 60000, '🔧 Sesi Sistem tinggal 5 menit', 'Simpan catatanmu. Setelah itu kembali ke aksi nyata.');
+      add(NID.sy2, k.sys.end, '🔧 Sesi Sistem selesai', 'Ngoprek sistem dikunci lagi sampai ' + dot(c.work.to) + '. Kembali ke aksi nyata.', { loud: true });
+    }
     const h = appState.hectic; if (h && h.on) add(NID.hx, h.sinceMs + (c.hectic.max - 10) * 60000, '🌪️ Hectic berakhir 10 menit lagi', 'Batas ' + durTxt(c.hectic.max) + ' per hectic.');
     const v = k.vio.find(x => x.st === 'open' && x.seen); if (v) add(NID.ap, v.seen + (c.appeal.min - 2) * 60000, '⏳ 2 menit lagi waktu memilih habis', (RULE[v.rule] || '') + '. Pilih terima atau kirim alasan.', { loud: true });
     return out;
@@ -493,15 +513,34 @@
   }
   function alive() { try { localStorage.setItem('lo_alive', String(now())); } catch (e) { } }
 
-  /* =================================================================== kunci ngoprek (kecuali Kamis) */
-  function sysLocked() {
-    if (!active()) return false;
-    const c = rules(), t = new Date(now());
-    if (t.getDay() === c.work.sysDay) return false;
-    const m = t.getHours() * 60 + t.getMinutes();
-    return m >= hmMin(c.work.from) && m < hmMin(c.work.to);
+  /* =================================================================== Sesi Sistem (jatah per pekan) */
+  // Di jam wajib aksi, bahas/ngoprek sistem, framework, atau aplikasi hanya lewat Sesi Sistem. Di luar jam itu bebas.
+  const weekOf = d => addDays(d, -((new Date(d + 'T12:00:00').getDay() + 6) % 7)); // Senin
+  const sysPer = () => Math.max(0, Math.round(+rules().work.sysPerWeek || 0));
+  const sysAll = () => { const k = K(); return k.sysLog.concat(k.sys ? [k.sys] : []); };
+  const sysWeek = d => { const w = weekOf(d || today()); return sysAll().filter(s => weekOf(s.day) === w).sort((a, b) => a.start - b.start); };
+  const sysLeft = d => Math.max(0, sysPer() - sysWeek(d).length);
+  const sysOn = t => { const s = K().sys; t = t || now(); return !!(s && t >= s.start && t < s.end); };
+  const inWork = t => { const c = rules(), m = minOfDay(t); return m >= hmMin(c.work.from) && m < hmMin(c.work.to); };
+  function sysLocked() { if (!active()) return false; const t = now(); return inWork(t) && !sysOn(t); }
+  const sysMsg = () => '🔒 Jam ' + dot(rules().work.from) + '–' + dot(rules().work.to) + ': bahas/ngoprek sistem perlu Sesi Sistem (sisa ' + sysLeft() + ' dari ' + sysPer() + ' pekan ini).';
+  // Boleh dimulai dari 1 jam sebelum jam wajib aksi sampai sebelum jam itu selesai.
+  const sysCanStart = t => { const c = rules(), m = minOfDay(t); return m >= hmMin(c.work.from) - 60 && m < hmMin(c.work.to); };
+  function startSys(topic, mins) {
+    const k = K(), c = rules(), t = now(), d = today(), wEnd = atHM(d, c.work.to);
+    if (k.sys) endSys(true);
+    if (!sysCanStart(t) || sysLeft(d) <= 0) return false;
+    k.sys = { id: uid('sy'), day: d, start: t, end: mins ? Math.min(t + mins * 60000, wEnd) : wEnd, topic: String(topic || '').trim() };
+    save(); planSoon(); paint();
+    return true;
   }
-  const sysMsg = () => '🔒 Ngoprek sistem hanya hari Kamis. Hari ini bisa lagi setelah ' + dot(rules().work.to) + '.';
+  function endSys(manual) {
+    const k = K(), s = k.sys; if (!s) return;
+    const t = now();
+    k.sysLog.push(Object.assign({}, s, { end: manual ? Math.min(t, s.end) : s.end, early: !!manual && t < s.end }));
+    k.sys = null; save(); planSoon(); paint();
+  }
+  const sysTxt = s => fmt(s.start) + '–' + fmt(s.end) + (s.topic ? ' · ' + s.topic : '') + (s.early ? ' (selesai lebih awal)' : '');
 
   /* =================================================================== kunci aplikasi */
   const lockOn = () => { if (!active()) return false; const c = rules(); return now() < atHM(today(), c.lock.until) && (c.lock.pkgs || []).length > 0; };
@@ -609,17 +648,19 @@
       const r = revIn(d, w)[0], live = t >= w.a && t <= w.b;
       return '<span class="lok-rv ' + (r ? 'ok' : live ? 'live' : t > w.b ? 'bad' : '') + '">' + NUM[w.n - 1] + ' ' + (r ? '✓ ' + fmt(r.at) : live ? 's.d. ' + fmt(w.b) : t > w.b ? 'terlewat' : fmt(w.a)) + '</span>';
     }).join('') + '</div>';
+    const sy = k.sys && sysOn(t) ? '<div class="lok-sess lok-sys">🔧 <b>Sesi Sistem</b><span>' + esc(k.sys.topic || '') + ' · sisa ' + durTxt(Math.max(0, (k.sys.end - t) / 60000)) + '</span><button type="button" class="btn btn-xs" data-k="endsys">Selesai</button></div>' : '';
     const s = k.sess;
     const sess = s ? '<div class="lok-sess">' + sessLabel(s)[0] + ' <b>' + esc(sessLabel(s)[1]) + '</b><span>sisa ' + durTxt(Math.max(0, (s.end - t) / 60000)) + ' · jeda tidak dihitung</span><button type="button" class="btn btn-xs" data-k="endsess">Selesai</button></div>' : '';
     const rec = recEntry(d), recRow = (k.rec.on || (rec && !rec.end)) ? '<div class="lok-line">🤒 Hari Pemulihan' + (rec ? ' · ' + (rec.st === 'menunggu' ? 'menunggu ' + esc(wName()) : esc(rec.st)) : '') + ' <button type="button" class="btn btn-xs" data-k="fit">Sudah fit</button></div>' : '';
     const alert = openV.length ? '<button type="button" class="lok-alert" data-k="vio">⚠️ ' + openV.length + ' pelanggaran menunggu pilihanmu</button>'
       : band.length ? '<button type="button" class="lok-alert" data-k="band">📨 ' + band.length + ' banding menunggu keputusan ' + esc(wName()) + '</button>' : '';
-    const money = hasMoney() ? '<div class="lok-money"><span>💰 Deposit <b class="' + (balance() <= 0 ? 'bad' : '') + '">' + rp(balance()) + '</b></span><span>🪙 Denda <b>' + rp(finesDue()) + '</b></span></div>' +
-      (balance() <= 0 ? '<button type="button" class="lok-alert bad" data-k="topup">Deposit habis: wajib isi ulang</button>' : '')
+    const bal = balance(), per = +c.money.per || 0;
+    const money = hasMoney() ? '<div class="lok-money"><span>💰 Deposit <b class="' + (bal <= 0 ? 'bad' : '') + '">' + rp(bal) + '</b></span>' + (fineSum(d) ? '<span>🪙 Kebiasaan hari ini <b>−' + rp(fineSum(d)) + '</b></span>' : '') + (finesDue() ? '<span>🪙 Denda lama <b>' + rp(finesDue()) + '</b></span>' : '') + '</div>' +
+      (bal <= 0 ? '<button type="button" class="lok-alert bad" data-k="topup">Deposit habis: wajib isi ulang</button>' : bal < per ? '<button type="button" class="lok-alert" data-k="topup">Deposit tinggal ' + rp(bal) + ', kurang dari ' + rp(per) + ' per pelanggaran</button>' : '')
       : (finesDue() ? '<div class="lok-money"><span>🪙 Denda kebiasaan <b>' + rp(finesDue()) + '</b></span></div>' : '');
     return '<div class="lok-hd"><div class="card-title">🛡️ ' + esc(k.title) + '</div><span class="lok-pill ' + pill[1] + '">' + pill[0] + '</span></div>' +
-      alert + gapRow + sess + rev + recRow + money +
-      '<div class="lok-acts"><button type="button" class="btn btn-sm" data-k="pos">📍 Posisi</button><button type="button" class="btn btn-sm" data-k="ringan">☕ Sesi ringan</button><button type="button" class="btn btn-sm" data-k="np">📵 Tanpa HP</button><button type="button" class="btn btn-sm" data-k="rev">📝 Revival</button><button type="button" class="btn btn-sm" data-k="more">⋯ Kontrak</button></div>';
+      alert + gapRow + sess + sy + rev + recRow + money +
+      '<div class="lok-acts"><button type="button" class="btn btn-sm" data-k="pos">📍 Posisi</button><button type="button" class="btn btn-sm" data-k="ringan">☕ Sesi ringan</button><button type="button" class="btn btn-sm" data-k="np">📵 Tanpa HP</button><button type="button" class="btn btn-sm" data-k="rev">📝 Revival</button><button type="button" class="btn btn-sm" data-k="sys">🔧 Sistem <small>' + sysLeft() + '/' + sysPer() + '</small></button><button type="button" class="btn btn-sm" data-k="more">⋯ Kontrak</button></div>';
   }
   function paint() {
     let el = $('lokCard');
@@ -647,8 +688,51 @@
     else if (a === 'np') openNoPhone();
     else if (a === 'rev') openRevival();
     else if (a === 'endsess') { endSess(true); toast('✓ Sesi selesai. Hitungan jeda mulai jalan.'); }
+    else if (a === 'sys') openSys('');
+    else if (a === 'endsys') { endSys(true); toast('🔧 Sesi Sistem selesai. Ngoprek sistem dikunci lagi sampai ' + dot(rules().work.to) + '.'); }
     else if (a === 'fit') endRecovery();
     else if (a === 'topup') openSheet('uang');
+  }
+
+  /* ---------------------------------------------------------------- Sesi Sistem */
+  // why: '' (dari kartu), 'look' (Tampilan), 'aturan' (aturan kontrak). then: dijalankan setelah sesi dimulai.
+  function openSys(why, then) {
+    const c = rules(), DUR = [[60, '1 jam'], [120, '2 jam'], [180, '3 jam'], [0, 'Sampai ' + dot(c.work.to)]];
+    let pick = 120, topic = '';
+    const render = () => {
+      const k = K(), t = now(), wk = sysWeek(), per = sysPer(), left = sysLeft(), on = sysOn(t), s = k.sys;
+      const dots = '<span class="lok-dots" aria-hidden="true">' + Array.from({ length: per }, (_, i) => '<i class="' + (i < per - left ? 'used' : '') + '"></i>').join('') + '</span>';
+      const body = on
+        ? '<div class="lok-sysbox"><b>🔧 Sesi Sistem berjalan</b><p>' + esc(s.topic) + '</p><small>' + fmt(s.start) + '–' + fmt(s.end) + ' · sisa ' + durTxt((s.end - t) / 60000) + '</small>' +
+          (then ? '<button type="button" class="btn btn-primary btn-block" data-go="then">Lanjutkan</button>' : '') + '<button type="button" class="btn btn-block" data-go="end">Selesai sekarang</button></div>'
+        : !inWork(t) && !sysCanStart(t) ? '<div class="lok-sysbox ok"><b>Sekarang di luar jam ' + dot(c.work.from) + '–' + dot(c.work.to) + '</b><p>Bahas sistem bebas, tidak perlu memakai jatah.</p>' + (then ? '<button type="button" class="btn btn-primary btn-block" data-go="then">Lanjutkan</button>' : '') + '</div>'
+        : !left ? '<div class="lok-warnbox">Jatah pekan ini habis. Bisa lagi Senin, atau bebas setelah ' + dot(c.work.to) + '.</div>'
+        : '<label class="lok-lbl" for="lokSysT">Mau bahas apa?</label><input type="text" class="lok-in" id="lokSysT" placeholder="mis. Revisi aturan kontrak, rapikan alur kerja" value="' + esc(topic) + '">' +
+          '<label class="lok-lbl">Berapa lama?</label><div class="lok-chips">' + DUR.map(x => '<button type="button" class="lok-chip' + (pick === x[0] ? ' on' : '') + '" data-dur="' + x[0] + '">' + esc(x[1]) + '</button>').join('') + '</div>' +
+          '<p class="lok-note">Paling lama sampai ' + dot(c.work.to) + '. Selesai lebih awal tetap memakai satu jatah. Jeda ' + c.gap + ' menit tetap dihitung, jadi tetap pakai sesi fokus atau lapor posisi.</p>' +
+          '<button type="button" class="btn btn-primary btn-block" data-go="start">Mulai Sesi Sistem (pakai 1 jatah)</button>';
+      const mm = modal('lokSys', head('🔧 Sesi Sistem', 'lokSys') +
+        '<p class="sheet-sub">Di jam ' + dot(c.work.from) + '–' + dot(c.work.to) + ', bahas atau ngoprek sistem, framework, dan aplikasi hanya lewat Sesi Sistem. Jatah ' + per + '× per pekan (Senin–Minggu), boleh hari apa saja.</p>' +
+        (why && !on && inWork(t) ? '<div class="lok-warnbox">🔒 ' + (why === 'look' ? 'Tampilan' : 'Mengubah aturan kontrak') + ' termasuk ngoprek sistem.</div>' : '') +
+        '<div class="lok-quota">' + dots + '<span>Sisa <b>' + left + '</b> dari ' + per + ' pekan ini</span></div>' + body +
+        '<div class="lok-h3">Pekan ini</div>' + (wk.length ? '<ul class="lok-ul">' + wk.map(x => '<li>' + esc(DAYN[new Date(x.day + 'T12:00:00').getDay()]) + ' ' + esc(sysTxt(x)) + (x === s && on ? ' <b>· berjalan</b>' : '') + '</li>').join('') + '</ul>' : '<p class="muted">Belum ada Sesi Sistem pekan ini.</p>'));
+      mm.onclick = async e => {
+        const b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.dur != null) { topic = ($('lokSysT') || {}).value || topic; pick = +b.dataset.dur; render(); return; }
+        const g = b.dataset.go;
+        if (g === 'then') { closeM('lokSys'); if (then) then(); }
+        else if (g === 'end') { endSys(true); toast('🔧 Sesi Sistem selesai.'); render(); }
+        else if (g === 'start') {
+          topic = ($('lokSysT').value || '').trim();
+          if (!topic) { toast('⚠️ Tulis dulu mau bahas apa.'); $('lokSysT').focus(); return; }
+          if (!(await ask('Pakai 1 jatah Sesi Sistem?', 'Sisa jatah pekan ini jadi ' + (sysLeft() - 1) + ' dari ' + sysPer() + '.', 'Mulai', 'Batal'))) { render(); return; }
+          if (!startSys(topic, pick)) { toast('⚠️ Sesi Sistem tidak bisa dimulai sekarang.'); render(); return; }
+          toast('🔧 Sesi Sistem dimulai sampai ' + fmt(K().sys.end) + '.');
+          closeM('lokSys'); if (then) then();
+        }
+      };
+    };
+    render();
   }
 
   /* ---------------------------------------------------------------- sesi ringan */
@@ -892,7 +976,8 @@
   let passTh = false;
   function openAudit(day) {
     const k = K(), c = rules(), t = now(), hx = k.hx.filter(h => h.day === day), rec = !!(recEntry(day) && recEntry(day).st !== 'ditolak');
-    const isThu = new Date(day + 'T12:00:00').getDay() === c.work.sysDay;
+    const sysT = sysAll().filter(x => x.day === day).sort((a, b) => a.start - b.start);
+    const sos = window.LO_SOS && LO_SOS.dayCounts ? LO_SOS.dayCounts(day) : null;
     const g = gapInfo(day, t), logs = (appState.logs || []).filter(l => l.date === day), focusMin = logs.reduce((s, l) => s + (+l.durationMin || 0), 0);
     const cks = (appState.checkins || []).filter(x => x.date === day).length;
     const ws = windows(day), missing = ws.filter(w => !revIn(day, w).length && t >= w.a), w3 = ws[2];
@@ -906,14 +991,17 @@
         '<p class="sheet-sub">' + esc(longDate(day)) + '. Jawab jujur; jawaban "tidak" dicatat sebagai pelanggaran yang diakui sendiri, tanpa banding.</p>' +
         (t < w3.a ? '<div class="lok-warnbox">Jendela Revival Log ③ baru buka ' + fmt(w3.a) + '. Menutup hari sekarang berarti Revival Log ③ terlewat.</div>' : '') +
         (missing.length ? '<div class="lok-warnbox">Revival Log ' + missing.map(w => NUM[w.n - 1]).join(', ') + ' belum diisi. <button type="button" class="btn btn-xs" data-go="rev">Isi sekarang</button></div>' : '') +
-        (hab.length ? '<div class="lok-q"><b>Kebiasaan belum dicentang</b><p class="muted">Yang tetap kosong masuk tagihan denda ke ' + esc(pName()) + '.</p>' + hab.map(({ a, h }) => '<div class="lok-habq"><span>' + esc(h.name) + ' · ' + rp(h.fine) + '</span><button type="button" class="btn btn-xs" data-tick="' + esc(a.id) + '|' + esc(h.id) + '">✓ Sudah</button></div>').join('') + '</div>' : '') +
+        (hab.length ? '<div class="lok-q"><b>Kebiasaan belum dicentang</b><p class="muted">' + (hasMoney() ? 'Yang tetap kosong langsung memotong deposit di ' + esc(wName()) + '.' : 'Yang tetap kosong masuk tagihan denda ke ' + esc(pName()) + '.') + '</p>' + hab.map(({ a, h }) => '<div class="lok-habq"><span>' + esc(h.name) + ' · ' + rp(h.fine) + '</span><button type="button" class="btn btn-xs" data-tick="' + esc(a.id) + '|' + esc(h.id) + '">✓ Sudah</button></div>').join('') + '</div>' : '') +
         (hx.length ? '<div class="lok-q"><b>' + (++q) + '. Tadi benar-benar hectic? Jelaskan kenapa.</b><ul class="lok-ul">' + hx.map(h => '<li>' + fmt(h.at) + ': ' + esc(h.why) + (h.media && h.media.length && window.AHM ? AHM.strip(h.media) : '') + '</li>').join('') + '</ul>' + yn('hx', 'Ya, benar hectic', 'Tidak') +
           '<textarea class="lok-in ag" rows="2" data-w="hx" placeholder="Kenapa hectic?">' + esc(st.hx.why) + '</textarea></div>' : '') +
         (rec ? '<div class="lok-q"><b>Hari Pemulihan</b><p class="muted">Pertanyaan jam wajib aksi dilewati hari ini.</p></div>'
           : '<div class="lok-q"><b>' + (++q) + '. ' + dot(c.work.from) + '–' + dot(c.work.to) + ' benar-benar tidak macet dan tidak wasted? Kenapa, apa buktinya?</b>' +
-            '<div class="lok-ev"><b>Bukti otomatis</b><ul><li>' + logs.length + ' sesi/laporan, ' + durTxt(focusMin) + ' fokus</li><li>' + cks + '× lapor posisi</li><li>Jeda terpanjang ' + durTxt(g ? g.longest / 60000 : 0) + '</li></ul></div>' +
+            '<div class="lok-ev"><b>Bukti otomatis</b><ul><li>' + logs.length + ' sesi/laporan, ' + durTxt(focusMin) + ' fokus</li><li>' + cks + '× lapor posisi</li><li>Jeda terpanjang ' + durTxt(g ? g.longest / 60000 : 0) + '</li>' +
+            (sos && sos.total ? '<li>Tombol SOS: ' + esc(sos.text) + '</li>' : '') + '</ul></div>' +
+            (sos && sos.wastedWork ? '<div class="lok-warnbox">Kamu mencatat Wasted ' + sos.wastedWork + '× di jam ' + dot(c.work.from) + '–' + dot(c.work.to) + ' hari ini' + (sos.wastedWorkMin ? ' (±' + durTxt(sos.wastedWorkMin) + ')' : '') + '. Jawab jujur.</div>' : '') +
             yn('waste', 'Ya, tidak macet', 'Tidak, ada yang terbuang') + '<textarea class="lok-in ag" rows="2" data-w="waste" placeholder="Kenapa? Apa buktinya?">' + esc(st.waste.why) + '</textarea>' + mediaBar(media, '') + '</div>') +
-        (isThu ? '' : '<div class="lok-q"><b>' + (++q) + '. Ada bahas sistem/framework di jam ' + dot(c.work.from) + '–' + dot(c.work.to) + '?</b>' + yn('sys', 'Tidak ada', 'Ya, ada') + '</div>') +
+        '<div class="lok-q"><b>' + (++q) + '. Ada bahas sistem/framework di jam ' + dot(c.work.from) + '–' + dot(c.work.to) + ' di luar Sesi Sistem?</b>' +
+          (sysT.length ? '<p class="muted">Sesi Sistem hari ini: ' + sysT.map(x => esc(sysTxt(x))).join('; ') + '.</p>' : '<p class="muted">Hari ini tidak ada Sesi Sistem.</p>') + yn('sys', 'Tidak ada', 'Ya, ada') + '</div>' +
         '<button type="button" class="btn btn-primary btn-block" data-go="done">Simpan & lanjut tutup hari</button>');
       mm.querySelectorAll('[data-yn]').forEach(sg => sg.querySelectorAll('[data-y]').forEach(b => b.addEventListener('click', () => { st[sg.dataset.yn].ok = b.dataset.y === '1'; render(); })));
       mm.querySelectorAll('[data-w]').forEach(x => x.addEventListener('input', () => { st[x.dataset.w].why = x.value; }));
@@ -926,12 +1014,12 @@
       mm.querySelector('[data-go="done"]').addEventListener('click', () => {
         if (hx.length && (st.hx.ok === null || !st.hx.why.trim())) { toast('⚠️ Jawab pertanyaan hectic dan jelaskan kenapa.'); return; }
         if (!rec && (st.waste.ok === null || !st.waste.why.trim())) { toast('⚠️ Jawab pertanyaan jam wajib aksi dan tulis buktinya.'); return; }
-        if (!isThu && st.sys.ok === null) { toast('⚠️ Jawab pertanyaan sistem/framework.'); return; }
-        k.audit[day] = { done: true, at: now(), hx: hx.length ? clone(st.hx) : null, waste: rec ? null : Object.assign(clone(st.waste), { media: media.slice() }), sys: isThu ? null : clone(st.sys) };
+        if (st.sys.ok === null) { toast('⚠️ Jawab pertanyaan sistem/framework.'); return; }
+        k.audit[day] = { done: true, at: now(), hx: hx.length ? clone(st.hx) : null, waste: rec ? null : Object.assign(clone(st.waste), { media: media.slice() }), sys: clone(st.sys) };
         const self = (key, rule, why) => { const v = addVio(key, rule, now(), 'Diakui saat Tutup Hari' + (why ? ': ' + why : '.')); if (v) { v.seen = now(); forfeit(v, 'diakui'); } };
         if (hx.length && st.hx.ok === false) self('hectic|' + day, 'hectic', st.hx.why.trim());
         if (!rec && st.waste.ok === false) self('waste|' + day, 'waste', st.waste.why.trim());
-        if (!isThu && st.sys.ok === false) self('sys|' + day, 'sys', '');
+        if (st.sys.ok === false) self('sys|' + day, 'sys', '');
         save(); closeM('lokAudit');
         passTh = true; try { const b = $('thGo'); if (b) b.click(); } finally { passTh = false; }
         setTimeout(() => afterClose(day), 350);
@@ -943,7 +1031,7 @@
     if (!closed(day)) return;
     const n = fineDay(day);
     planSoon(); paint();
-    if (n) toast('🪙 ' + n + ' kebiasaan terlewat masuk tagihan denda.');
+    if (n) toast(hasMoney() ? '🪙 ' + n + ' kebiasaan terlewat: deposit berkurang ' + rp(fineSum(day)) + '.' : '🪙 ' + n + ' kebiasaan terlewat masuk tagihan denda.');
     setTimeout(() => openSummary(day), 500);
   }
 
@@ -955,30 +1043,37 @@
       open: opened(day), close: closed(day), focus: logs.length, focusMin: logs.reduce((s, l) => s + (+l.durationMin || 0), 0),
       pos: (appState.checkins || []).filter(c => c.date === day).length, longest: g ? g.longest / 60000 : 0,
       hx: k.hx.filter(h => h.day === day).length, rev: ws.filter(w => revIn(day, w).length).length,
-      hab: done + '/' + hab.length, fines: k.fines.filter(f => f.day === day).reduce((s, f) => s + f.amt, 0),
-      vio: k.vio.filter(v => v.day === day && v.st !== 'gabung'), rec: recEntry(day)
+      hab: done + '/' + hab.length, fines: fineSum(day),
+      vio: k.vio.filter(v => v.day === day && v.st !== 'gabung'), rec: recEntry(day),
+      sys: sysAll().filter(x => x.day === day).sort((a, b) => a.start - b.start), sos: window.LO_SOS && LO_SOS.dayCounts ? LO_SOS.dayCounts(day) : null
     };
   }
   const vioLine = v => fmt(v.at) + ' ' + (RULE[v.rule] || v.rule) + ' (' + (STC[v.st] || [v.st])[0] + ')';
   function sumText(day) {
     const k = K(), s = dayStats(day), c = rules();
     const bad = s.vio.filter(v => v.st !== 'dimaafkan').length;
-    return '*' + (k.title || 'Kontrak') + ' · ' + longDate(day) + '*\n' +
-      waLine('Status', bad ? bad + ' PELANGGARAN' : 'AMAN') + '\n' +
-      waLine('Buka / Tutup', (s.open ? fmt(s.open) : '-') + ' / ' + (s.close ? fmt(s.close) : '-')) + '\n' +
-      waLine('Sesi fokus', s.focus + ' sesi, ' + durTxt(s.focusMin)) + '\n' + waLine('Lapor posisi', s.pos + '×') + '\n' +
-      waLine('Jeda terpanjang', durTxt(s.longest)) + '\n' + waLine('Hectic', s.hx + ' dari ' + c.hectic.perDay) + '\n' +
-      waLine('Revival Log', s.rev + ' dari 3') + '\n' + waLine('Kebiasaan', s.hab + (s.fines ? ', denda ' + rp(s.fines) : '')) + '\n' +
-      (s.rec ? waLine('Hari Pemulihan', 'hari ke-' + (s.rec.no || 1) + ', ' + s.rec.st) + '\n' : '') +
-      (s.vio.length ? waLine('Pelanggaran', s.vio.map(vioLine).join('\n')) + '\n' : '') +
-      (hasMoney() ? waLine('Sisa deposit', rp(balance())) + '\n' : '') + waLine('Denda belum lunas', rp(finesDue()));
+    const L = [
+      waLine('Status', bad ? bad + ' PELANGGARAN' : 'AMAN'),
+      waLine('Buka / Tutup', (s.open ? fmt(s.open) : '-') + ' / ' + (s.close ? fmt(s.close) : '-')),
+      waLine('Sesi fokus', s.focus + ' sesi, ' + durTxt(s.focusMin)), waLine('Lapor posisi', s.pos + '×'),
+      waLine('Jeda terpanjang', durTxt(s.longest)), waLine('Hectic', s.hx + ' dari ' + c.hectic.perDay),
+      waLine('Revival Log', s.rev + ' dari 3'),
+      waLine('Kebiasaan', s.hab + (s.fines ? ', denda ' + rp(s.fines) + (hasMoney() ? ' (dipotong dari deposit)' : '') : ''))
+    ];
+    if (s.sys.length) L.push(waLine('Sesi Sistem', s.sys.map(sysTxt).join('\n') + '\nSisa jatah pekan ini ' + sysLeft(day) + ' dari ' + sysPer()));
+    if (s.sos && s.sos.total) L.push(waLine('Tombol SOS', s.sos.text));
+    if (s.rec) L.push(waLine('Hari Pemulihan', 'hari ke-' + (s.rec.no || 1) + ', ' + s.rec.st));
+    if (s.vio.length) L.push(waLine('Pelanggaran', s.vio.map(vioLine).join('\n')));
+    if (hasMoney()) L.push(waLine('Sisa deposit', rp(balance())));
+    if (finesDue() || !hasMoney()) L.push(waLine(hasMoney() ? 'Denda lama belum lunas' : 'Denda belum lunas', rp(finesDue())));
+    return '*' + (k.title || 'Kontrak') + ' · ' + longDate(day) + '*\n' + L.join('\n');
   }
   function roundRect(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
   async function cardImage(day) {
     try {
       const k = K(), s = dayStats(day), c = rules(), cs = getComputedStyle(document.documentElement);
       const col = (n, f) => (cs.getPropertyValue(n) || '').trim() || f;
-      const nRows = 8 + (hasMoney() ? 1 : 0), nV = Math.min(3, s.vio.length) + (s.vio.length > 3 ? 1 : 0);
+      const nRows = 7 + (s.sys.length ? 1 : 0) + (s.sos && s.sos.total ? 1 : 0) + (hasMoney() ? 1 : 0) + (finesDue() || !hasMoney() ? 1 : 0), nV = Math.min(3, s.vio.length) + (s.vio.length > 3 ? 1 : 0);
       const W = 1080, H = Math.max(1080, 420 + nRows * 84 + (s.vio.length ? 60 + nV * 42 : 0) + 110), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
       const x = cv.getContext('2d');
       const serif = "600 66px 'Fraunces', Georgia, serif", sans = (w, z) => w + ' ' + z + "px 'Plus Jakarta Sans', system-ui, sans-serif";
@@ -994,9 +1089,11 @@
       x.fillStyle = '#fff'; x.fillText(label, 104, 327);
       const rows = [['Buka / Tutup Hari', (s.open ? fmt(s.open) : '–') + ' / ' + (s.close ? fmt(s.close) : '–')], ['Sesi fokus', s.focus + ' sesi · ' + durTxt(s.focusMin)],
         ['Lapor posisi', s.pos + '×'], ['Jeda terpanjang', durTxt(s.longest)], ['Hectic', s.hx + ' dari ' + c.hectic.perDay], ['Revival Log', s.rev + ' dari 3'],
-        ['Kebiasaan', s.hab + (s.fines ? ' · denda ' + rp(s.fines) : '')]];
+        ['Kebiasaan', s.hab + (s.fines ? ' · −' + rp(s.fines) : '')]];
+      if (s.sys.length) rows.push(['Sesi Sistem', s.sys.length + '× · sisa ' + sysLeft(day) + '/' + sysPer() + ' pekan ini']);
+      if (s.sos && s.sos.total) rows.push(['Tombol SOS', s.sos.short]);
       if (hasMoney()) rows.push(['Sisa deposit', rp(balance())]);
-      rows.push(['Denda belum lunas', rp(finesDue())]);
+      if (finesDue() || !hasMoney()) rows.push([hasMoney() ? 'Denda lama' : 'Denda belum lunas', rp(finesDue())]);
       let y = 420;
       rows.forEach((r, i) => {
         x.fillStyle = i % 2 ? col('--bg-card', '#fffdf9') : col('--bg-card-2', '#f3ece2'); roundRect(x, 56, y - 52, W - 112, 76, 18); x.fill();
@@ -1073,16 +1170,23 @@
     };
   }
   function secUang() {
-    const k = K(), media = [], unpaid = k.fines.filter(f => !f.paid), c = rules();
+    const k = K(), media = [], unpaid = k.fines.filter(f => !f.paid), c = rules(), w0 = midnight(weekOf(today()));
+    const wk = type => k.led.filter(l => l.type === type && l.at >= w0).reduce((x, l) => x - l.amt, 0);
     const html = () => '<div class="lok-sec">' +
-      (hasMoney() || k.led.length ? '<div class="lok-big"><small>Sisa deposit di ' + esc(wName()) + '</small><b class="' + (balance() <= 0 ? 'bad' : '') + '">' + rp(balance()) + '</b><span>' + (hasMoney() ? rp(c.money.per) + ' hangus per pelanggaran' : 'Tanpa taruhan') + '</span></div>' +
-        '<details class="more"><summary>Riwayat deposit</summary><ul class="lok-ul">' + k.led.slice().reverse().slice(0, 60).map(l => '<li>' + esc(longDate(ymd(new Date(l.at)))) + ' ' + fmt(l.at) + ': <b>' + (l.amt > 0 ? '+' : '') + rp(l.amt) + '</b> · ' + esc(l.note || l.type) + '</li>').join('') + '</ul></details>' +
+      (hasMoney() || k.led.length ? '<div class="lok-big"><small>Sisa deposit di ' + esc(wName()) + '</small><b class="' + (balance() <= 0 ? 'bad' : '') + '">' + rp(balance()) + '</b><span>' + (hasMoney() ? rp(c.money.per) + ' hangus per pelanggaran · denda kebiasaan juga dipotong dari sini' : 'Tanpa taruhan') + '</span></div>' +
+        (hasMoney() ? '<p class="lok-note">Pekan ini: −' + rp(wk('hangus')) + ' pelanggaran · −' + rp(wk('denda')) + ' kebiasaan.</p>' : '') +
+        '<details class="more"><summary>Riwayat deposit</summary><ul class="lok-ul">' + k.led.slice().reverse().slice(0, 80).map(l => '<li>' + esc(longDate(ymd(new Date(l.at)))) + ' ' + fmt(l.at) + ': <b>' + (l.amt > 0 ? '+' : '') + rp(l.amt) + '</b> · ' + esc(l.note || l.type) + '</li>').join('') + '</ul></details>' +
         '<div class="lok-h3">Isi ulang deposit</div>' + (balance() < 0 ? '<p class="lok-note">Isi ulang harus menutup minus ' + rp(-balance()) + ' dulu.</p>' : '') +
         '<input type="number" inputmode="numeric" class="lok-in" id="lokTop" placeholder="Jumlah (Rp)" value="' + Math.max(0, c.money.deposit - balance()) + '">' : '') +
-      mediaBar(media, 'photo') + '<p class="lok-note">Foto bukti transfer dipakai untuk isi ulang atau pelunasan denda.</p>' +
+      mediaBar(media, 'photo') + '<p class="lok-note">Foto bukti transfer dipakai untuk isi ulang' + (unpaid.length ? ' atau pelunasan denda' : '') + '.</p>' +
       (hasMoney() || k.led.length ? '<button type="button" class="btn btn-block" data-go="top">Catat isi ulang</button>' : '') +
-      '<div class="lok-h3">Denda kebiasaan belum lunas: ' + rp(finesDue()) + '</div>' +
-      (unpaid.length ? '<ul class="lok-ul">' + unpaid.map(f => '<li>' + esc(longDate(f.day)) + ': ' + esc(f.name) + ' · ' + rp(f.amt) + '</li>').join('') + '</ul><button type="button" class="btn btn-primary btn-block" data-go="paid">Tandai lunas ke ' + esc(pName()) + '</button>' : '<p class="muted">Tidak ada denda tertunda.</p>') + '</div>';
+      (unpaid.length
+        ? '<div class="lok-h3">' + (hasMoney() ? 'Denda kebiasaan lama belum lunas: ' : 'Denda kebiasaan belum lunas: ') + rp(finesDue()) + '</div>' +
+          (hasMoney() ? '<p class="lok-note">Denda kebiasaan sekarang langsung memotong deposit. Tagihan lama ini bisa ikut dipotong dari deposit, atau ditandai lunas ke ' + esc(pName()) + ' dengan foto bukti.</p>' : '') +
+          '<ul class="lok-ul">' + unpaid.map(f => '<li>' + esc(longDate(f.day)) + ': ' + esc(f.name) + ' · ' + rp(f.amt) + '</li>').join('') + '</ul>' +
+          (hasMoney() ? '<div class="lok-row2"><button type="button" class="btn" data-go="todep">Potong dari deposit</button><button type="button" class="btn btn-primary" data-go="paid">Tandai lunas ke ' + esc(pName()) + '</button></div>'
+            : '<button type="button" class="btn btn-primary btn-block" data-go="paid">Tandai lunas ke ' + esc(pName()) + '</button>')
+        : hasMoney() ? '' : '<div class="lok-h3">Denda kebiasaan belum lunas: ' + rp(0) + '</div><p class="muted">Tidak ada denda tertunda.</p>') + '</div>';
     return {
       html: html(),
       wire: function w(mm) {
@@ -1100,6 +1204,12 @@
           const proof = media.splice(0); unpaid.forEach(f => { f.paid = true; f.paidAt = now(); f.media = proof; });
           save(); paint(); renderSheet(true); toast('✅ Denda ditandai lunas.');
         };
+        const td = mm.querySelector('[data-go="todep"]'); if (td) td.onclick = async () => {
+          const sum = unpaid.reduce((x, f) => x + f.amt, 0);
+          if (!(await ask('Potong ' + rp(sum) + ' dari deposit?', unpaid.length + ' denda kebiasaan lama dianggap lunas lewat deposit di ' + esc(wName()) + '.', 'Potong', 'Batal'))) { renderSheet(true); return; }
+          unpaid.forEach(f => { f.paid = true; f.paidAt = now(); f.toDep = true; k.led.push({ id: uid('led'), at: now(), type: 'denda', amt: -f.amt, day: f.day, hid: f.hid, note: 'Denda lama: ' + f.name + ' (' + shortD(f.day) + ')' }); });
+          save(); paint(); renderSheet(true); toast('🪙 Deposit dipotong ' + rp(sum) + '.');
+        };
       }
     };
   }
@@ -1109,7 +1219,7 @@
     const streak = h => { let n = 0; for (let i = (h.log && h.log[d]) ? 0 : 1; i < 400; i++) { if (h.log && h.log[addDays(d, -i)]) n++; else break; } return n; };
     const grid = h => '<div class="lok-hgrid">' + days.map(x => '<i class="' + (x > d ? 'fu' : h.log && h.log[x] ? 'on' : '') + (x === d ? ' td' : '') + '"></i>').join('') + '</div>';
     return {
-      html: '<div class="lok-sec"><p class="sheet-sub">Centang setiap hari. Yang belum dicentang saat Tutup Hari masuk tagihan denda ke ' + esc(pName()) + '.</p>' +
+      html: '<div class="lok-sec"><p class="sheet-sub">Centang setiap hari. ' + (hasMoney() ? 'Yang belum dicentang saat Tutup Hari langsung memotong deposit di ' + esc(wName()) + ' sebesar dendanya.' : 'Yang belum dicentang saat Tutup Hari masuk tagihan denda ke ' + esc(pName()) + '.') + '</p>' +
         (hab.length ? hab.map(({ a, h }) => '<div class="lok-hab"><div class="lok-hab-t"><b>' + esc(h.name) + '</b><small>' + esc(a.name) + ' · 🔥 ' + streak(h) + ' hari</small></div>' + grid(h) +
           '<div class="lok-row2"><button type="button" class="btn btn-sm' + (h.log && h.log[d] ? ' btn-primary' : '') + '" data-tick="' + esc(a.id) + '|' + esc(h.id) + '">' + (h.log && h.log[d] ? '✓ Hari ini' : 'Centang hari ini') + '</button>' +
           '<label class="lok-fine"><span>Denda Rp</span><input type="number" inputmode="numeric" class="lok-in" data-fine="' + esc(a.id) + '|' + esc(h.id) + '" value="' + (+h.fine || 0) + '"></label></div></div>').join('') : '<p class="muted">Belum ada kebiasaan.</p>') +
@@ -1131,7 +1241,7 @@
         mm.querySelector('[data-go="add"]').addEventListener('click', () => {
           const n = $('lokHabN').value.trim(), a = (appState.areas || []).find(x => x.id === $('lokHabA').value);
           if (!n || !a) { toast('⚠️ Tulis nama kebiasaan (butuh minimal satu area).'); return; }
-          a.habits = a.habits || []; a.habits.push({ id: 'hb_' + now().toString(36), name: n, min: '', log: {}, focus: false, fine: Math.max(0, Math.round(+$('lokHabF').value || 0)) });
+          a.habits = a.habits || []; a.habits.push({ id: 'hb_' + now().toString(36), name: n, min: '', log: {}, focus: false, fine: Math.max(0, Math.round(+$('lokHabF').value || 0)), created: now() });
           save(); renderSheet(true); toast('🔁 Kebiasaan ditambahkan.');
           try { if (window.AR && AR.render) AR.render(); } catch (e) { }
         });
@@ -1162,13 +1272,13 @@
     const dis = locked ? ' disabled' : '';
     const field = s => { const v = getp(cur, s[0]); return '<label class="lok-lbl">' + esc(s[1]) + '</label><input class="lok-in" data-p="' + s[0] + '" type="' + (s[2] === 'time' ? 'time' : 'number') + '" inputmode="numeric" value="' + esc(v) + '"' + dis + '>'; };
     const html = '<div class="lok-sec">' +
-      (locked ? '<div class="lok-warnbox">' + esc(sysMsg()) + ' Aturan hanya bisa dilihat.</div>' : '') +
+      (locked ? '<div class="lok-warnbox">' + esc(sysMsg()) + ' Aturan hanya bisa dilihat. <button type="button" class="btn btn-xs" data-go="sys">🔧 Sesi Sistem</button></div>' : '') +
       (k.next ? '<div class="lok-warnbox">' + (k.next.off ? 'Kontrak berakhir' : 'Perubahan yang melonggarkan berlaku') + ' mulai ' + esc(longDate(k.next.from)) + '.</div>' : '') +
       (k.on ? '' : '<p class="sheet-sub">Pilih templat, sesuaikan, lalu aktifkan. Setelah aktif, mengetatkan aturan langsung berlaku; melonggarkan baru berlaku besok. Catatan pelanggaran tidak bisa dihapus.</p>' +
         '<div class="lok-tpl">' + TPL.map(x => '<button type="button" class="lok-tplb' + (x[0] === tplPick ? ' on' : '') + '" data-tpl="' + x[0] + '"><b>' + esc(x[1]) + '</b><small>' + esc(x[3]) + '</small></button>').join('') + '</div>') +
       '<label class="lok-lbl">Nama kontrak</label><input type="text" class="lok-in" id="lokTitle" value="' + esc(title) + '"' + dis + '>' +
       (k.on ? '' : '<label class="lok-lbl">Mulai berlaku</label><input class="lok-in" id="lokSince" type="date" value="' + esc(since) + '">') +
-      '<div class="lok-h3">Saksi & partner</div><p class="lok-note">Saksi memegang deposit dan memutuskan banding. Partner menerima Revival Log, ringkasan, dan denda kebiasaan. Nomor WhatsApp opsional.</p>' +
+      '<div class="lok-h3">Saksi & partner</div><p class="lok-note">Saksi memegang deposit (pelanggaran dan denda kebiasaan dipotong dari sini) dan memutuskan banding. Partner menerima Revival Log dan ringkasan. Tanpa deposit, denda kebiasaan jadi tagihan ke partner. Nomor WhatsApp opsional.</p>' +
       '<div class="lok-row2"><input type="text" class="lok-in" id="lokWn" placeholder="Nama saksi" value="' + esc(k.people.witness.name) + '"' + dis + '><input class="lok-in" id="lokWw" type="tel" inputmode="tel" placeholder="No. WhatsApp" value="' + esc(k.people.witness.wa) + '"' + dis + '></div>' +
       '<div class="lok-row2"><input type="text" class="lok-in" id="lokPn" placeholder="Nama partner" value="' + esc(k.people.partner.name) + '"' + dis + '><input class="lok-in" id="lokPw" type="tel" inputmode="tel" placeholder="No. WhatsApp" value="' + esc(k.people.partner.wa) + '"' + dis + '></div>' +
       (k.on ? '' : '<div class="lok-h3">Taruhan</div><label class="lok-lbl">Deposit awal di saksi (Rp, isi 0 kalau tanpa taruhan)</label><input class="lok-in" id="lokDep" type="number" inputmode="numeric" value="' + cur.money.deposit + '">') +
@@ -1178,7 +1288,7 @@
       '<p class="lok-note">Isi pesan dan gambar sudah terisi; kamu tinggal memilih grupnya lalu menekan kirim.</p>' +
       '<label class="lok-lbl">Isian (satu per baris)</label><textarea class="lok-in" rows="6" id="lokFields"' + dis + '>' + esc(cur.rev.fields.join('\n')) + '</textarea>' +
       '<details class="more"' + (k.on ? '' : ' open') + '><summary>Angka aturan</summary>' + SCHEMA.map(field).join('') + '</details>' +
-      '<div class="lok-h3">Dikunci sampai ' + dot(cur.lock.until) + ' (termasuk Kamis)</div>' +
+      '<div class="lok-h3">Dikunci sampai ' + dot(cur.lock.until) + ' (termasuk saat Sesi Sistem)</div>' +
       '<div id="lokApps" class="lok-apps"><p class="muted">' + (native() ? 'Memuat daftar aplikasi…' : 'Daftar aplikasi hanya ada di APK.') + '</p></div>' +
       (native() ? '<div class="lok-usage" id="lokUsage"></div>' : '') +
       '<button type="button" class="btn btn-primary btn-block lok-gap-top" data-go="save"' + dis + '>' + (k.on ? 'Simpan perubahan' : 'Aktifkan kontrak') + '</button>' +
@@ -1187,6 +1297,7 @@
       html,
       wire: async mm => {
         mm.querySelectorAll('[data-tpl]').forEach(b => b.addEventListener('click', () => { tplPick = b.dataset.tpl; renderSheet(true); }));
+        const sb = mm.querySelector('[data-go="sys"]'); if (sb) sb.addEventListener('click', () => { closeM('lokSheet'); openSys('aturan', () => openSheet('aturan')); });
         let pkgs = (cur.lock.pkgs || []).slice();
         const names = Object.assign({}, cur.lock.names || {});
         const box = mm.querySelector('#lokApps');
@@ -1315,7 +1426,7 @@
   function hookLook() {
     const o = window.openLook; if (typeof o !== 'function' || o.__lok) return;
     const w = function () {
-      if (sysLocked()) { toast(sysMsg()); return; }
+      if (sysLocked()) { const self = this, args = arguments; openSys('look', () => w.apply(self, args)); return; }
       const r = o.apply(this, arguments);
       try {
         const body = $('lookBody');
@@ -1364,8 +1475,10 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden) bootCheck().then(tick); });
   }
   window.LO_KONTRAK = {
-    appLock: appLocked, appOverride, lockOn, onHome: () => setTimeout(tick, 300), sysLocked, open: openSheet, share: (t, w, i) => share(t, w, i),
-    _t: { share, evaluate, gapInfo, intervals, windows, prayer, splitChange, rules, K, addVio, forfeit, balance, fineDay, sumText, dayStats, startSess, endSess, want, decideAppeal, decideRecovery, active, tick, openAudit, openViolation, openRevival, openSummary, cardImage, tplCfg, usageScan }
+    appLock: appLocked, appOverride, lockOn, onHome: () => setTimeout(tick, 300), sysLocked, openSys, open: openSheet, share: (t, w, i) => share(t, w, i),
+    // Untuk sos.js: status kontrak dan kapan terakhir ada aktivitas hari ini.
+    state: () => { const d = today(), t = now(), g = active() && opened(d) ? gapInfo(d, t) : null; return { active: active(), work: active() && inWork(t), last: g ? g.last : 0, from: rules().work.from, to: rules().work.to }; },
+    _t: { sysLeft, sysWeek, startSys, endSys, sysOn, fineSum, weekOf, share, evaluate, gapInfo, intervals, windows, prayer, splitChange, rules, K, addVio, forfeit, balance, fineDay, sumText, dayStats, startSess, endSess, want, decideAppeal, decideRecovery, active, tick, openAudit, openViolation, openRevival, openSummary, cardImage, tplCfg, usageScan }
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
