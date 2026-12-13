@@ -33,3 +33,5 @@ html[data-theme="lo-gelap"] .sos-step>b i{color:#1a150c}
 .sos-alt{margin-top:8px}
 .sos-pat{display:flex;flex-direction:column;gap:2px;margin:12px 0 4px;padding:9px 11px;border-radius:var(--radius-sm);background:rgba(var(--rgb-amber),.1);font-size:12.5px;color:var(--text-muted)}
 .sos-pat b{color:var(--text-main)}
+/* Tema gelap: emoji berwarna gelap (🕳️, 🚦) diberi garis tepi tipis supaya tetap terlihat */
+html[data-theme="lo-gelap"] .sos-ic,html[data-theme="lo-gelap"] .sos-qi{filter:drop-shadow(0 0 .6px rgba(255,255,255,.95)) drop-shadow(0 0 1.6px rgba(255,255,255,.45))}

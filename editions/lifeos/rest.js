@@ -452,7 +452,7 @@
   function patch() {
     const row = $('sosRow');
     if (row && !row.querySelector('[data-rest-open]')) {
-      row.insertAdjacentHTML('beforeend', '<button type="button" class="sos-q rest-q" data-rest-open="1">🛌 Rest</button>');
+      row.insertAdjacentHTML('beforeend', '<button type="button" class="sos-q rest-q" data-rest-open="1"><span class="sos-qi" aria-hidden="true">🛌</span> Rest</button>');
       row.classList.add('has-rest');
       row.querySelector('[data-rest-open]').addEventListener('click', e => { e.stopPropagation(); openPick(); });
     }

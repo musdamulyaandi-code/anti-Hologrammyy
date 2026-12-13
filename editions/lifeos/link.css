@@ -1,0 +1,50 @@
+/* LIFE OS — Hubungkan aksi ke project / tugas / deadline (link.js) */
+#srcChip{display:none!important}
+.lo-link{margin:6px 0 4px}
+.lo-link-add{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:9px 12px;border:1.5px dashed var(--border-light);border-radius:var(--radius-sm,12px);background:transparent;color:var(--text-main);font:inherit;text-align:left;cursor:pointer}
+.lo-link-a1{font-size:13.5px;font-weight:750;color:var(--lo-accent-ink,var(--text-main))}
+.lo-link-add small{font-size:11.5px;color:var(--text-muted)}
+.lo-link-on{padding:6px 10px 8px;border:1px solid rgba(var(--rgb-accent),.45);border-radius:var(--radius-sm,12px);background:var(--lo-accent-soft,rgba(var(--rgb-accent),.12))}
+.lo-link-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 4px}
+.lo-link-ln{display:flex;align-items:center;gap:8px;padding:3px 0}
+.lo-link-ln+.lo-link-ln{border-top:1px solid rgba(var(--rgb-accent),.25)}
+.lo-link-tx{flex:1;min-width:0;font-size:13px;line-height:1.4;color:var(--text-main);overflow-wrap:anywhere}
+.lo-link-x{flex:none;width:32px;height:32px;border:1px solid var(--border);border-radius:10px;background:var(--bg-card);color:var(--text-muted);font:inherit;font-size:13px;line-height:1;cursor:pointer}
+.lo-link-k{font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--text-muted)}
+.lo-link-p b{font-weight:750}
+.lo-link-pct{display:inline-block;padding:0 6px;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);font-size:11px;font-weight:750;color:var(--text-muted);vertical-align:1px}
+.lo-link-i small,.lo-lk-tx small{font-size:11.5px;color:var(--text-muted)}
+.lo-link-tx .late,.lo-lk-tx .late{color:var(--ink-rose,#b4232f);font-weight:700}
+.lo-link-tx .soon,.lo-lk-tx .soon{color:var(--ink-amber,#8a5a00);font-weight:700}
+.lo-exec-link,.lo-run-link{margin:5px 0 0;font-size:12.5px;line-height:1.45;color:var(--text-muted);overflow-wrap:anywhere}
+.lo-run-link{text-align:center}
+.lo-lk-k{font-weight:750;color:var(--text-main)}
+
+/* Lembar pilih */
+.lo-lk-cur{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;padding:8px 10px;border-radius:var(--radius-sm,12px);background:var(--lo-accent-soft,rgba(var(--rgb-accent),.12));font-size:12.5px;line-height:1.4;color:var(--text-main);overflow-wrap:anywhere}
+.lo-lk-cur .btn{flex:none}
+.lo-lk-q{width:100%;margin:0 0 8px}
+.lo-lk-g{flex-wrap:nowrap;overflow-x:auto;margin:0 0 4px;padding-bottom:4px;scrollbar-width:none}
+.lo-lk-g::-webkit-scrollbar{display:none}
+.lo-lk-g .lok-chip{flex:none}
+.lo-lk-sec{margin:12px 0 0}
+.lo-lk-h{display:flex;align-items:center;gap:6px;margin:0 0 6px;font-size:11.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--text-muted)}
+.lo-lk-h small{padding:0 6px;border-radius:999px;border:1px solid var(--border);font-size:10.5px;letter-spacing:0;color:var(--text-muted)}
+.lo-lk-row{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 6px;padding:9px 10px;border:1px solid var(--border);border-radius:var(--radius-sm,12px);background:var(--bg-input);color:var(--text-main);font:inherit;text-align:left;cursor:pointer}
+.lo-lk-row.on{border-color:rgba(var(--rgb-accent),.7);background:var(--lo-accent-soft,rgba(var(--rgb-accent),.12));box-shadow:inset 0 0 0 1px rgba(var(--rgb-accent),.35)}
+.lo-lk-ic{flex:none;width:22px;text-align:center;font-size:16px;line-height:1}
+.lo-lk-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.lo-lk-t{font-size:13.5px;font-weight:650;line-height:1.35;color:var(--text-main);overflow-wrap:anywhere}
+.lo-lk-ok{flex:none;font-weight:800;color:var(--lo-accent-ink,var(--text-main))}
+.lo-lk-proj{margin:0 0 8px;border:1px solid var(--border);border-radius:var(--radius-sm,12px);background:var(--bg-card-2)}
+.lo-lk-proj.linked{border-color:rgba(var(--rgb-accent),.6)}
+.lo-lk-ph{display:flex;align-items:center;gap:10px;width:100%;padding:10px;border:0;background:transparent;color:var(--text-main);font:inherit;text-align:left;cursor:pointer}
+.lo-lk-car{flex:none;font-size:13px;color:var(--text-muted)}
+.lo-lk-tag{display:inline-block;margin-left:4px;padding:0 6px;border-radius:999px;background:var(--lo-accent-soft,rgba(var(--rgb-accent),.12));color:var(--lo-accent-ink,var(--text-main));font-size:10.5px;font-weight:800;vertical-align:1px}
+.lo-lk-steps{padding:0 10px 4px}
+.lo-lk-steps .lo-lk-row{background:var(--bg-card)}
+.lo-lk-phn{margin:8px 0 5px;font-size:11.5px;font-weight:800;color:var(--text-muted)}
+.lo-lk-new{display:block;width:100%;margin:0 0 6px;padding:8px 10px;border:1.5px dashed var(--border-light);border-radius:var(--radius-sm,12px);background:transparent;color:var(--lo-accent-ink,var(--text-main));font:inherit;font-size:12.5px;font-weight:700;text-align:left;cursor:pointer}
+.lo-lk-more{display:block;margin:0;padding:6px 2px;border:0;background:none;color:var(--lo-accent-ink,var(--text-main));font:inherit;font-size:12.5px;font-weight:750;cursor:pointer}
+.lo-lk-empty{margin:6px 0;font-size:12.5px}
+.lo-lk-foot{margin:14px 0 0;font-size:12px;line-height:1.5}

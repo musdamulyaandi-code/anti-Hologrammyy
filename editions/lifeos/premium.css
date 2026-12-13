@@ -4,7 +4,7 @@
 [data-theme="lo-hangat"]{color-scheme:light;
   --bg-base:#f6f1ea;--bg-card:#fffdf9;--bg-card-2:#f3ece2;--bg-input:#fffefb;
   --border:#e8dfd3;--border-light:#dccfbf;
-  --text-main:#2a211c;--text-muted:#6b5e55;--text-dim:#867a70;
+  --text-main:#2a211c;--text-muted:#6b5e55;--text-dim:#74685f;
   --emerald:#7aa386;--emerald-dark:#4f7d5e;--emerald-bg:rgba(122,163,134,.16);
   --amber:#c9a45c;--amber-bg:rgba(201,164,92,.17);
   --rose:#c8716b;--rose-bg:rgba(200,113,107,.13);
@@ -14,7 +14,7 @@
   --rgb-green:122,163,134;--rgb-sky:111,143,166;--rgb-amber:201,164,92;--rgb-rose:200,113,107;--rgb-violet:143,124,173;
   --rgb-paper:255,253,249;--rgb-card2:243,236,226;--rgb-head:246,241,234;--rgb-line:232,223,211;--rgb-scrim:28,20,16;
   --lo-accent:#b5532e;--lo-accent-ink:#8a3a1d;--lo-accent-soft:rgba(181,83,46,.10);--rgb-accent:181,83,46;
-  --prim-a:#c0603a;--prim-b:#a64a27;--prim-border:#8f3f20;--on-primary:#fff8f2;
+  --prim-a:#b5532f;--prim-b:#a64a27;--prim-border:#8f3f20;--on-primary:#fff8f2;
   --hl:rgba(201,164,92,.26);--sel:#f1e4d4;--ring:#b5532e;
   --glow1:rgba(201,164,92,.13);--glow2:rgba(181,83,46,.06);--dot:transparent;
   --shadow:0 1px 2px rgba(42,33,28,.05),0 10px 28px -16px rgba(42,33,28,.24);
@@ -24,7 +24,7 @@
 [data-theme="lo-gelap"]{color-scheme:dark;
   --bg-base:#0f0e0c;--bg-card:#191714;--bg-card-2:#23201b;--bg-input:#141210;
   --border:#2b2721;--border-light:#3b352c;
-  --text-main:#f3eee4;--text-muted:#b9ae9c;--text-dim:#918675;
+  --text-main:#f3eee4;--text-muted:#b9ae9c;--text-dim:#a09686;
   --emerald:#7fb08e;--emerald-dark:#5c9670;--emerald-bg:rgba(127,176,142,.14);
   --amber:#d4af63;--amber-bg:rgba(212,175,99,.14);
   --rose:#d98a84;--rose-bg:rgba(217,138,132,.13);
@@ -44,7 +44,7 @@
 [data-theme="lo-minimal"]{color-scheme:light;
   --bg-base:#f7f7f5;--bg-card:#ffffff;--bg-card-2:#f1f2ef;--bg-input:#ffffff;
   --border:#e6e7e3;--border-light:#d8dad4;
-  --text-main:#17181a;--text-muted:#5b5e62;--text-dim:#7a7d82;
+  --text-main:#17181a;--text-muted:#5b5e62;--text-dim:#696c70;
   --emerald:#3f8f72;--emerald-dark:#2e7d62;--emerald-bg:rgba(63,143,114,.12);
   --amber:#c08a2e;--amber-bg:rgba(192,138,46,.13);
   --rose:#c2504a;--rose-bg:rgba(194,80,74,.10);

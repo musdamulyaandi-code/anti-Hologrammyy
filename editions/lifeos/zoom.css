@@ -1,12 +1,26 @@
-/* LIFE OS — ukuran tampilan (80–150%) */
-/* Ukuran tampilan besar (lebar tata letak sempit) */
+/* LIFE OS — ukuran tampilan (80–150%).
+   Lebar tata letak = lebar layar ÷ ukuran, jadi HP 360 di 110% ≈ 327, 125% ≈ 288, 150% = 240
+   (HP 320: 291 / 256 / 213). Aturan di bawah merapikan komponen yang aslinya dibuat untuk ≥ 340. */
+
+/* Lebar tanggung (≈ 110–125%) */
+@media (max-width:340px){
+  .grid-2.keep2,.grid-3.sched-grid{grid-template-columns:minmax(0,1fr)!important}
+  input[type=date],input[type=time]{min-width:0}
+  /* langkah roadmap: tombol aksi turun ke baris sendiri dan boleh membungkus */
+  .step-left{min-width:0}
+  .step-actions{flex-shrink:1;min-width:0;max-width:100%}
+  .phase-top>div:not(.phase-name){flex-wrap:wrap;min-width:0;max-width:100%}
+  .lok-row2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .lok-row2.one{grid-template-columns:minmax(0,1fr)}
+  .lok-row2>.btn{min-width:0;white-space:normal}
+}
+
+/* Ukuran besar (lebar tata letak sempit) */
 @media (max-width:300px){
   #heroTiles{grid-template-columns:repeat(2,minmax(0,1fr))!important}
   .stepper{gap:4px}
   .stepper li{gap:4px}
   .stepper li[data-s]:not(.on){font-size:0;gap:0}
-  .grid-2.keep2,.grid-3.sched-grid{grid-template-columns:minmax(0,1fr)!important}
-  input[type=date],input[type=time]{min-width:0}
   .hd-acts .ib{width:28px}
   .hd-acts .stuck-btn{padding-left:9px;padding-right:9px}
   .hd-acts .stuck-btn>span{display:none}
@@ -19,15 +33,29 @@
   .look-card{min-width:0}
   .au-tiles,.lok-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
   .rf-navb small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .qc-tabs-5,.qc-tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  .qc-tab{min-width:0}
   /* judul sheet panjang: tombol ✕ tetap di kanan */
   .modal-sticky-top>.card-title:first-child:nth-last-child(2){flex:1 1 0;min-width:0}
 }
+
+/* Sangat sempit (150% di HP kecil) */
 @media (max-width:260px){
   .hd-acts .ib{width:26px}
   .brand .brand-title{font-size:14px}
   .brand .mode-pill{padding-left:6px;padding-right:6px}
+  /* roadmap bersarang: kurangi bantalan supaya teks langkah tidak patah per suku kata */
+  .layer-body{padding:8px}
+  .phase-card{padding:7px}
+  .step-row{padding-left:7px;padding-right:7px}
 }
-/* Ukuran tampilan di 🎨 Tampilan */
+@media (max-width:232px){
+  .qc-tabs-5,.qc-tabs{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .cash-type-pills{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .cash-type-btn{min-width:0;padding-left:4px;padding-right:4px;white-space:normal;line-height:1.2}
+}
+
+/* Pengaturan ukuran di 🎨 Tampilan */
 .lo-zoom-v{margin-left:auto;font-weight:800;color:var(--lo-accent-ink,var(--ink-green))}
 #loZoom{display:flex;align-items:center}
 .lo-zoom{margin:0 0 12px}

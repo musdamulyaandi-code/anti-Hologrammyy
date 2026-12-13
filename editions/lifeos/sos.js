@@ -215,7 +215,7 @@
     const hist = () => { const L = S().log.filter(e => e.type === 'wasted').slice(-8).reverse(); return L.length ? '<details class="more"><summary>Riwayat Wasted</summary><ul class="lok-ul">' + L.map(e => '<li><small>' + esc(shortDT(e.at)) + (e.mins ? ' · ±' + esc(durTxt(e.mins)) : '') + '</small><br>' + esc((e.what || []).map(x => lab(W_WHAT, x)).join(', ') || e.other || '-') + (e.next ? '<br>→ ' + esc(e.next) : '') + '</li>').join('') + '</ul></details>' : ''; };
     const render = () => {
       const busy = !!(appState.activeTimer || appState.pendingReport);
-      const m = modal('sosWaste', head('🕳️ Wasted · Rebut kembali', 'sosWaste') +
+      const m = modal('sosWaste', head('<span class="sos-qi" aria-hidden="true">🕳️</span> Wasted · Rebut kembali', 'sosWaste') +
         '<p class="sheet-sub"><b>Stop. Akui. Reset. Rebut kembali.</b> Tidak perlu menyalahkan diri panjang-panjang; yang penting waktu berikutnya tidak ikut terbuang.</p>' +
         (k && k.work ? '<div class="lok-warnbox">Sekarang jam wajib aksi (' + esc(k.from.replace(':', '.')) + '–' + esc(k.to.replace(':', '.')) + '). Waktu yang terbuang tetap ditanyakan jujur saat Tutup Hari.</div>' : '') +
         '<div class="sos-step"><b><i>1</i>Stop · apa yang terjadi?</b>' + chips('what', W_WHAT, st.what, true) + (st.what.indexOf('lain') >= 0 ? inp('other', st.other, 'Apa?') : '') +
@@ -269,7 +269,7 @@
     const tiles = $('heroTiles');
     if (tiles && !$('sosRow')) {
       tiles.insertAdjacentHTML('afterend', '<div class="sos-row" id="sosRow" role="group" aria-label="SOS">' +
-        Object.keys(TYPES).map(k => '<button type="button" class="sos-q sos-' + k + '" data-sos="' + k + '">' + TYPES[k].ic + ' ' + TYPES[k].name + '</button>').join('') + '</div>');
+        Object.keys(TYPES).map(k => '<button type="button" class="sos-q sos-' + k + '" data-sos="' + k + '"><span class="sos-qi" aria-hidden="true">' + TYPES[k].ic + '</span> ' + TYPES[k].name + '</button>').join('') + '</div>');
       $('sosRow').addEventListener('click', e => { const x = e.target.closest('[data-sos]'); if (x) go(x.dataset.sos); });
       try { if (window.LO_REST && LO_REST.patch) LO_REST.patch(); } catch (e) { }
     }

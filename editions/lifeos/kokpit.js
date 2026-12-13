@@ -3,7 +3,8 @@
    - Tombol status mewarnai kartu: merah = tidak dikerjakan, kuning = sebagian, hijau = dikerjakan,
      ungu = berhasil dikerjakan + mengerjakan hal lain juga. Catatan (opsional) di sampingnya.
    - "Buru-buru? Lapor cepat" jadi tombol; alasan, rapid review, dan lampiran di tombol "Alasan & lampiran".
-   - Di bawahnya langsung Aksi selanjutnya: kolom target, GRIND, Checklist, durasi (pilihan + ketik sendiri).
+   - Di bawahnya langsung Aksi selanjutnya: kolom target, tautan project/tugas/deadline, GRIND, Checklist,
+     durasi (pilihan + ketik sendiri).
    - "Simpan ke Time Log & mulai fokus" menyimpan laporan lalu timer langsung jalan.
    Elemen dan fungsi bawaan dipakai ulang (dipindah, bukan ditulis ulang): Time Log, project, checklist tetap sama. */
 (function () {
@@ -64,7 +65,7 @@
     $('loDurIn').addEventListener('blur', () => syncDur());
     $('durationGrid').addEventListener('click', e => { if (e.target.closest('.dur-btn')) setTimeout(() => syncDur(), 0); });
     // Elemen Komitmen yang ikut pindah ke laporan, urut seperti aslinya.
-    p1Nodes = [qs('label[for="abcTarget"]', p1), $('abcTarget'), $('srcChip'), $('quickActionChips'), qs('.tools-row', p1), $('clSlot1'), $('durLbl') && $('durLbl').closest('.fl-row'), $('durationGrid'), $('loDur')].filter(Boolean);
+    p1Nodes = [qs('label[for="abcTarget"]', p1), $('abcTarget'), $('loLink'), $('srcChip'), $('quickActionChips'), qs('.tools-row', p1), $('clSlot1'), $('durLbl') && $('durLbl').closest('.fl-row'), $('durationGrid'), $('loDur')].filter(Boolean);
     return true;
   }
 
@@ -73,6 +74,9 @@
     if (!built) return;
     const slot = $('loNextSlot'), start = $('startBtn'), inRep = !!appState.pendingReport;
     if (!slot || !start) return;
+    // Kotak "Hubungkan" (link.js) selalu menempel di bawah kolom aksi.
+    const lk = $('loLink'), at = p1Nodes.indexOf($('abcTarget'));
+    if (lk && at >= 0 && p1Nodes.indexOf(lk) < 0) p1Nodes.splice(at + 1, 0, lk);
     const want = inRep ? slot : start.parentNode;
     if (p1Nodes.length && p1Nodes[0].parentNode === want) return;
     p1Nodes.forEach(n => { if (inRep) slot.appendChild(n); else start.parentNode.insertBefore(n, start); });

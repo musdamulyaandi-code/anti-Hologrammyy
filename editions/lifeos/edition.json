@@ -50,6 +50,7 @@
       "sos.css",
       "rest.css",
       "kokpit.css",
+      "link.css",
       "zoom.css"
     ],
     "js": [
@@ -58,6 +59,7 @@
       "refleksi.js",
       "sos.js",
       "rest.js",
+      "link.js",
       "kokpit.js"
     ],
     "head": [
