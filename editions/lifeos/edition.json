@@ -51,6 +51,7 @@
       "rest.css",
       "kokpit.css",
       "link.css",
+      "rutin.css",
       "zoom.css"
     ],
     "js": [
@@ -60,7 +61,8 @@
       "sos.js",
       "rest.js",
       "link.js",
-      "kokpit.js"
+      "kokpit.js",
+      "rutin.js"
     ],
     "head": [
       "zoom-early.js"

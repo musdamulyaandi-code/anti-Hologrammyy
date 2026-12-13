@@ -96,7 +96,8 @@
   const RULE = {
     buka: 'Buka Hari terlambat atau dilewati', tutup: 'Tutup Hari terlewat', jeda: 'Jeda tanpa sesi atau laporan',
     rev: 'Revival Log terlewat', app: 'Membuka aplikasi terkunci', hectic: 'Hectic tidak benar-benar hectic',
-    waste: 'Jam wajib aksi macet atau terbuang', sys: 'Bahas sistem di luar Sesi Sistem', pulih: 'Hari Pemulihan ditolak saksi'
+    waste: 'Jam wajib aksi macet atau terbuang', sys: 'Bahas sistem di luar Sesi Sistem', pulih: 'Hari Pemulihan ditolak saksi',
+    rumah: 'Zona Rumah: naik tanpa izin atau telat turun'
   };
   const STC = { open: ['Menunggu pilihanmu', 'warn'], banding: ['Menunggu keputusan saksi', 'warn'], hangus: ['Hangus', 'bad'], diakui: ['Diakui, hangus', 'bad'], dimaafkan: ['Dimaafkan', 'ok'], gabung: ['Digabung', 'ok'] };
   const LIGHT = { sholat: ['🕌', 'Sholat'], makan: ['🍽️', 'Makan'], istirahat: ['🛋️', 'Istirahat'], hiburan: ['🎧', 'Hiburan'], tidur: ['💤', 'Tidur siang'] };
@@ -232,6 +233,8 @@
     try { const so = window.LO_SOS && LO_SOS.activity ? LO_SOS.activity(day) : []; so.forEach(x => { if (x[0] <= t) iv.push([x[0], Math.min(x[1], t)]); }); } catch (e) { }
     // Rest (microsleep, Rest + Qur'an, Baring + Yapping) sampai waktunya habis (rest.js).
     try { const rs = window.LO_REST && LO_REST.activity ? LO_REST.activity(day) : []; rs.forEach(x => { if (x[0] <= t) iv.push([x[0], Math.min(x[1], t)]); }); } catch (e) { }
+    // Rutin: centang item, timer quick clean, dan izin Zona Rumah (rutin.js).
+    try { const ru = window.LO_RUTIN && LO_RUTIN.activity ? LO_RUTIN.activity(day) : []; ru.forEach(x => { if (x[0] <= t) iv.push([x[0], Math.min(x[1], t)]); }); } catch (e) { }
     iv.sort((x, y) => x[0] - y[0]);
     const out = [];
     iv.forEach(x => { const l = out[out.length - 1]; if (l && x[0] <= l[1]) l[1] = Math.max(l[1], x[1]); else out.push([x[0], x[1]]); });
@@ -355,6 +358,8 @@
       });
       if (d < d0) fineDay(d);
     }
+    // Zona Rumah (rutin.js): telat turun dari izin = pelanggaran penuh, satu per izin.
+    try { if (window.LO_RUTIN && LO_RUTIN.zoneVio) LO_RUTIN.zoneVio(t).forEach(x => addVio(x.key, 'rumah', x.at, x.text)); } catch (e) { }
     // Sesi Sistem lewat waktu (atau tertinggal dari hari sebelumnya)
     if (k.sys && (t >= k.sys.end || k.sys.day !== d0)) { endSys(false); toast('🔧 Sesi Sistem selesai. Kembali ke aksi nyata.'); }
     // sesi ringan / tanpa HP lewat waktu
@@ -391,6 +396,17 @@
       else k.fines.push({ id: uid('fn'), day: d, hid: h.id, name: h.name, amt, paid: false, media: [] });
       n++;
     });
+    // Bare Minimum (rutin.js): item wajib yang kosong atau telat saat hari ditutup.
+    try {
+      (window.LO_RUTIN && LO_RUTIN.missed ? LO_RUTIN.missed(d) : []).forEach(x => {
+        const amt = +x.amt || 0, hid = 'bm:' + x.id; if (!amt) return;
+        if (k.fines.some(f => f.day === d && f.hid === hid) || k.led.some(l => l.type === 'denda' && l.day === d && l.hid === hid)) return;
+        const note = 'Bare Minimum ' + (x.why === 'kosong' ? 'terlewat' : '(' + x.why + ')') + ': ' + x.name + ' (' + shortD(d) + ')';
+        if (dep) k.led.push({ id: uid('led'), at: now(), type: 'denda', amt: -amt, day: d, hid, note });
+        else k.fines.push({ id: uid('fn'), day: d, hid, name: 'Bare Minimum: ' + x.name, amt, paid: false, media: [] });
+        n++;
+      });
+    } catch (e) { }
     k.fineDone[d] = true; save();
     return n;
   }
@@ -516,7 +532,7 @@
   function alive() { try { localStorage.setItem('lo_alive', String(now())); } catch (e) { } }
 
   /* =================================================================== Sesi Sistem (jatah per pekan) */
-  // Di jam wajib aksi, bahas/ngoprek sistem, framework, atau aplikasi hanya lewat Sesi Sistem. Di luar jam itu bebas.
+  // Di jam wajib aksi, bahas/ngoprek sistem pribadi atau aplikasi hanya lewat Sesi Sistem. Framework kerjaan/project bebas. Di luar jam itu bebas.
   const weekOf = d => addDays(d, -((new Date(d + 'T12:00:00').getDay() + 6) % 7)); // Senin
   const sysPer = () => Math.max(0, Math.round(+rules().work.sysPerWeek || 0));
   const sysAll = () => { const k = K(); return k.sysLog.concat(k.sys ? [k.sys] : []); };
@@ -714,7 +730,7 @@
           '<p class="lok-note">Paling lama sampai ' + dot(c.work.to) + '. Selesai lebih awal tetap memakai satu jatah. Jeda ' + c.gap + ' menit tetap dihitung, jadi tetap pakai sesi fokus atau lapor posisi.</p>' +
           '<button type="button" class="btn btn-primary btn-block" data-go="start">Mulai Sesi Sistem (pakai 1 jatah)</button>';
       const mm = modal('lokSys', head('🔧 Sesi Sistem', 'lokSys') +
-        '<p class="sheet-sub">Di jam ' + dot(c.work.from) + '–' + dot(c.work.to) + ', bahas atau ngoprek sistem, framework, dan aplikasi hanya lewat Sesi Sistem. Jatah ' + per + '× per pekan (Senin–Minggu), boleh hari apa saja.</p>' +
+        '<p class="sheet-sub">Di jam ' + dot(c.work.from) + '–' + dot(c.work.to) + ', bahas atau ngoprek sistem pribadi dan aplikasi hanya lewat Sesi Sistem. Bahas framework kerjaan atau project boleh kapan saja. Jatah ' + per + '× per pekan (Senin–Minggu), boleh hari apa saja.</p>' +
         (why && !on && inWork(t) ? '<div class="lok-warnbox">🔒 ' + (why === 'look' ? 'Tampilan' : 'Mengubah aturan kontrak') + ' termasuk ngoprek sistem.</div>' : '') +
         '<div class="lok-quota">' + dots + '<span>Sisa <b>' + left + '</b> dari ' + per + ' pekan ini</span></div>' + body +
         '<div class="lok-h3">Pekan ini</div>' + (wk.length ? '<ul class="lok-ul">' + wk.map(x => '<li>' + esc(DAYN[new Date(x.day + 'T12:00:00').getDay()]) + ' ' + esc(sysTxt(x)) + (x === s && on ? ' <b>· berjalan</b>' : '') + '</li>').join('') + '</ul>' : '<p class="muted">Belum ada Sesi Sistem pekan ini.</p>'));
@@ -990,11 +1006,14 @@
     const render = () => {
       q = 0;
       const hab = allHabits().filter(({ h }) => (+h.fine || 0) > 0 && !(h.log && h.log[day]));
+      const bm = window.LO_RUTIN && LO_RUTIN.missed ? LO_RUTIN.missed(day) : [];
       const mm = modal('lokAudit', head('🌙 Pemeriksaan Tutup Hari', 'lokAudit') +
         '<p class="sheet-sub">' + esc(longDate(day)) + '. Jawab jujur; jawaban "tidak" dicatat sebagai pelanggaran yang diakui sendiri, tanpa banding.</p>' +
         (t < w3.a ? '<div class="lok-warnbox">Jendela Revival Log ③ baru buka ' + fmt(w3.a) + '. Menutup hari sekarang berarti Revival Log ③ terlewat.</div>' : '') +
         (missing.length ? '<div class="lok-warnbox">Revival Log ' + missing.map(w => NUM[w.n - 1]).join(', ') + ' belum diisi. <button type="button" class="btn btn-xs" data-go="rev">Isi sekarang</button></div>' : '') +
         (hab.length ? '<div class="lok-q"><b>Kebiasaan belum dicentang</b><p class="muted">' + (hasMoney() ? 'Yang tetap kosong langsung memotong deposit di ' + esc(wName()) + '.' : 'Yang tetap kosong masuk tagihan denda ke ' + esc(pName()) + '.') + '</p>' + hab.map(({ a, h }) => '<div class="lok-habq"><span>' + esc(h.name) + ' · ' + rp(h.fine) + '</span><button type="button" class="btn btn-xs" data-tick="' + esc(a.id) + '|' + esc(h.id) + '">✓ Sudah</button></div>').join('') + '</div>' : '') +
+        (bm.length ? '<div class="lok-q"><b>Bare Minimum belum lengkap</b><p class="muted">' + (hasMoney() ? 'Yang tetap kosong saat hari ditutup memotong deposit di ' + esc(wName()) + '.' : 'Yang tetap kosong masuk tagihan denda ke ' + esc(pName()) + '.') + '</p>' +
+          bm.map(x => '<div class="lok-habq"><span>' + esc(x.name) + (x.why !== 'kosong' ? ' (' + esc(x.why) + ')' : '') + ' · ' + rp(x.amt) + '</span></div>').join('') + '<button type="button" class="btn btn-xs" data-go="rutin">🌱 Lengkapi di Rutin</button></div>' : '') +
         (hx.length ? '<div class="lok-q"><b>' + (++q) + '. Tadi benar-benar hectic? Jelaskan kenapa.</b><ul class="lok-ul">' + hx.map(h => '<li>' + fmt(h.at) + ': ' + esc(h.why) + (h.media && h.media.length && window.AHM ? AHM.strip(h.media) : '') + '</li>').join('') + '</ul>' + yn('hx', 'Ya, benar hectic', 'Tidak') +
           '<textarea class="lok-in ag" rows="2" data-w="hx" placeholder="Kenapa hectic?">' + esc(st.hx.why) + '</textarea></div>' : '') +
         (rec ? '<div class="lok-q"><b>Hari Pemulihan</b><p class="muted">Pertanyaan jam wajib aksi dilewati hari ini.</p></div>'
@@ -1003,7 +1022,7 @@
             (sos && sos.total ? '<li>Tombol SOS: ' + esc(sos.text) + '</li>' : '') + (rest && rest.total ? '<li>Rest: ' + esc(rest.text) + '</li>' : '') + '</ul></div>' +
             (sos && sos.wastedWork ? '<div class="lok-warnbox">Kamu mencatat Wasted ' + sos.wastedWork + '× di jam ' + dot(c.work.from) + '–' + dot(c.work.to) + ' hari ini' + (sos.wastedWorkMin ? ' (±' + durTxt(sos.wastedWorkMin) + ')' : '') + '. Jawab jujur.</div>' : '') +
             yn('waste', 'Ya, tidak macet', 'Tidak, ada yang terbuang') + '<textarea class="lok-in ag" rows="2" data-w="waste" placeholder="Kenapa? Apa buktinya?">' + esc(st.waste.why) + '</textarea>' + mediaBar(media, '') + '</div>') +
-        '<div class="lok-q"><b>' + (++q) + '. Ada bahas sistem/framework di jam ' + dot(c.work.from) + '–' + dot(c.work.to) + ' di luar Sesi Sistem?</b>' +
+        '<div class="lok-q"><b>' + (++q) + '. Ada bahas sistem (bukan framework kerjaan/project) di jam ' + dot(c.work.from) + '–' + dot(c.work.to) + ' di luar Sesi Sistem?</b>' +
           (sysT.length ? '<p class="muted">Sesi Sistem hari ini: ' + sysT.map(x => esc(sysTxt(x))).join('; ') + '.</p>' : '<p class="muted">Hari ini tidak ada Sesi Sistem.</p>') + yn('sys', 'Tidak ada', 'Ya, ada') + '</div>' +
         '<button type="button" class="btn btn-primary btn-block" data-go="done">Simpan & lanjut tutup hari</button>');
       mm.querySelectorAll('[data-yn]').forEach(sg => sg.querySelectorAll('[data-y]').forEach(b => b.addEventListener('click', () => { st[sg.dataset.yn].ok = b.dataset.y === '1'; render(); })));
@@ -1014,10 +1033,11 @@
       }));
       wireMedia(mm, media, render);
       const rv = mm.querySelector('[data-go="rev"]'); if (rv) rv.addEventListener('click', () => { closeM('lokAudit'); openRevival(); });
+      const ru = mm.querySelector('[data-go="rutin"]'); if (ru) ru.addEventListener('click', () => { closeM('lokAudit'); try { closeModal('thModal'); } catch (x) { } try { LO_RUTIN.open(); } catch (x) { } });
       mm.querySelector('[data-go="done"]').addEventListener('click', () => {
         if (hx.length && (st.hx.ok === null || !st.hx.why.trim())) { toast('⚠️ Jawab pertanyaan hectic dan jelaskan kenapa.'); return; }
         if (!rec && (st.waste.ok === null || !st.waste.why.trim())) { toast('⚠️ Jawab pertanyaan jam wajib aksi dan tulis buktinya.'); return; }
-        if (st.sys.ok === null) { toast('⚠️ Jawab pertanyaan sistem/framework.'); return; }
+        if (st.sys.ok === null) { toast('⚠️ Jawab pertanyaan Sesi Sistem.'); return; }
         k.audit[day] = { done: true, at: now(), hx: hx.length ? clone(st.hx) : null, waste: rec ? null : Object.assign(clone(st.waste), { media: media.slice() }), sys: clone(st.sys) };
         const self = (key, rule, why) => { const v = addVio(key, rule, now(), 'Diakui saat Tutup Hari' + (why ? ': ' + why : '.')); if (v) { v.seen = now(); forfeit(v, 'diakui'); } };
         if (hx.length && st.hx.ok === false) self('hectic|' + day, 'hectic', st.hx.why.trim());
@@ -1034,7 +1054,8 @@
     if (!closed(day)) return;
     const n = fineDay(day);
     planSoon(); paint();
-    if (n) toast(hasMoney() ? '🪙 ' + n + ' kebiasaan terlewat: deposit berkurang ' + rp(fineSum(day)) + '.' : '🪙 ' + n + ' kebiasaan terlewat masuk tagihan denda.');
+    if (n) toast(hasMoney() ? '🪙 ' + n + ' kebiasaan/item wajib terlewat: deposit berkurang ' + rp(fineSum(day)) + '.' : '🪙 ' + n + ' kebiasaan/item wajib terlewat masuk tagihan denda.');
+    try { if (window.LO_RUTIN && LO_RUTIN.finalizeMM) LO_RUTIN.finalizeMM(day); } catch (e) { }
     setTimeout(() => openSummary(day), 500);
   }
 
@@ -1049,7 +1070,8 @@
       hab: done + '/' + hab.length, fines: fineSum(day),
       vio: k.vio.filter(v => v.day === day && v.st !== 'gabung'), rec: recEntry(day),
       sys: sysAll().filter(x => x.day === day).sort((a, b) => a.start - b.start), sos: window.LO_SOS && LO_SOS.dayCounts ? LO_SOS.dayCounts(day) : null,
-      rest: window.LO_REST && LO_REST.dayCounts ? LO_REST.dayCounts(day) : null
+      rest: window.LO_REST && LO_REST.dayCounts ? LO_REST.dayCounts(day) : null,
+      bm: window.LO_RUTIN && LO_RUTIN.dayText ? LO_RUTIN.dayText(day) : null
     };
   }
   const vioLine = v => fmt(v.at) + ' ' + (RULE[v.rule] || v.rule) + ' (' + (STC[v.st] || [v.st])[0] + ')';
@@ -1067,6 +1089,8 @@
     if (s.sys.length) L.push(waLine('Sesi Sistem', s.sys.map(sysTxt).join('\n') + '\nSisa jatah pekan ini ' + sysLeft(day) + ' dari ' + sysPer()));
     if (s.sos && s.sos.total) L.push(waLine('Tombol SOS', s.sos.text));
     if (s.rest && s.rest.total) L.push(waLine('Rest', s.rest.text));
+    if (s.bm && s.bm.on && s.bm.bm) L.push(waLine('Bare Minimum', s.bm.bm));
+    if (s.bm && s.bm.zone) L.push(waLine('Zona Rumah', s.bm.zone));
     if (s.rec) L.push(waLine('Hari Pemulihan', 'hari ke-' + (s.rec.no || 1) + ', ' + s.rec.st));
     if (s.vio.length) L.push(waLine('Pelanggaran', s.vio.map(vioLine).join('\n')));
     if (hasMoney()) L.push(waLine('Sisa deposit', rp(balance())));
@@ -1078,7 +1102,7 @@
     try {
       const k = K(), s = dayStats(day), c = rules(), cs = getComputedStyle(document.documentElement);
       const col = (n, f) => (cs.getPropertyValue(n) || '').trim() || f;
-      const nRows = 7 + (s.sys.length ? 1 : 0) + (s.sos && s.sos.total ? 1 : 0) + (s.rest && s.rest.total ? 1 : 0) + (hasMoney() ? 1 : 0) + (finesDue() || !hasMoney() ? 1 : 0), nV = Math.min(3, s.vio.length) + (s.vio.length > 3 ? 1 : 0);
+      const nRows = 7 + (s.sys.length ? 1 : 0) + (s.sos && s.sos.total ? 1 : 0) + (s.rest && s.rest.total ? 1 : 0) + (s.bm && s.bm.on && s.bm.bm ? 1 : 0) + (s.bm && s.bm.zone ? 1 : 0) + (hasMoney() ? 1 : 0) + (finesDue() || !hasMoney() ? 1 : 0), nV = Math.min(3, s.vio.length) + (s.vio.length > 3 ? 1 : 0);
       const W = 1080, H = Math.max(1080, 420 + nRows * 84 + (s.vio.length ? 60 + nV * 42 : 0) + 110), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
       const x = cv.getContext('2d');
       const serif = "600 66px 'Fraunces', Georgia, serif", sans = (w, z) => w + ' ' + z + "px 'Plus Jakarta Sans', system-ui, sans-serif";
@@ -1098,6 +1122,8 @@
       if (s.sys.length) rows.push(['Sesi Sistem', s.sys.length + '× · sisa ' + sysLeft(day) + '/' + sysPer() + ' pekan ini']);
       if (s.sos && s.sos.total) rows.push(['Tombol SOS', s.sos.short]);
       if (s.rest && s.rest.total) rows.push(['Rest', s.rest.short]);
+      if (s.bm && s.bm.on && s.bm.bm) rows.push(['Bare Minimum', s.bm.bm.split(' · ')[0]]);
+      if (s.bm && s.bm.zone) rows.push(['Zona Rumah', s.bm.zone]);
       if (hasMoney()) rows.push(['Sisa deposit', rp(balance())]);
       if (finesDue() || !hasMoney()) rows.push([hasMoney() ? 'Denda lama' : 'Denda belum lunas', rp(finesDue())]);
       let y = 420;
@@ -1413,6 +1439,8 @@
     if (t.closest('#thGo') && !passTh) {
       const d = today(), a = K().audit[d];
       if (!document.querySelector('#thStatus > button.on')) return; // aplikasi minta pilih status dulu
+      const why = window.LO_RUTIN && LO_RUTIN.closeCheck ? LO_RUTIN.closeCheck() : null;
+      if (why) { e.stopImmediatePropagation(); e.preventDefault(); toast(why); try { const ta = $('rtMM'); if (ta) ta.focus(); } catch (x) { } return; }
       if (!(a && a.done)) { e.stopImmediatePropagation(); e.preventDefault(); openAudit(d); }
       else setTimeout(() => afterClose(d), 350);
       return;
@@ -1484,6 +1512,12 @@
     appLock: appLocked, appOverride, lockOn, onHome: () => setTimeout(tick, 300), sysLocked, openSys, open: openSheet, share: (t, w, i) => share(t, w, i),
     // Untuk sos.js: status kontrak dan kapan terakhir ada aktivitas hari ini.
     state: () => { const d = today(), t = now(), g = active() && opened(d) ? gapInfo(d, t) : null; return { active: active(), work: active() && inWork(t), last: g ? g.last : 0, from: rules().work.from, to: rules().work.to }; },
+    // Untuk rutin.js: jadwal shalat, status hari, dan pelanggaran Zona Rumah.
+    api: {
+      prayer: d => { const r = rules().rev || DEF.rev; return prayer(d, +r.lat || DEF.rev.lat, +r.lng || DEF.rev.lng); },
+      closed: d => closed(d), opened: d => opened(d), active: () => active(), hasMoney: () => hasMoney(),
+      vio: (key, rule, at, text) => addVio(key, rule, at, text)
+    },
     _t: { sysLeft, sysWeek, startSys, endSys, sysOn, fineSum, weekOf, share, evaluate, gapInfo, intervals, windows, prayer, splitChange, rules, K, addVio, forfeit, balance, fineDay, sumText, dayStats, startSess, endSess, want, decideAppeal, decideRecovery, active, tick, openAudit, openViolation, openRevival, openSummary, cardImage, tplCfg, usageScan }
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

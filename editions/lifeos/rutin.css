@@ -1,0 +1,85 @@
+/* LIFE OS — Rutin: Bare Minimum + Zona Rumah (rutin.js) */
+
+/* Lima tab: Rutin, Fokus, Project, Capture, Jejak */
+#mainTabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (max-width:440px){
+  #mainTabs .tab{flex-direction:column;gap:2px;min-height:44px;padding:5px 1px 9px;font-size:11.5px}
+  #mainTabs .tab .ico{display:block;width:17px;height:17px}
+  #mainTabs .tab .tdot{position:absolute;top:5px;right:calc(50% - 16px)}
+}
+@media (max-width:300px){#mainTabs{gap:0;padding:0 4px}#mainTabs .tab{font-size:10px;letter-spacing:-.01em}}
+@media (max-width:250px){#mainTabs .tab{font-size:9.5px}#mainTabs .tab .ico{width:16px;height:16px}}
+
+/* Kartu tab Rutin */
+.rt-card{display:flex;flex-direction:column;gap:10px}
+.rt-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.rt-sub{margin-top:2px;font-size:12.5px;color:var(--text-muted)}
+.rt-prog{display:flex;align-items:center;gap:10px}
+.rt-bar{flex:1;height:8px;border-radius:999px;background:var(--bg-input);border:1px solid var(--border);overflow:hidden}
+.rt-bar i{display:block;height:100%;border-radius:999px;background:var(--lo-accent,var(--emerald));transition:width .3s ease}
+.rt-pt{flex:none;font-size:12.5px;color:var(--text-muted)}
+.rt-pt b{color:var(--text-main)}
+.rt-note{margin:0;font-size:12px;line-height:1.45;color:var(--text-muted)}
+.rt-mm{padding:10px 12px;border-radius:var(--radius-sm,12px);border:1px solid rgba(var(--rgb-accent),.45);background:var(--lo-accent-soft,rgba(var(--rgb-accent),.12))}
+.rt-mmk{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--text-muted)}
+.rt-mmk small{text-transform:none;letter-spacing:0;font-weight:600}
+.rt-mmt{margin-top:4px;font-size:15px;font-weight:750;line-height:1.35;color:var(--text-main);overflow-wrap:anywhere}
+.rt-mms{margin-top:3px;font-size:13px;color:var(--text-main)}
+.rt-mmb{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+
+/* Blok & baris */
+.rt-blk{display:flex;flex-direction:column;gap:6px}
+.rt-bh{margin:4px 0 0;font-size:13px;font-weight:800;color:var(--text-main)}
+.rt-bh small{font-weight:600;color:var(--text-muted)}
+.rt-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius-sm,12px);background:var(--bg-input)}
+.rt-row.done{background:var(--bg-card-2);border-color:rgba(var(--rgb-accent),.35)}
+.rt-row.late{border-color:rgba(var(--rgb-amber,214,154,40),.7)}
+.rt-chk{flex:none;width:26px;height:26px;padding:0;border:2px solid var(--border-light);border-radius:8px;background:var(--bg-card);cursor:pointer;display:grid;place-items:center;font:800 14px/1 var(--font-body);color:transparent}
+.rt-row.done .rt-chk{border-color:var(--lo-accent,var(--emerald));background:var(--lo-accent,var(--emerald));color:var(--btn-text,#fff)}
+.rt-row.done .rt-chk::after{content:'✓';color:var(--on-primary,#fff)}
+.rt-row.late .rt-chk{border-color:var(--amber);background:var(--amber)}
+span.rt-chk{cursor:default}
+.rt-tx{flex:1;min-width:0}
+.rt-t{font-size:13.5px;font-weight:650;line-height:1.35;color:var(--text-main);overflow-wrap:anywhere}
+.rt-row.opt .rt-t{font-weight:600}
+.rt-ic{margin-right:6px}
+.rt-s{margin-top:2px;font-size:11.5px;line-height:1.4;color:var(--text-muted)}
+.rt-row.late .rt-s{color:var(--ink-amber,#8a5a00);font-weight:700}
+.rt-tag{display:inline-block;margin-left:2px;padding:0 6px;border-radius:999px;border:1px solid var(--border);font-size:10px;font-weight:750;line-height:1.6;color:var(--text-muted);vertical-align:1px;white-space:nowrap}
+.rt-tag.w{border-color:rgba(var(--rgb-accent),.5);color:var(--lo-accent-ink,var(--text-main))}
+.rt-act{flex:none}
+.rt-act .btn{white-space:nowrap}
+.rt-hot{border-color:rgba(var(--rgb-accent),.6)!important;color:var(--lo-accent-ink,var(--text-main))!important;font-weight:800}
+
+/* Zona Rumah */
+.rt-zone{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:var(--radius-sm,12px);border:1px dashed var(--border-light);background:var(--bg-card-2)}
+.rt-zone.up{border-style:solid;border-color:var(--amber);background:rgba(var(--rgb-amber,214,154,40),.12)}
+.rt-zt{font-size:13.5px;font-weight:750;color:var(--text-main);overflow-wrap:anywhere}
+.rt-zs{font-size:12px;line-height:1.45;color:var(--text-muted)}
+.rt-zl{margin:2px 0 0;padding-left:18px;font-size:12px;line-height:1.5;color:var(--text-muted)}
+.rt-bad{color:var(--ink-rose,#b4232f);font-weight:800}
+.rt-self{align-self:flex-start;padding:2px 0;border:0;background:none;color:var(--text-muted);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer}
+.rt-zbtn{font-weight:750}
+
+/* Lembar */
+.rt-type{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;color:var(--text-muted)}
+.rt-type .lok-in{width:84px;margin:0;text-align:center;font-weight:800}
+.rt-ok{margin:0 0 10px;padding:9px 11px;border-radius:var(--radius-sm,12px);background:rgba(var(--rgb-green),.12);color:var(--ink-green);font-weight:700;font-size:13.5px}
+.rt-sw{display:flex;align-items:center;gap:10px;margin:4px 0 8px;font-size:14px;font-weight:700;cursor:pointer}
+.rt-sw input{width:20px;height:20px;accent-color:var(--lo-accent,var(--emerald))}
+.rt-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px}
+.rt-grid2 .lok-lbl{display:flex;flex-direction:column;gap:4px}
+.rt-grid2 .lok-in{margin:0}
+.rt-srow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px;padding:8px;border:1px solid var(--border);border-radius:var(--radius-sm,12px);background:var(--bg-input)}
+.rt-srow.off{opacity:.6}
+.rt-srow>.lok-in{flex:1 1 160px;min-width:0;margin:0}
+.rt-sic{flex:none;width:22px;text-align:center}
+.rt-sopt{display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%}
+.rt-sopt .rt-on{border-color:rgba(var(--rgb-accent),.6);color:var(--lo-accent-ink,var(--text-main));font-weight:800}
+.rt-fine{width:96px!important;flex:none;margin:0!important;text-align:right}
+
+@media (max-width:300px){
+  .rt-row{flex-wrap:wrap}
+  .rt-act{width:100%;padding-left:36px}
+  .rt-grid2{grid-template-columns:minmax(0,1fr)}
+}

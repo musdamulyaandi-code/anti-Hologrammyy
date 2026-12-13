@@ -150,6 +150,14 @@ export function transformHtml(html) {
   ];
   for (const [from, to, count] of R) html = rep(html, from, to, count || 1);
 
+  // ---------- 4) tab Rutin (Bare Minimum, rutin.js) paling kiri, sebelum Fokus ----------
+  html = rep(html, "const TABS = ['fokus', 'project', 'capture', 'jejak'];", "const TABS = ['rutin', 'fokus', 'project', 'capture', 'jejak'];");
+  html = rep(html, '<button type="button" role="tab" class="tab" data-tab="fokus" aria-selected="true">',
+    '<button type="button" role="tab" class="tab" data-tab="rutin" aria-selected="false"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg><span>Rutin</span><i class="tdot" id="rtDot" hidden></i></button>\n        <button type="button" role="tab" class="tab" data-tab="fokus" aria-selected="true">');
+  html = rep(html, 'html[data-nav="tabs"][data-tab="fokus"] [data-tg]:not([data-tg="fokus"]),',
+    'html[data-nav="tabs"][data-tab="rutin"] [data-tg]:not([data-tg="rutin"]),\nhtml[data-nav="tabs"][data-tab="fokus"] [data-tg]:not([data-tg="fokus"]),');
+  html = rep(html, '[data-tg="fokus"]{order:10}', '[data-tg="rutin"]{order:5}[data-tg="fokus"]{order:10}');
+
   // Sisa nama lama yang tampil ke pengguna (judul notifikasi, media, toast, petunjuk izin).
   html = html.split('ANTI-HOLOGRAM').join(BRAND.short);
 
