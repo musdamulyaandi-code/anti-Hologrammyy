@@ -61,6 +61,17 @@ span.rt-chk{cursor:default}
 .rt-self{align-self:flex-start;padding:2px 0;border:0;background:none;color:var(--text-muted);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer}
 .rt-zbtn{font-weight:750}
 
+/* Cek acak */
+.rt-cekdue{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--radius-sm,12px);border:2px solid var(--amber);background:rgba(var(--rgb-amber,214,154,40),.16)}
+.rt-cdt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rt-cdt b{font-size:14px;color:var(--text-main)}
+.rt-cdt span{font-size:12.5px;line-height:1.4;color:var(--text-main)}
+.rt-cdt .rt-cd{font-weight:800;font-variant-numeric:tabular-nums}
+.rt-cekdue .btn{flex:none}
+.rt-cekz{display:flex;flex-direction:column;gap:2px;margin-top:2px;padding-top:8px;border-top:1px dashed var(--border-light)}
+.rt-cekz .rt-zs b{color:var(--text-main)}
+.rt-voice{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0 2px}
+
 /* Lembar */
 .rt-type{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;color:var(--text-muted)}
 .rt-type .lok-in{width:84px;margin:0;text-align:center;font-weight:800}
@@ -82,4 +93,6 @@ span.rt-chk{cursor:default}
   .rt-row{flex-wrap:wrap}
   .rt-act{width:100%;padding-left:36px}
   .rt-grid2{grid-template-columns:minmax(0,1fr)}
+  .rt-cekdue{flex-wrap:wrap}
+  .rt-cekdue .btn{width:100%}
 }

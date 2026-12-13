@@ -171,6 +171,30 @@ if (ED && ED.recorder && !manifest.includes('AhRecService')) {
   console.log('perekam latar terdaftar di manifest');
 }
 
+// 2c4) Perlindungan hapus (edisi dengan "uninstallGuard": true): admin perangkat tanpa kebijakan apa pun,
+//      supaya Android menolak penghapusan sampai perlindungan dimatikan dulu di Pengaturan.
+if (ED && ED.uninstallGuard && !manifest.includes('AhAdminReceiver')) {
+  const rcv = `
+        <receiver
+            android:name="com.antihologram.app.AhAdminReceiver"
+            android:exported="true"
+            android:label="${APP_NAME}: perlindungan hapus"
+            android:description="@string/ah_guard_desc"
+            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data
+                android:name="android.app.device_admin"
+                android:resource="@xml/ah_device_admin" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+            </intent-filter>
+        </receiver>
+`;
+  const at = manifest.lastIndexOf('</application>');
+  manifest = manifest.slice(0, at) + rcv.trimStart().replace(/^/, '    ') + '    ' + manifest.slice(at);
+  await fs.writeFile(manifestPath, manifest);
+  console.log('perlindungan hapus terdaftar di manifest');
+}
+
 // 2d) Mode launcher: HomeActivity sebagai layar utama + izin melihat daftar aplikasi
 if (!manifest.includes('HomeActivity')) {
   const home = `

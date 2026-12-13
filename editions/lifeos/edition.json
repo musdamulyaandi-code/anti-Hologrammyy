@@ -52,6 +52,7 @@
       "kokpit.css",
       "link.css",
       "rutin.css",
+      "kunci.css",
       "zoom.css"
     ],
     "js": [
@@ -62,7 +63,8 @@
       "rest.js",
       "link.js",
       "kokpit.js",
-      "rutin.js"
+      "rutin.js",
+      "kunci.js"
     ],
     "head": [
       "zoom-early.js"
@@ -74,5 +76,6 @@
     "android.permission.FOREGROUND_SERVICE_MICROPHONE",
     "com.android.alarm.permission.SET_ALARM"
   ],
-  "recorder": true
+  "recorder": true,
+  "uninstallGuard": true
 }

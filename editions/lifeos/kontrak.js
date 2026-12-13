@@ -97,7 +97,8 @@
     buka: 'Buka Hari terlambat atau dilewati', tutup: 'Tutup Hari terlewat', jeda: 'Jeda tanpa sesi atau laporan',
     rev: 'Revival Log terlewat', app: 'Membuka aplikasi terkunci', hectic: 'Hectic tidak benar-benar hectic',
     waste: 'Jam wajib aksi macet atau terbuang', sys: 'Bahas sistem di luar Sesi Sistem', pulih: 'Hari Pemulihan ditolak saksi',
-    rumah: 'Zona Rumah: naik tanpa izin atau telat turun'
+    rumah: 'Zona Rumah: naik tanpa izin atau telat turun', cek: 'Zona Rumah: cek acak tidak dijawab tepat waktu',
+    kabur: 'Perlindungan hapus dimatikan di luar jalan resmi', hilang: 'Hilang tanpa kabar: laporan ke LF berhenti'
   };
   const STC = { open: ['Menunggu pilihanmu', 'warn'], banding: ['Menunggu keputusan saksi', 'warn'], hangus: ['Hangus', 'bad'], diakui: ['Diakui, hangus', 'bad'], dimaafkan: ['Dimaafkan', 'ok'], gabung: ['Digabung', 'ok'] };
   const LIGHT = { sholat: ['🕌', 'Sholat'], makan: ['🍽️', 'Makan'], istirahat: ['🛋️', 'Istirahat'], hiburan: ['🎧', 'Hiburan'], tidur: ['💤', 'Tidur siang'] };
@@ -152,6 +153,8 @@
     return o && c < o ? 0 : c; // tutup lewat tengah malam tercatat di tanggal baru: bukan penutup hari ini
   };
   const balance = () => K().led.reduce((s, x) => s + (+x.amt || 0), 0);
+  // Besaran hangus satu pelanggaran: pasal Hilang = Hangus (kunci.js) menghanguskan seluruh sisa deposit.
+  const amtOf = v => v && v.rule === 'hilang' ? Math.max(0, balance()) : (+rules().money.per || 0);
   const finesDue = () => K().fines.filter(f => !f.paid).reduce((s, f) => s + (+f.amt || 0), 0);
   const hasVio = key => K().vio.some(v => v.key === key);
   function prune() {
@@ -283,7 +286,7 @@
   // Pelanggaran yang belum dilihat dan ternyata bagian dari kejadian lain (mis. ketiduran) tidak dihitung dua kali.
   function merge(key) { const v = K().vio.find(x => x.key === key); if (v && v.st === 'open' && !v.seen) { v.st = 'gabung'; v.endAt = now(); save(); } }
   function forfeit(v, how) {
-    const k = K(), per = +rules().money.per || 0;
+    const k = K(), per = amtOf(v);
     v.st = how || 'hangus'; v.endAt = now();
     if (per > 0) k.led.push({ id: uid('led'), at: now(), type: 'hangus', amt: -per, vio: v.id, note: RULE[v.rule] || v.rule });
     save(); planSoon(); paint();
@@ -358,8 +361,10 @@
       });
       if (d < d0) fineDay(d);
     }
-    // Zona Rumah (rutin.js): telat turun dari izin = pelanggaran penuh, satu per izin.
-    try { if (window.LO_RUTIN && LO_RUTIN.zoneVio) LO_RUTIN.zoneVio(t).forEach(x => addVio(x.key, 'rumah', x.at, x.text)); } catch (e) { }
+    // Zona Rumah (rutin.js): telat turun dari izin = pelanggaran penuh, satu per izin; cek acak yang tidak dijawab tepat waktu juga.
+    try { if (window.LO_RUTIN && LO_RUTIN.zoneVio) LO_RUTIN.zoneVio(t).forEach(x => addVio(x.key, x.rule || 'rumah', x.at, x.text)); } catch (e) { }
+    // Kunci komitmen (kunci.js): laporan ke LF berhenti lebih dari batas pasal Hilang = Hangus.
+    try { if (window.LO_KUNCI && LO_KUNCI.vios) LO_KUNCI.vios(t).forEach(x => addVio(x.key, x.rule, x.at, x.text)); } catch (e) { }
     // Sesi Sistem lewat waktu (atau tertinggal dari hari sebelumnya)
     if (k.sys && (t >= k.sys.end || k.sys.day !== d0)) { endSys(false); toast('🔧 Sesi Sistem selesai. Kembali ke aksi nyata.'); }
     // sesi ringan / tanpa HP lewat waktu
@@ -371,8 +376,9 @@
     // waktu banding habis = hangus
     k.vio.forEach(v => {
       if (v.st === 'open' && v.seen && t > v.seen + c.appeal.min * 60000) {
+        const amt = amtOf(v);
         forfeit(v, 'hangus');
-        toast(hasMoney() ? '💸 Waktu banding habis: ' + rp(c.money.per) + ' hangus.' : '⚠️ Waktu banding habis: pelanggaran dicatat.');
+        toast(hasMoney() ? '💸 Waktu banding habis: ' + rp(amt) + ' hangus.' : '⚠️ Waktu banding habis: pelanggaran dicatat.');
       }
     });
   }
@@ -420,6 +426,7 @@
   const SHARE_APPS = { wab: ['WhatsApp Business', 'com.whatsapp.w4b'], wa: ['WhatsApp', 'com.whatsapp'], discord: ['Discord', 'com.discord'], pilih: ['Pilih sendiri tiap kirim', null] };
   const shareCfg = () => Object.assign({ app: 'wab', target: 'grup' }, K().share || {});
   async function share(text, who, img) {
+    try { if (window.LO_KUNCI) { const nx = who === 'partner' && LO_KUNCI.nextLine ? LO_KUNCI.nextLine() : ''; if (nx) text += '\n' + nx; LO_KUNCI.mark(); } } catch (e) { }
     const W = plug('AhWidget'), p = K().people[who] || {}, sc = shareCfg(), app = SHARE_APPS[sc.app] || SHARE_APPS.wab;
     const num = sc.target === 'orang' && sc.app !== 'discord' && sc.app !== 'pilih' ? waNum(p) : '';
     if (native() && W) {
@@ -677,7 +684,7 @@
       (bal <= 0 ? '<button type="button" class="lok-alert bad" data-k="topup">Deposit habis: wajib isi ulang</button>' : bal < per ? '<button type="button" class="lok-alert" data-k="topup">Deposit tinggal ' + rp(bal) + ', kurang dari ' + rp(per) + ' per pelanggaran</button>' : '')
       : (finesDue() ? '<div class="lok-money"><span>🪙 Denda kebiasaan <b>' + rp(finesDue()) + '</b></span></div>' : '');
     return '<div class="lok-hd"><div class="card-title">🛡️ ' + esc(k.title) + '</div><span class="lok-pill ' + pill[1] + '">' + pill[0] + '</span></div>' +
-      alert + gapRow + sess + sy + rev + recRow + money +
+      alert + gapRow + sess + sy + rev + recRow + money + (window.LO_KUNCI && LO_KUNCI.cardLine ? LO_KUNCI.cardLine() : '') +
       '<div class="lok-acts"><button type="button" class="btn btn-sm" data-k="pos">📍 Posisi</button><button type="button" class="btn btn-sm" data-k="ringan">☕ Sesi ringan</button><button type="button" class="btn btn-sm" data-k="np">📵 Tanpa HP</button><button type="button" class="btn btn-sm" data-k="rev">📝 Revival</button><button type="button" class="btn btn-sm" data-k="sys">🔧 Sistem <small>' + sysLeft() + '/' + sysPer() + '</small></button><button type="button" class="btn btn-sm" data-k="more">⋯ Kontrak</button></div>';
   }
   function paint() {
@@ -926,7 +933,7 @@
     if (!v) { closeM('lokVio'); return; }
     if (!force && isOpen('lokVio')) return;
     if (!v.seen) { v.seen = now(); save(); planSoon(); }
-    const c = rules(), canAppeal = appealsUsed(today()) < c.appeal.perDay, cost = hasMoney() ? rp(c.money.per) + ' hangus' : 'dicatat';
+    const c = rules(), canAppeal = appealsUsed(today()) < c.appeal.perDay, cost = hasMoney() ? rp(amtOf(v)) + ' hangus' : 'dicatat';
     const media = [];
     let mode = 'pick', why = '';
     const left = () => Math.max(0, v.seen + c.appeal.min * 60000 - now());
@@ -956,7 +963,7 @@
           toast('⏳ Hitungan ' + clock() + ' tetap jalan. Pilih terima atau kirim alasan dari kartu kontrak.');
         }
         else if (a === 'accept') {
-          if (await ask('Terima pelanggaran?', hasMoney() ? rp(c.money.per) + ' dari deposit di ' + esc(wName()) + ' hangus.' : 'Pelanggaran dicatat di riwayat.', 'Terima', 'Batal')) {
+          if (await ask('Terima pelanggaran?', hasMoney() ? rp(amtOf(v)) + ' dari deposit di ' + esc(wName()) + ' hangus.' : 'Pelanggaran dicatat di riwayat.', 'Terima', 'Batal')) {
             forfeit(v, 'hangus'); closeM('lokVio'); clearInterval(vioTimer); setTimeout(() => openViolation(false), 600);
           } else render();
         }
@@ -1324,7 +1331,8 @@
       '<div id="lokApps" class="lok-apps"><p class="muted">' + (native() ? 'Memuat daftar aplikasi…' : 'Daftar aplikasi hanya ada di APK.') + '</p></div>' +
       (native() ? '<div class="lok-usage" id="lokUsage"></div>' : '') +
       '<button type="button" class="btn btn-primary btn-block lok-gap-top" data-go="save"' + dis + '>' + (k.on ? 'Simpan perubahan' : 'Aktifkan kontrak') + '</button>' +
-      (k.on && !locked && !(k.next && k.next.off) ? '<button type="button" class="btn btn-block" data-go="off">Akhiri kontrak (berlaku besok)</button>' : '') + '</div>';
+      (k.on ? '<button type="button" class="btn btn-block" data-go="kunci">🛡️ Kunci komitmen</button>' : '') +
+      (k.on && !locked && !(k.next && k.next.off) ? '<button type="button" class="btn btn-block" data-go="off">' + (window.LO_KUNCI && LO_KUNCI.hasPledge() ? 'Minta akhiri kontrak (jeda 24 jam)' : 'Akhiri kontrak (berlaku besok)') + '</button>' : '') + '</div>';
     return {
       html,
       wire: async mm => {
@@ -1373,13 +1381,18 @@
             return;
           }
           const r = splitChange(k.cfg, next);
+          if (r.loose.length && window.LO_KUNCI && LO_KUNCI.hasPledge() && !(await LO_KUNCI.confirm('Melonggarkan ' + r.loose.length + ' aturan kontrak', 'Perubahan yang melonggarkan baru berlaku besok.'))) { renderSheet(true); return; }
           k.cfg = r.now; k.people = people; k.title = title2;
           if (r.loose.length) k.next = { cfg: r.later, from: addDays(today(), 1) }; else if (k.next && !k.next.off) k.next = null;
           save(); paint(); planSoon(); renderSheet(true);
           toast(r.loose.length ? '✓ Disimpan. ' + r.loose.length + ' perubahan yang melonggarkan berlaku besok.' : '✓ Aturan diperbarui.');
         });
+        const kc = mm.querySelector('[data-go="kunci"]');
+        if (kc) kc.addEventListener('click', () => { closeM('lokSheet'); try { LO_KUNCI.open(); } catch (x) { } });
         const off = mm.querySelector('[data-go="off"]');
         if (off) off.addEventListener('click', async () => {
+          // Dengan kalimat komitmen: harus lewat permintaan resmi (ketik ulang + jeda 24 jam).
+          if (window.LO_KUNCI && LO_KUNCI.hasPledge()) { closeM('lokSheet'); LO_KUNCI.request('kontrak'); return; }
           if (!(await ask('Akhiri kontrak?', 'Kontrak berhenti mulai besok. Hari ini aturan tetap berlaku.', 'Akhiri besok', 'Batal'))) { renderSheet(true); return; }
           k.next = { cfg: clone(k.cfg), from: addDays(today(), 1), off: true }; save(); renderSheet(true);
         });
@@ -1516,7 +1529,15 @@
     api: {
       prayer: d => { const r = rules().rev || DEF.rev; return prayer(d, +r.lat || DEF.rev.lat, +r.lng || DEF.rev.lng); },
       closed: d => closed(d), opened: d => opened(d), active: () => active(), hasMoney: () => hasMoney(),
-      vio: (key, rule, at, text) => addVio(key, rule, at, text)
+      vio: (key, rule, at, text) => addVio(key, rule, at, text),
+      // Permintaan resmi (kunci.js) yang sudah lewat jeda 24 jam: kontrak berhenti mulai besok.
+      endKontrak: () => { const k = K(); if (!k.on) return; k.next = { cfg: clone(k.cfg), from: addDays(today(), 1), off: true }; save(); paint(); },
+      // Tujuan kirim laporan Rutin: sama dengan pengaturan kontrak (aplikasi, grup pilih sendiri atau langsung ke nomor).
+      shareTo: who => {
+        const sc = shareCfg(), app = SHARE_APPS[sc.app] || SHARE_APPS.wab;
+        const num = sc.target === 'orang' && sc.app !== 'discord' && sc.app !== 'pilih' ? waNum(K().people[who] || {}) : '';
+        return { pkg: app[1], jid: num ? num + '@s.whatsapp.net' : null };
+      }
     },
     _t: { sysLeft, sysWeek, startSys, endSys, sysOn, fineSum, weekOf, share, evaluate, gapInfo, intervals, windows, prayer, splitChange, rules, K, addVio, forfeit, balance, fineDay, sumText, dayStats, startSess, endSess, want, decideAppeal, decideRecovery, active, tick, openAudit, openViolation, openRevival, openSummary, cardImage, tplCfg, usageScan }
   };

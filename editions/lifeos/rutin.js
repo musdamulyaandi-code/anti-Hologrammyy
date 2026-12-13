@@ -5,6 +5,9 @@
    - item wajib yang masih kosong (atau telat) saat hari ditutup = denda kecil per item, seperti kebiasaan;
    - di hari kerja, dari berangkat sampai jam batas: telat turun dari zona rumah atau naik tanpa izin
      = pelanggaran penuh 'rumah' (bisa banding ke saksi);
+   - cek acak: di jam Zona, pada jam acak (jumlahnya per hari juga acak), HP meminta posisi, foto kamera,
+     dan lagi ngapain (tulis atau rekam suara) untuk LF. Tidak dijawab tepat waktu = pelanggaran penuh 'cek'
+     (bisa diatur jadi denda kecil atau catatan saja);
    - Tutup Hari menanyakan Matter Most besok; besok muncul di tab ini dan masuk Starting Day.
    Perubahan pengaturan yang melonggarkan berlaku besok (sama seperti aturan kontrak). */
 (function () {
@@ -70,13 +73,17 @@
   ];
   const BLOK = { pagi: '🌅 Pagi', siang: '🏢 Siang', malam: '🌙 Malam' };
   const PURP = [['micro', '😴', 'Microsleep'], ['print', '🖨️', 'Print dokumen'], ['bersih', '🧹', 'Bersihkan rumah'], ['bekal', '🥚', 'Bikin bekal'], ['lain', '✍️', 'Lainnya']];
-  const DEFC = { on: true, work: [1, 2, 3, 4, 5, 6], leave: '07:30', zone: '18:00', zoneName: 'atas rumah', sleep: '21:00', remind: '20:30', clean: 10, fine: 2000 };
+  const DEFC = { on: true, work: [1, 2, 3, 4, 5, 6], leave: '07:30', zone: '18:00', zoneName: 'atas rumah', sleep: '21:00', remind: '20:30', clean: 10, fine: 2000, cekMax: 3, cekWin: 10, cekMode: 'vio', cekFine: 5000 };
   const NIDS = { timer: 2901, p5: 2902, p0: 2903, leave: 2904, sleep: 2905 };
+  const CEK_IDS = [2906, 2907, 2908, 2909], CEKW_IDS = [2910, 2911, 2912, 2913];
+  const CEKM = { vio: 'Pelanggaran penuh', denda: 'Denda kecil', catat: 'Catatan saja' };
+  const POS = [['kantor', '🏢', 'Kantor'], ['masjid', '🕌', 'Masjid'], ['luar', '🚶', 'Di luar'], ['bawah', '🏡', ''], ['atas', '⬆️', '']];
 
   /* ------------------------------------------------------------------ data */
   function S() {
     const r = appState.rutin = (appState.rutin && typeof appState.rutin === 'object') ? appState.rutin : {};
     if (!r.v) { r.v = 1; r.since = addDays(today(), 1); } // denda mulai besok; hari ini untuk mencoba
+    if (!r.cekSince) r.cekSince = addDays(today(), 1); // akibat cek acak juga mulai besok sejak fitur ini pertama ada
     if (!r.cfg) r.cfg = clone(DEFC);
     Object.keys(DEFC).forEach(k => { if (r.cfg[k] == null) r.cfg[k] = clone(DEFC[k]); });
     if (!r.items || typeof r.items !== 'object') r.items = {};
@@ -137,9 +144,10 @@
   }
   // Item wajib yang kosong atau telat (untuk denda saat Tutup Hari).
   function missed(d) {
-    const r = S(); if (!conf(d).cfg.on || !r.since || d < r.since) return [];
-    return items(d).filter(it => it.wajib && it.fine > 0 && it.type !== 'close').map(it => ({ it, s: status(d, it) }))
+    const r = S(); if (!conf(d).cfg.on) return [];
+    const out = !r.since || d < r.since ? [] : items(d).filter(it => it.wajib && it.fine > 0 && it.type !== 'close').map(it => ({ it, s: status(d, it) }))
       .filter(x => !x.s.done || x.s.late).map(x => ({ id: x.it.id, name: x.it.name, amt: x.it.fine, why: x.s.late ? x.s.late : x.s.wait || 'kosong' }));
+    return out.concat(cekFines(d)); // cek acak yang terlewat, kalau akibatnya diatur "denda kecil"
   }
   function counts(d) {
     const L = items(d), w = L.filter(i => i.wajib), o = L.filter(i => !i.wajib);
@@ -172,7 +180,7 @@
       if (!p.down && t > p.est + 60000) out.push({ key: 'rumah|' + p.id, at: p.est, text: 'Izin naik ke ' + zn + ' (' + lab + ') sampai ' + fmt(p.est) + ', belum lapor turun.' });
       else if (p.down && !p.auto && p.down > p.est + 60000) out.push({ key: 'rumah|' + p.id, at: p.est, text: 'Izin naik ke ' + zn + ' (' + lab + ') sampai ' + fmt(p.est) + ', turun ' + fmt(p.down) + ' (telat ' + minTxt((p.down - p.est) / 60000) + ').' });
     });
-    return out;
+    return out.concat(cekVio(t));
   }
   // Rentang aktivitas untuk hitungan jeda kontrak.
   function activity(d) {
@@ -181,7 +189,98 @@
     if (dayRec(d).sleep) out.push([dayRec(d).sleep, dayRec(d).sleep]);
     r.permits.forEach(p => { if (p.day === d && !p.self) out.push([p.start, Math.min(p.down || t, p.est)]); });
     if (r.timer && r.timer.day === d) out.push([r.timer.start, Math.min(t, r.timer.end)]);
+    (dayRec(d).cek || []).forEach(c => { if (c.sentA) out.push([c.sentA, c.sentA]); if (c.sentV) out.push([c.sentV, c.sentV]); });
     return out;
+  }
+
+  /* ------------------------------------------------------------------ cek acak (Zona Rumah) */
+  // Jam cek dan jumlahnya per hari diacak dan tidak pernah ditampilkan sebelum waktunya.
+  // Selama sesi kontrak (sholat, berkendara, rapat, dll.) atau Rest, cek menunggu sampai sesinya selesai (paling lama 2 jam).
+  // Kalau saat itu sedang izin naik, cek dilewati.
+  const cekCfg = d => {
+    const C = conf(d).cfg;
+    return { max: Math.max(0, Math.min(4, Math.round(+C.cekMax || 0))), win: Math.max(3, Math.min(30, Math.round(+C.cekWin || 10))), mode: CEKM[C.cekMode] ? C.cekMode : 'vio', fine: Math.max(0, Math.round(+C.cekFine || 0)) };
+  };
+  const cekOn = d => { const r = S(); return !!(r.cekSince && d >= r.cekSince); }; // hari pertama fitur ini: masa coba tanpa akibat
+  function genCek(d) {
+    const rec = dayRec(d); if (rec.cekN != null && (rec.cek || []).length >= rec.cekN) return;
+    const z = zone(d), cc = cekCfg(d); if (!z || !cc.max) return;
+    const R = dayRec(d, true); if (!Array.isArray(R.cek)) R.cek = [];
+    if (R.cekN == null) R.cekN = 1 + Math.floor(Math.random() * cc.max);
+    const C = conf(d).cfg, t = now(), lo = Math.max(atHM(d, C.leave) + 30 * 60000, t + 10 * 60000), hi = z.b - (15 + cc.win) * 60000;
+    let free = hi - lo >= 60000 ? [[lo, hi]] : [];
+    const p = pt(d);
+    // tidak di sekitar Zuhur dan Ashar (biasanya di masjid)
+    if (p) ['dhuhr', 'asr'].forEach(k => {
+      if (p[k] == null) return;
+      const m = atMin(d, p[k]), a = m - 10 * 60000, b = m + 35 * 60000;
+      free = free.reduce((o, [x, y]) => o.concat(b <= x || a >= y ? [[x, y]] : [[x, Math.min(y, a)], [Math.max(x, b), y]].filter(([u, v]) => v - u >= 60000)), []);
+    });
+    const total = free.reduce((s, [x, y]) => s + y - x, 0);
+    const pick = () => { let q = Math.random() * total; for (const [x, y] of free) { if (q < y - x) return x + q; q -= y - x; } return free[free.length - 1][1]; };
+    while (total >= 60000 && R.cek.length < R.cekN) {
+      let at = 0;
+      for (const gap of [75, 40, 15]) { for (let i = 0; i < 40 && !at; i++) { const c = Math.floor(pick() / 60000) * 60000; if (R.cek.every(o => Math.abs(o.at - c) >= gap * 60000)) at = c; } if (at) break; }
+      if (!at) break;
+      R.cek.push({ id: uid('ck'), at });
+    }
+    R.cekN = R.cek.length; // yang tidak muat hari ini tidak dicoba lagi
+    R.cek.sort((a, b) => a.at - b.at); save();
+  }
+  function cekOf(d) { if (d === today()) genCek(d); return dayRec(d).cek || []; }
+  // Rentang sesi yang menunda cek: sesi kontrak (sholat, makan, berkendara, rapat, ...) dan Rest.
+  function pauses(t) {
+    const out = [], k = appState.kontrak, rs = appState.rest;
+    if (k) { (k.sessLog || []).forEach(s => { if (s && s.start && s.end) out.push([s.start, s.end]); }); if (k.sess && k.sess.start) out.push([k.sess.start, k.sess.end]); }
+    if (rs) { (rs.log || []).forEach(e => { if (e && e.start && e.end) out.push([e.start, e.end]); }); if (rs.cur && rs.cur.start) out.push([rs.cur.start, rs.cur.end || t]); }
+    return out;
+  }
+  function cekStart(c, t) {
+    if (c.s) return c.s;
+    let s = c.at; const cap = c.at + 120 * 60000, P = pauses(t);
+    for (let i = 0; i < 12; i++) { const iv = P.find(([a, b]) => a <= s && s < b); if (!iv) break; s = Math.min(iv[1], cap); if (s >= cap) break; }
+    if (s <= t) c.s = s; // sudah mulai: jam mulainya tidak bergeser lagi
+    return s;
+  }
+  // Status satu cek: wait (belum waktunya) · due (sedang berlangsung) · ok · late (dijawab telat) · miss (terlewat) · skip
+  function cekSt(d, c, t) {
+    t = t || now();
+    const s = cekStart(c, t), dl = s + cekCfg(d).win * 60000, z = zone(d);
+    if (c.ans) return { st: c.ans > dl + 30000 ? 'late' : 'ok', s, dl };
+    if (c.sentA && t < dl) return { st: 'due', s, dl };
+    if (z && s >= z.b) return { st: 'skip', why: 'Zona sudah selesai', s, dl };
+    if (S().permits.some(p => p.day === d && !p.self && p.start <= s && (!p.down || p.down > s))) return { st: 'skip', why: 'sedang izin naik', s, dl };
+    if (t < s) return { st: 'wait', s, dl };
+    return { st: t < dl ? 'due' : 'miss', s, dl };
+  }
+  const cekDue = t => { const d = today(); for (const c of cekOf(d)) { const x = cekSt(d, c, t); if (x.st === 'due' && !c.ans) return { c, x }; } return null; };
+  const recentDays = () => Object.keys(S().days).filter(d => d >= addDays(today(), -3) && d <= today());
+  // Dipanggil lewat zoneVio (kontrak.evaluate): cek yang tidak dijawab tepat waktu = pelanggaran penuh 'cek'.
+  function cekVio(t) {
+    const out = [];
+    recentDays().forEach(d => {
+      if (!cekOn(d) || cekCfg(d).mode !== 'vio') return;
+      (dayRec(d).cek || []).forEach(c => {
+        const x = cekSt(d, c, t);
+        if (x.st === 'miss') out.push({ key: 'cek|' + c.id, rule: 'cek', at: x.dl, text: 'Cek acak ' + fmt(x.s) + ': posisi, foto, dan keterangan tidak terkirim sampai ' + fmt(x.dl) + '.' });
+        else if (x.st === 'late') out.push({ key: 'cek|' + c.id, rule: 'cek', at: x.dl, text: 'Cek acak ' + fmt(x.s) + ': baru dijawab ' + fmt(c.ans) + ' (telat ' + minTxt((c.ans - x.dl) / 60000) + ').' });
+      });
+    });
+    return out;
+  }
+  // Untuk denda Tutup Hari (lewat missed) kalau akibatnya diatur "denda kecil".
+  function cekFines(d) {
+    const cc = cekCfg(d); if (!cekOn(d) || cc.mode !== 'denda' || !cc.fine) return [];
+    return (dayRec(d).cek || []).map(c => ({ c, x: cekSt(d, c, now()) })).filter(o => o.x.st === 'miss' || o.x.st === 'late')
+      .map(o => ({ id: 'cek-' + o.c.id, name: 'Cek acak ' + fmt(o.x.s), amt: cc.fine, why: o.x.st === 'late' ? 'dijawab telat' : 'tidak dijawab' }));
+  }
+  const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
+  function posLabel(id, d) {
+    const zn = zname(d), P = POS.find(x => x[0] === id);
+    if (!P) return id || '-';
+    if (id === 'atas') return P[1] + ' ' + cap1(zn);
+    if (id === 'bawah') return P[1] + ' ' + (/^atas\s/i.test(zn) ? cap1(zn.replace(/^atas/i, 'bawah')) : 'Di rumah, bukan ' + zn);
+    return P[1] + ' ' + P[2];
   }
 
   /* ------------------------------------------------------------------ kirim ke LF */
@@ -194,11 +293,17 @@
           const rec = await AHM.idbGet(d.id);
           if (rec && rec.blob) {
             b64 = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.onerror = rej; fr.readAsDataURL(rec.blob); });
-            mime = rec.blob.type || 'image/jpeg'; name = d.name || ('bukti-' + today() + '.jpg');
+            mime = (rec.blob.type || 'image/jpeg').split(';')[0];
+            const ext = /webm/.test(mime) ? 'webm' : /ogg/.test(mime) ? 'ogg' : /audio\/(mp4|m4a|aac)/.test(mime) ? 'm4a' : /png/.test(mime) ? 'png' : 'jpg';
+            name = d.name && /\.[a-z0-9]{2,4}$/i.test(d.name) ? d.name : 'bukti-' + today() + '-' + fmt(now()).replace('.', '') + '.' + ext;
           }
         }
+        // Tujuan sama dengan laporan kontrak (aplikasi + grup pilih sendiri atau langsung ke nomor partner).
         const sh = (appState.kontrak && appState.kontrak.share) || {}, PK = { wab: 'com.whatsapp.w4b', wa: 'com.whatsapp', discord: 'com.discord' };
-        await w.shareContent({ text, base64: b64, mime, name, pkg: PK[sh.app || 'wab'] || null, jid: null });
+        let to = { pkg: PK[sh.app || 'wab'] || null, jid: null };
+        try { const A = api(); if (A && A.shareTo) to = A.shareTo('partner'); } catch (e) { }
+        await w.shareContent({ text, base64: b64, mime, name, pkg: to.pkg, jid: to.jid });
+        try { if (window.LO_KUNCI) LO_KUNCI.mark(); } catch (e) { } // terhitung laporan (pasal Hilang = Hangus)
         return true;
       } catch (e) { }
     }
@@ -260,9 +365,12 @@
   const head = (t, id) => '<div class="modal-sticky-top"><div class="card-title">' + t + '</div><button type="button" class="btn btn-xs" data-close="' + id + '" aria-label="Tutup">✕</button></div>';
   const mediaHtml = (list, hint) => '<div class="lok-media"><div class="lok-media-list">' + ((window.AHM && list.length) ? AHM.strip(list) : '<span class="muted">' + esc(hint) + '</span>') + '</div>' +
     '<button type="button" class="btn btn-sm btn-block" data-act="photo">📷 ' + (list.length ? 'Ganti foto' : 'Ambil foto') + '</button></div>';
-  async function takePhoto(list, title) {
+  async function takePhoto(list, title, fresh) {
     if (!window.AHM) { toast('⚠️ Kamera/lampiran tidak tersedia'); return false; }
-    const d = await AHM.capturePhoto({ title: title || 'Foto bukti' });
+    const pr = AHM.capturePhoto({ title: title || 'Foto bukti' });
+    // Cek acak: harus foto baru dari kamera, bukan dari galeri.
+    if (fresh) { const g = document.querySelector('#ahmCam [data-act="gallery"]'); if (g) g.remove(); }
+    const d = await pr;
     if (!d) return false;
     list.splice(0, list.length, d); return true;
   }
@@ -389,6 +497,84 @@
     render();
   }
 
+  // 📍 Jawab cek acak: posisi + lagi ngapain (tulis, atau rekam suara kalau buru-buru) + foto kamera → LF.
+  const cekSheet = { render: null };
+  function openCek(id) {
+    const d = today(), c = cekOf(d).find(x => x.id === id); if (!c) return;
+    const st = { pos: c.pos || '', note: c.note || '', media: (c.media || []).slice(), voice: (c.voice || []).slice() };
+    const zn = zname(d);
+    const lateTxt = () => !cekOn(d) ? 'Masa coba: belum ada akibat.' : ({ vio: 'Pelanggaran tetap tercatat (bisa banding ke saksi).', denda: 'Kena denda ' + rp(cekCfg(d).fine) + ' saat Tutup Hari.', catat: 'Tercatat telat di laporan.' })[cekCfg(d).mode];
+    const render = cekSheet.render = () => {
+      const t = now(), x = cekSt(d, c, t), left = (x.dl - t) / 1000, P = activePermit(), selfUp = st.pos === 'atas' && !P;
+      const ready = !!(st.pos && st.media.length && (st.note.trim() || st.voice.length));
+      let h = head('📍 Cek acak · ' + fmt(x.s), 'rtCek');
+      if (!c.sentA) {
+        h += '<p class="sheet-sub">' + (left > 0 ? 'Kirim posisi, lagi ngapain, dan foto sebelum <b>' + fmt(x.dl) + '</b> · sisa <b><span class="rt-cd" data-cd="' + x.dl + '">' + mmss(left) + '</span></b>.'
+          : '<span class="rt-bad">Lewat ' + minTxt(Math.max(1, -left / 60)) + ' dari batas ' + fmt(x.dl) + '.</span> Tetap kirim. ' + esc(lateTxt())) + '</p>' +
+          '<label class="lok-lbl">1 · Di mana kamu sekarang?</label><div class="lok-chips" data-g="pos">' + POS.map(([k]) => '<button type="button" class="lok-chip' + (st.pos === k ? ' on' : '') + '" data-v="' + k + '">' + esc(posLabel(k, d)) + '</button>').join('') + '</div>' +
+          (selfUp ? '<div class="lok-warnbox">Naik ke ' + esc(zn) + ' tanpa izin = pelanggaran Zona Rumah. Lapor jujur di sini: tercatat dan bisa dibanding ke saksi.</div>' : '') +
+          (st.pos === 'atas' && P ? '<p class="lok-note">Sedang izin: ' + esc(P.label) + ' sampai ' + fmt(P.est) + '.</p>' : '') +
+          '<label class="lok-lbl">2 · Lagi ngapain?</label><textarea class="lok-in ag" rows="2" data-k="note" placeholder="Tulis singkat, mis. susun laporan bab 3">' + esc(st.note) + '</textarea>' +
+          (st.voice.length
+            ? '<div class="rt-voice">' + (window.AHM ? AHM.strip(st.voice) : '🎙️ Rekaman') + '<button type="button" class="btn btn-xs" data-act="rec">🔁 Rekam ulang</button></div>'
+            : '<button type="button" class="btn btn-block" data-act="rec">🎙️ Buru-buru? Rekam suara saja</button>') +
+          '<label class="lok-lbl">3 · Foto tempatmu sekarang <small>kamera, wajib</small></label>' + mediaHtml(st.media, 'Foto sekitarmu: meja kerja, masjid, jalan, dll.') +
+          '<button type="button" class="btn btn-primary btn-block lok-gap-top" data-act="send"' + (ready ? '' : ' disabled') + '>' + (selfUp ? '📤 Lapor jujur & kirim ke LF' : '📤 Kirim ke LF') + '</button>';
+      } else {
+        h += '<div class="rt-ok">✓ Posisi & foto terkirim ' + fmt(c.sentA) + '</div>' +
+          (c.ans ? '<p class="sheet-sub">Rekaman suaranya bisa dikirim juga.</p>'
+            : '<p class="sheet-sub">Langkah terakhir: kirim rekaman suaranya. Cek baru terjawab setelah ini' + (left > 0 ? ' · sisa <b><span class="rt-cd" data-cd="' + x.dl + '">' + mmss(left) + '</span></b>' : '') + '.</p>') +
+          '<div class="rt-voice">' + (window.AHM ? AHM.strip(c.voice || []) : '🎙️ Rekaman') + '</div>' +
+          '<button type="button" class="btn btn-primary btn-block lok-gap-top" data-act="voice">🎙️ Kirim rekaman ke LF</button>';
+      }
+      const m = modal('rtCek', h);
+      m.oninput = e => { if (e.target.dataset.k === 'note') { st.note = e.target.value; const b = m.querySelector('[data-act="send"]'); if (b) b.disabled = !(st.pos && st.media.length && (st.note.trim() || st.voice.length)); } };
+      m.onclick = async e => {
+        const ch = e.target.closest('[data-g="pos"] [data-v]'); if (ch) { st.pos = ch.dataset.v; render(); return; }
+        const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+        const a = b.dataset.act;
+        if (a === 'photo') { if (await takePhoto(st.media, 'Foto tempatmu sekarang', true)) render(); return; }
+        if (a === 'rec') {
+          if (!window.AHM || !AHM.recordAudio) { toast('⚠️ Perekam tidak tersedia.'); return; }
+          const v = await AHM.recordAudio({ title: 'Lagi ngapain?' }); if (v) { st.voice = [v]; render(); } return;
+        }
+        if (a === 'send') {
+          if (!(st.pos && st.media.length && (st.note.trim() || st.voice.length))) return;
+          b.disabled = true;
+          const t = now(), x = cekSt(d, c, t), up = st.pos === 'atas', perm = activePermit();
+          Object.assign(c, { pos: st.pos, note: st.note.trim(), media: st.media.slice(), voice: st.voice.slice(), sentA: t });
+          if (c.note) c.ans = t;
+          let v = null;
+          if (up && !perm) { // jujur: sedang di atas tanpa izin
+            const p = { id: uid('zr'), day: d, self: true, label: 'Cek acak ' + fmt(x.s) + ': ' + (c.note || 'rekaman suara'), start: t, est: t, down: t, up: [], dmedia: [] };
+            S().permits.push(p); c.self = p.id;
+            const A = api();
+            try { if (A && A.active && A.active() && A.vio) v = A.vio('rumah|' + p.id, 'rumah', t, 'Cek acak ' + fmt(x.s) + ': sedang di ' + zn + ' tanpa izin (diakui sendiri).'); } catch (y) { }
+          }
+          save();
+          const lateM = (t - x.dl) / 60000;
+          await shareLF('*📍 CEK ACAK · ' + fmt(t) + '*\n' + waL('Diminta', fmt(x.s) + ' · ' + (lateM > 0.5 ? 'TELAT ' + minTxt(lateM) : 'dijawab ' + Math.max(0, Math.round((t - x.s) / 60000)) + ' menit')) + '\n' +
+            waL('Posisi', posLabel(c.pos, d).replace(/^\S+\s/, '') + (up ? (perm ? ' (sedang izin: ' + perm.label + ')' : ' (TANPA IZIN, diakui)') : '')) + '\n' +
+            waL('Lagi ngapain', c.note || '🎙️ rekaman suara (menyusul setelah ini)'), c.media);
+          kick();
+          if (c.voice.length) render(); else { closeM('rtCek'); toast(lateM > 0.5 ? '📍 Terkirim, tapi telat ' + minTxt(lateM) + '.' : '📍 Cek acak terjawab ✓'); }
+          try { if (v && K()._t && K()._t.openViolation) setTimeout(() => K()._t.openViolation(true), 500); } catch (y) { }
+          try { if (K() && K()._t && K()._t.tick) setTimeout(() => K()._t.tick(), 300); } catch (y) { }
+          return;
+        }
+        if (a === 'voice') {
+          b.disabled = true;
+          await shareLF('*🎙️ CEK ACAK ' + fmt(cekSt(d, c, now()).s) + ' · lagi ngapain*', c.voice || []);
+          const t = now(); c.sentV = t; if (!c.ans) c.ans = t; save(); kick();
+          closeM('rtCek');
+          const x = cekSt(d, c, t); toast(x.st === 'late' ? '📍 Terjawab, tapi telat.' : '📍 Cek acak terjawab ✓');
+          try { if (K() && K()._t && K()._t.tick) setTimeout(() => K()._t.tick(), 300); } catch (y) { }
+        }
+      };
+    };
+    render();
+  }
+
   // Pengaturan rutinitas. Yang melonggarkan berlaku besok kalau kontrak aktif.
   function openSet() {
     // Kalau ada perubahan yang sudah dijadwalkan untuk besok, itu yang disunting (supaya tidak hilang).
@@ -407,6 +593,11 @@
         '<label class="lok-lbl">Quick clean (menit)<input type="number" inputmode="numeric" class="lok-in" data-k="clean" min="1" max="60" value="' + esc(st.cfg.clean) + '"></label>' +
         '<label class="lok-lbl">Denda bawaan item wajib (Rp)<input type="number" inputmode="numeric" class="lok-in" data-k="fine" min="0" step="500" value="' + esc(st.cfg.fine) + '"></label></div>' +
         '<label class="lok-lbl">Nama zona<input type="text" class="lok-in" data-k="zoneName" value="' + esc(st.cfg.zoneName) + '" placeholder="atas rumah"></label>' +
+        '<div class="lok-h3">📍 Cek acak Zona Rumah</div><p class="lok-note">Di jam Zona, pada jam acak, HP meminta posisi, lagi ngapain (tulis atau rekam suara), dan foto kamera untuk LF. Jumlahnya per hari juga acak, jadi tidak bisa ditebak.</p>' +
+        '<label class="lok-lbl">Berapa kali per hari kerja</label><div class="lok-chips" data-g="cekMax">' + [[0, 'Mati'], [2, '1–2×'], [3, '1–3×'], [4, '1–4×']].map(([v, l]) => '<button type="button" class="lok-chip' + (+st.cfg.cekMax === v ? ' on' : '') + '" data-v="' + v + '">' + l + '</button>').join('') + '</div>' +
+        (+st.cfg.cekMax ? '<label class="lok-lbl">Batas menjawab</label><div class="lok-chips" data-g="cekWin">' + [5, 10, 15].map(v => '<button type="button" class="lok-chip' + (+st.cfg.cekWin === v ? ' on' : '') + '" data-v="' + v + '">' + v + ' menit</button>').join('') + '</div>' +
+          '<label class="lok-lbl">Kalau tidak dijawab tepat waktu</label><div class="lok-chips" data-g="cekMode">' + Object.keys(CEKM).map(k => '<button type="button" class="lok-chip' + (st.cfg.cekMode === k ? ' on' : '') + '" data-v="' + k + '">' + CEKM[k] + '</button>').join('') + '</div>' +
+          (st.cfg.cekMode === 'denda' ? '<label class="lok-lbl">Denda per cek terlewat (Rp)<input type="number" inputmode="numeric" class="lok-in" data-k="cekFine" min="0" step="500" value="' + esc(st.cfg.cekFine) + '"></label>' : '') : '') +
         Object.keys(BLOK).map(b => '<div class="lok-h3">' + BLOK[b] + '</div>' +
           ITEMS.filter(x => x[1] === b).map(([id, , ic, name, wajib, type]) => {
             const w = val(id, 'wajib', !!wajib), hide = !!val(id, 'hide', false);
@@ -438,6 +629,8 @@
           const g = c.closest('[data-g]').dataset.g;
           if (g === 'work') { const v = +c.dataset.v, i = st.cfg.work.indexOf(v); if (i >= 0) st.cfg.work.splice(i, 1); else st.cfg.work.push(v); }
           if (g === 'nb') st.nb = c.dataset.v;
+          if (g === 'cekMax' || g === 'cekWin') st.cfg[g] = +c.dataset.v;
+          if (g === 'cekMode') st.cfg.cekMode = c.dataset.v;
           render(); return;
         }
         if (e.target.closest('[data-nw]')) { st.nw = !st.nw; render(); return; }
@@ -465,15 +658,26 @@
     if (ca.work.some(x => cb.work.indexOf(x) < 0)) return true;
     if ((hmMin(cb.leave) || 0) > (hmMin(ca.leave) || 0) || (hmMin(cb.zone) || 0) < (hmMin(ca.zone) || 0)) return true;
     if (+cb.clean < +ca.clean || +cb.fine < +ca.fine) return true;
+    // cek acak: lebih jarang, batas lebih lama, akibat lebih ringan, atau denda lebih kecil
+    const RANK = { catat: 0, denda: 1, vio: 2 }, ma = ca.cekMode || 'vio', mb = cb.cekMode || 'vio';
+    if (+(cb.cekMax || 0) < +(ca.cekMax || 0)) return true;
+    if (+ca.cekMax && (+(cb.cekWin || 0) > +(ca.cekWin || 0) || RANK[mb] < RANK[ma])) return true;
+    if (+ca.cekMax && ma === 'denda' && mb === 'denda' && +cb.cekFine < +ca.cekFine) return true;
     const eff = (C, id, def) => { const u = C.items[id] || {}; const w = u.wajib != null ? !!u.wajib : !!def[4]; return { w: w && !u.hide, f: u.fine != null ? +u.fine : +C.cfg.fine }; };
     for (const def of ITEMS) { const x = eff(a, def[0], def), y = eff(b, def[0], def); if (x.w && (!y.w || (def[5] !== 'close' && y.f < x.f))) return true; }
     for (const c of a.custom) { if (!c.wajib || c.hide) continue; const y = b.custom.find(z => z.id === c.id); if (!y || !y.wajib || y.hide || (+y.fine || 0) < (+c.fine || 0)) return true; }
     return false;
   }
-  function saveSet(st) {
+  async function saveSet(st) {
     const r = S(), cur = { cfg: r.cfg, items: r.items, custom: r.custom }, nw = { cfg: st.cfg, items: st.items, custom: st.custom };
     if (!st.cfg.leave || !st.cfg.zone || !st.cfg.sleep) { toast('⚠️ Jam tidak boleh kosong.'); return; }
-    const A = api(), act = !!(A && A.active && A.active());
+    const A = api(), act = !!(A && A.active && A.active()), KC = window.LO_KUNCI;
+    if (act && looser(cur, nw) && KC && KC.hasPledge()) {
+      // Kunci komitmen: mematikan Rutin lewat permintaan resmi (ketik ulang + jeda 24 jam);
+      // melonggarkan yang lain cukup ketik ulang kalimat, lalu berlaku besok.
+      if (cur.cfg.on && !nw.cfg.on) { closeM('rtSet'); await KC.request('rutin', clone(nw)); return; }
+      if (!(await KC.confirm('Melonggarkan pengaturan Rutin', 'Perubahan yang melonggarkan baru berlaku besok.'))) return;
+    }
     if (act && looser(cur, nw)) {
       r.next = { from: addDays(today(), 1), cfg: nw.cfg, items: nw.items, custom: nw.custom };
       // yang tidak melonggarkan (nama, item baru) tetap langsung dipakai hari ini
@@ -481,6 +685,13 @@
       toast('🔒 Ada perubahan yang melonggarkan: berlaku besok (' + longDate(r.next.from) + ').');
     } else { r.cfg = nw.cfg; r.items = nw.items; r.custom = nw.custom; r.next = null; toast('✅ Pengaturan rutinitas disimpan.'); }
     save(); closeM('rtSet'); kick();
+  }
+
+  // Permintaan resmi "Matikan Rutin" yang sudah lewat jeda 24 jam (kunci.js): pakai pengaturan yang diminta.
+  function applySet(p) {
+    const r = S();
+    if (p && p.cfg) { r.cfg = p.cfg; r.items = p.items || r.items; r.custom = p.custom || r.custom; } else r.cfg.on = false;
+    r.next = null; save(); kick();
   }
 
   /* ------------------------------------------------------------------ Matter Most dari Tutup Hari */
@@ -590,7 +801,22 @@
       '<button type="button" class="btn btn-block rt-zbtn" data-act="permit">🏠 Izin naik ke ' + esc(z.name) + '</button>';
     if (list.length) h += '<ul class="rt-zl">' + list.map(p => '<li>' + (p.self ? '🙋 ' + fmt(p.start) + ' tanpa izin · ' + esc(p.label) : fmt(p.start) + '–' + (p.down ? fmt(p.down) : '…') + ' · ' + esc(p.label) + ' · ' + (!p.down ? 'sedang di ' + esc(z.name) : p.auto ? 'selesai ' + dot(z.until) : p.down > p.est + 60000 ? '<span class="rt-bad">telat ' + minTxt((p.down - p.est) / 60000) + '</span>' : '✅ tepat waktu')) + '</li>').join('') + '</ul>';
     if (t >= z.a && t < z.b && !P) h += '<button type="button" class="rt-self" data-act="self">🙋 Lapor: tadi naik tanpa izin</button>';
-    return h + '</div>';
+    return h + cekHtml(d, t, z) + '</div>';
+  }
+  // Riwayat cek acak hari ini (jam cek yang belum tiba tidak pernah ditampilkan).
+  function cekHtml(d, t, z) {
+    const cc = cekCfg(d); if (!cc.max) return '';
+    const L = cekOf(d).map(c => ({ c, x: cekSt(d, c, t) })).filter(o => o.x.st !== 'wait');
+    if (t >= z.b && !L.length) return '';
+    const btn = (id, l) => ' <button type="button" class="rt-self" data-act="cek" data-id="' + id + '">' + l + '</button>';
+    const row = ({ c, x }) => '<li>' + fmt(x.s) + ' · ' + (
+      x.st === 'ok' ? '✅ dijawab ' + fmt(c.ans) + ' · ' + esc(posLabel(c.pos, d))
+        : x.st === 'late' ? '<span class="rt-bad">dijawab telat ' + fmt(c.ans) + '</span> · ' + esc(posLabel(c.pos, d))
+          : x.st === 'due' ? '<b>sekarang</b>' + btn(c.id, c.sentA ? 'Kirim rekaman' : 'Jawab')
+            : x.st === 'miss' ? '<span class="rt-bad">' + (c.sentA ? 'rekaman belum terkirim' : 'terlewat') + '</span>' + (d === today() ? btn(c.id, c.sentA ? 'Kirim rekaman (telat)' : 'Jawab (telat)') : '')
+              : 'dilewati, ' + esc(x.why)) + '</li>';
+    return '<div class="rt-cekz"><div class="rt-zs">📍 <b>Cek acak</b> ' + (t < z.b ? 'bisa datang kapan saja sampai ' + dot(z.until) + '. Jawab dalam ' + cc.win + ' menit: posisi, lagi ngapain, dan foto.' : 'hari ini:') +
+      (cekOn(d) ? '' : ' <i>Hari ini masa coba.</i>') + '</div>' + (L.length ? '<ul class="rt-zl">' + L.map(row).join('') + '</ul>' : '') + '</div>';
   }
   function render() {
     const s = ensureSec(); if (!s) return;
@@ -601,8 +827,10 @@
     }
     prefillSD(d, false);
     const c = counts(d), work = isWork(d), m = mmToday(), A = api(), money = !!(A && A.hasMoney && A.hasMoney());
-    const L = items(d);
-    let h = '<div class="rt-head"><div><div class="card-title">🌱 Bare Minimum</div><div class="rt-sub">' + esc(longDate(d)) + ' · ' + (work ? 'hari kerja' : 'hari libur: pagi & malam') + '</div></div>' +
+    const L = items(d), due = cekDue(t);
+    let h = (due ? '<div class="rt-cekdue" role="alert"><div class="rt-cdt"><b>📍 Cek acak sekarang</b><span>' + (due.c.sentA ? 'Tinggal kirim rekaman suaranya' : 'Posisi, lagi ngapain, dan foto') + ' · sisa <span class="rt-cd" data-cd="' + due.x.dl + '">' + mmss((due.x.dl - t) / 1000) + '</span></span></div>' +
+      '<button type="button" class="btn btn-sm btn-primary" data-act="cek" data-id="' + due.c.id + '">Jawab</button></div>' : '') +
+      '<div class="rt-head"><div><div class="card-title">🌱 Bare Minimum</div><div class="rt-sub">' + esc(longDate(d)) + ' · ' + (work ? 'hari kerja' : 'hari libur: pagi & malam') + '</div></div>' +
       '<button type="button" class="btn btn-xs" data-act="set" aria-label="Atur rutinitas">⚙️ Atur</button></div>' +
       '<div class="rt-prog"><div class="rt-bar"><i style="width:' + (c.W ? Math.round(c.w / c.W * 100) : 0) + '%"></i></div><div class="rt-pt"><b>' + c.w + '/' + c.W + '</b> wajib · ' + c.o + '/' + c.O + ' opsional</div></div>' +
       (r.since && d < r.since ? '<p class="rt-note">Hari ini masa coba. Denda item wajib mulai ' + esc(longDate(r.since)) + '.</p>'
@@ -621,9 +849,9 @@
   }
   function paintTab() {
     const dotEl = $('rtDot'); if (!dotEl) return;
-    const P = activePermit(), T = S().timer;
-    dotEl.hidden = !(P || T);
-    dotEl.classList.toggle('pend', !!(P && now() > P.est));
+    const P = activePermit(), T = S().timer, due = conf(today()).cfg.on ? cekDue(now()) : null;
+    dotEl.hidden = !(P || T || due);
+    dotEl.classList.toggle('pend', !!((P && now() > P.est) || due));
   }
   function onSec(e) {
     const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
@@ -639,6 +867,7 @@
     if (a === 'permit') return openPermit(b.dataset.purpose ? { purpose: b.dataset.purpose, mins: +b.dataset.mins || 30 } : null);
     if (a === 'down') return openDown();
     if (a === 'self') return openSelf();
+    if (a === 'cek') return openCek(b.dataset.id);
     if (a === 'close') { try { if (window.AH19 && AH19.tutupHari) AH19.tutupHari(); else openModal('thModal'); } catch (x) { } return; }
     if (a === 'sleep') return sleepNow();
     if (a === 'set') return openSet();
@@ -659,9 +888,29 @@
     if (r.timer && t >= r.timer.end) endTimer(false);
     autoEnd(t);
     // hitung mundur tanpa menggambar ulang semuanya
-    document.querySelectorAll('#rutinSection .rt-cd').forEach(el => { const end = +el.dataset.cd, s = (end - t) / 1000; el.textContent = mmss(Math.abs(s)); });
+    document.querySelectorAll('#rutinSection .rt-cd, #rtCek .rt-cd').forEach(el => { const end = +el.dataset.cd, s = (end - t) / 1000; el.textContent = mmss(Math.abs(s)); });
     paintTab();
     const d = today(); if (d !== every.d) { every.d = d; render(); planNotifs(); }
+    // cek acak: gambar ulang saat statusnya berubah, buka lembarnya saat waktunya tiba
+    if (conf(d).cfg.on) {
+      let sig = '';
+      cekOf(d).forEach(c => { sig += c.id + ':' + cekSt(d, c, t).st + (c.sentA ? 'a' : '') + (c.ans ? 'j' : '') + '|'; });
+      if (sig !== every.cs) {
+        const first = every.cs == null; every.cs = sig; save();
+        if (!first) { render(); planNotifs(); const m = $('rtCek'); if (m && m.classList.contains('open') && cekSheet.render) cekSheet.render(); }
+      }
+      autoCek(t);
+    }
+    // sesi kontrak/Rest yang baru dimulai bisa menggeser jam cek: jadwal notifikasi disegarkan berkala
+    if (t - (every.pn || 0) > 20000) { every.pn = t; planNotifs(); }
+  }
+  const shownCek = {};
+  function autoCek(t) {
+    if (document.hidden) return;
+    const due = cekDue(t); if (!due || due.c.sentA || shownCek[due.c.id]) return;
+    if (document.querySelector('.modal-backdrop.open, .ahm-sheet.open')) return; // tunggu lembar lain ditutup
+    shownCek[due.c.id] = 1;
+    openCek(due.c.id);
   }
   function want() {
     const r = S(), t = now(), d = today(), C = conf(d).cfg, out = [];
@@ -675,13 +924,20 @@
       add(NIDS.leave, atHM(d, C.leave) - 15 * 60000, '🚗 15 menit lagi batas berangkat ' + dot(C.leave), g.done ? 'Bukti grooming sudah terkirim. Siap berangkat.' : 'Foto grooming belum terkirim ke LF.');
     }
     if (!dayRec(d).sleep) add(NIDS.sleep, atHM(d, C.remind), '💤 Target tidur ' + dot(C.sleep), 'Tutup Hari, quick clean, mandi + skincare, lalu tidur.');
+    const win = cekCfg(d).win;
+    cekOf(d).forEach((c, i) => {
+      if (i >= CEK_IDS.length || c.ans) return;
+      const x = cekSt(d, c, t);
+      if (x.st === 'wait') add(CEK_IDS[i], x.s, '📍 Cek acak', 'Kirim posisi, lagi ngapain, dan foto dalam ' + win + ' menit.', true);
+      if (x.st === 'wait' || x.st === 'due') add(CEKW_IDS[i], x.dl - 3 * 60000, '📍 Cek acak: sisa 3 menit', 'Kirim sebelum ' + fmt(x.dl) + '.', true);
+    });
     return out;
   }
   async function planNotifs() {
     const L = plug('LocalNotifications'); if (!L || !native()) return;
     const list = want(), sig = JSON.stringify(list.map(x => [x.id, Math.round(x.at / 60000), x.title]));
     if (sig === lastSig) return; lastSig = sig;
-    try { await L.cancel({ notifications: Object.values(NIDS).map(id => ({ id })) }); } catch (e) { }
+    try { await L.cancel({ notifications: Object.values(NIDS).concat(CEK_IDS, CEKW_IDS).map(id => ({ id })) }); } catch (e) { }
     if (!list.length) return;
     try {
       await L.schedule({ notifications: list.map(x => ({ id: x.id, title: x.title, body: x.body, schedule: { at: new Date(x.at), allowWhileIdle: true }, channelId: x.loud ? 'ah-alarm' : 'lo-kontrak', smallIcon: 'ic_stat_ah', autoCancel: true, extra: { aksi: 'rutin' } })) });
@@ -729,13 +985,17 @@
     } catch (e) { console.error('[rutin]', e); }
   }
   window.LO_RUTIN = {
-    render, open: () => goTab('rutin'), openPermit, openDown, openSelf, openGroom, openSet, tick, untick, leaveNow, sleepNow, startTimer, endTimer,
+    render, open: () => goTab('rutin'), openPermit, openDown, openSelf, openGroom, openSet, openCek, tick, untick, leaveNow, sleepNow, startTimer, endTimer,
     activity, missed, counts, zoneVio, zone, activePermit, closeCheck, finalizeMM, prefillSD, status, items, S,
     dayText(d) {
       const c = counts(d), P = S().permits.filter(p => p.day === d), late = P.filter(p => !p.self && !p.auto && p.down && p.down > p.est + 60000).length, self = P.filter(p => p.self).length, open = P.filter(p => !p.down).length;
-      return { bm: c.W ? c.w + '/' + c.W + ' wajib · ' + c.o + '/' + c.O + ' opsional' : '', zone: P.length ? (P.length - self) + '× izin naik' + (late ? ', ' + late + ' telat' : '') + (self ? ', ' + self + ' tanpa izin' : '') + (open ? ', ' + open + ' belum turun' : '') : '', on: !!conf(d).cfg.on };
+      const parts = [];
+      if (P.length) parts.push((P.length - self) + '× izin naik' + (late ? ', ' + late + ' telat' : '') + (self ? ', ' + self + ' tanpa izin' : '') + (open ? ', ' + open + ' belum turun' : ''));
+      const X = (dayRec(d).cek || []).map(k => cekSt(d, k, now())).filter(x => x.st !== 'wait' && x.st !== 'skip' && x.st !== 'due');
+      if (X.length) { const ok = X.filter(x => x.st === 'ok').length, lt = X.filter(x => x.st === 'late').length, ms = X.length - ok - lt; parts.push('cek acak ' + ok + '/' + X.length + ' tepat waktu' + (lt ? ', ' + lt + ' telat' : '') + (ms ? ', ' + ms + ' terlewat' : '')); }
+      return { bm: c.W ? c.w + '/' + c.W + ' wajib · ' + c.o + '/' + c.O + ' opsional' : '', zone: parts.join(' · '), on: !!conf(d).cfg.on };
     },
-    _t: { ITEMS, conf, looser, every, want, autoOpen, grindOf, fillMM }
+    _t: { ITEMS, conf, looser, every, want, autoOpen, grindOf, fillMM, cekOf, cekSt, cekDue, genCek, cekCfg, posLabel, applySet }
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

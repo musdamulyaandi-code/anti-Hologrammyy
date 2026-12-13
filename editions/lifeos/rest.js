@@ -419,6 +419,7 @@
       const sh = (appState.kontrak && appState.kontrak.share) || {}, PK = { wab: 'com.whatsapp.w4b', wa: 'com.whatsapp', discord: 'com.discord' };
       const txt = cur.type === 'quran' ? "*SETOR REST + QUR'AN* · " + fmt(cur.start) + '\n_' + (st.surah || '-') + '_' + (st.note ? '\n' + st.note : '') : '*YAPPING* · ' + fmt(cur.start) + (st.note ? '\n_' + st.note + '_' : '');
       await w.shareContent({ text: txt, base64: b64, mime: rec.blob.type || 'audio/mp4', name: (d.name || 'rekaman.m4a'), pkg: PK[sh.app || 'wab'] || null, jid: null });
+      try { if (window.LO_KUNCI) LO_KUNCI.mark(); } catch (x) { } // terhitung laporan (pasal Hilang = Hangus)
     } catch (e) { toast('⚠️ Gagal membagikan rekaman.'); }
   }
 

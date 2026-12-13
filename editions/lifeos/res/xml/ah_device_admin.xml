@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Perlindungan hapus: admin perangkat tanpa kebijakan apa pun (tidak bisa mengunci atau menghapus isi HP). -->
+<device-admin xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-policies />
+</device-admin>

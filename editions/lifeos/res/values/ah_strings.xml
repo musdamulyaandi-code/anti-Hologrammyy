@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ah_widget_desc">LIFE OS: hitung mundur fokus, laporan, dan tombol Posisi, Fokus, Tangkap</string>
+    <string name="ah_guard_desc">Perlindungan hapus: selama aktif, LIFE OS tidak bisa dihapus sebelum perlindungan ini dimatikan. LIFE OS tidak mendapat izin lain: tidak bisa mengunci, mengubah, atau menghapus isi HP.</string>
 </resources>

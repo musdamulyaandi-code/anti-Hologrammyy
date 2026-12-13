@@ -716,6 +716,76 @@ public class AhWidgetPlugin extends Plugin {
         call.resolve();
     }
 
+    /* ---------- Perlindungan hapus (admin perangkat, lihat AhAdminReceiver) ---------- */
+
+    private ComponentName guardComponent() {
+        return new ComponentName(getContext(), AhAdminReceiver.class);
+    }
+
+    private android.app.admin.DevicePolicyManager dpm() {
+        return (android.app.admin.DevicePolicyManager) getContext().getSystemService(Context.DEVICE_POLICY_SERVICE);
+    }
+
+    /** Status perlindungan hapus: aktif, kapan diaktifkan/dimatikan, dan apakah dimatikan lewat jalan resmi. */
+    @PluginMethod
+    public void guardStatus(PluginCall call) {
+        Context ctx = getContext();
+        android.content.SharedPreferences p = AhAdminReceiver.prefs(ctx);
+        boolean active = false;
+        try {
+            android.app.admin.DevicePolicyManager d = dpm();
+            active = d != null && d.isAdminActive(guardComponent());
+        } catch (Exception ignored) { }
+        JSObject r = new JSObject();
+        r.put("active", active);
+        r.put("onAt", p.getLong("onAt", 0L));
+        r.put("offAt", p.getLong("offAt", 0L));
+        r.put("offOk", p.getBoolean("offOk", false));
+        r.put("pkg", ctx.getPackageName());
+        call.resolve(r);
+    }
+
+    /** Simpan pesan peringatan yang tampil saat perlindungan mau dimatikan dari Pengaturan. */
+    @PluginMethod
+    public void guardWarn(PluginCall call) {
+        String warn = call.getString("warn", "");
+        AhAdminReceiver.prefs(getContext()).edit().putString("warn", warn == null ? "" : warn).apply();
+        call.resolve();
+    }
+
+    /** Buka layar konfirmasi Android untuk mengaktifkan perlindungan hapus. */
+    @PluginMethod
+    public void guardEnable(PluginCall call) {
+        Context ctx = getContext();
+        String warn = call.getString("warn", null);
+        if (warn != null) AhAdminReceiver.prefs(ctx).edit().putString("warn", warn).apply();
+        try {
+            Intent i = new Intent(android.app.admin.DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN);
+            i.putExtra(android.app.admin.DevicePolicyManager.EXTRA_DEVICE_ADMIN, guardComponent());
+            i.putExtra(android.app.admin.DevicePolicyManager.EXTRA_ADD_EXPLANATION, call.getString("explain", ""));
+            Activity act = getActivity();
+            if (act != null) act.startActivity(i);
+            else { i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); ctx.startActivity(i); }
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Pengaturan perlindungan tidak bisa dibuka: " + e.getMessage());
+        }
+    }
+
+    /** Lepas perlindungan lewat jalan resmi (setelah kalimat komitmen dan jeda 24 jam di aplikasi). */
+    @PluginMethod
+    public void guardDisable(PluginCall call) {
+        Context ctx = getContext();
+        AhAdminReceiver.prefs(ctx).edit().putLong("okUntil", System.currentTimeMillis() + 120000L).apply();
+        try {
+            android.app.admin.DevicePolicyManager d = dpm();
+            if (d != null && d.isAdminActive(guardComponent())) d.removeActiveAdmin(guardComponent());
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Perlindungan tidak bisa dimatikan: " + e.getMessage());
+        }
+    }
+
     /** Kapan aplikasi tertentu dibuka (tampil di layar) antara from dan to. Butuh izin Akses penggunaan. */
     @PluginMethod
     public void usageEvents(PluginCall call) {

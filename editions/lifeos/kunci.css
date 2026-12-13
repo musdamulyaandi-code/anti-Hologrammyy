@@ -1,0 +1,28 @@
+/* LIFE OS — Kunci komitmen (kunci.js) */
+.kc-sec{display:flex;flex-direction:column;gap:6px;margin:0 0 12px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm,12px);background:var(--bg-input)}
+.kc-h{font-size:14px;font-weight:800;color:var(--text-main)}
+.kc-sec .lok-note{margin:0}
+.kc-sec .btn-block{margin:0}
+.kc-pledge{padding:10px 12px;border-left:4px solid var(--lo-accent,var(--emerald));border-radius:8px;background:var(--bg-card);font-size:14px;font-weight:650;line-height:1.5;color:var(--text-main);overflow-wrap:anywhere;user-select:none;-webkit-user-select:none}
+.kc-meter{height:6px;margin-top:6px;border-radius:999px;background:var(--bg-card-2);border:1px solid var(--border);overflow:hidden}
+.kc-meter i{display:block;height:100%;width:0;border-radius:999px;background:var(--lo-accent,var(--emerald));transition:width .15s ease}
+.kc-row{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text-muted)}
+.kc-row span{flex:none;width:44px;font-weight:700;color:var(--text-main)}
+.kc-row b{flex:1;min-width:0;font-weight:650;overflow-wrap:anywhere}
+.kc-row .btn{flex:none}
+.kc-dl{padding:8px 10px;border-radius:8px;background:var(--bg-card);font-size:12.5px;line-height:1.5;color:var(--text-main)}
+.kc-dl.warn{border:1px solid var(--amber);background:rgba(var(--rgb-amber,214,154,40),.14)}
+.kc-cd{font-weight:800;font-variant-numeric:tabular-nums}
+.kc-req{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border-light);border-radius:8px;background:var(--bg-card)}
+.kc-req.ready{border-color:var(--amber)}
+.kc-rt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:12.5px;color:var(--text-muted)}
+.kc-rt b{font-size:13.5px;color:var(--text-main)}
+.kc-ra{flex:none;display:flex;flex-direction:column;gap:4px}
+.kc-help{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-radius:8px;background:var(--bg-card);font-size:12.5px;line-height:1.5;color:var(--text-main)}
+.kc-help .btn{align-self:flex-start}
+.kc-line .btn{margin-left:4px}
+@media (max-width:300px){
+  .kc-req{flex-wrap:wrap}
+  .kc-ra{flex-direction:row;width:100%}
+  .kc-row{flex-wrap:wrap}
+}
