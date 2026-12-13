@@ -1,7 +1,8 @@
 /* LIFE OS — tombol SOS: Buntu, Macet, Wasted */
-.sos-row{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));align-items:center;gap:6px;margin-top:10px}
-.sos-row>span{font-size:11.5px;font-weight:700;color:var(--text-muted);padding-right:2px}
-.sos-q{min-height:38px;padding:6px 4px;border:1px solid var(--border-light);border-radius:999px;background:var(--bg-card-2);color:var(--text-main);font:700 12.5px/1.1 var(--font-body);cursor:pointer;white-space:nowrap}
+.sos-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:6px;margin-top:10px}
+.sos-row.has-rest{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:340px){.sos-row.has-rest{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sos-q{min-height:38px;padding:6px 3px;border:1px solid var(--border-light);border-radius:999px;background:var(--bg-card-2);color:var(--text-main);font:700 12px/1.1 var(--font-body);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sos-q:active{transform:translateY(1px)}
 .sos-q.sos-buntu{border-color:rgba(var(--rgb-rose),.45);background:rgba(var(--rgb-rose),.1);color:var(--ink-rose)}
 .sos-q.sos-macet{border-color:rgba(var(--rgb-sky),.5);background:rgba(var(--rgb-sky),.11);color:var(--ink-sky)}

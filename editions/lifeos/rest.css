@@ -1,0 +1,25 @@
+/* LIFE OS — Rest: Microsleep, Rest + Qur'an, Baring + Yapping */
+.sos-q.rest-q{border-color:rgba(var(--rgb-violet),.5);background:rgba(var(--rgb-violet),.12);color:var(--ink-violet,var(--violet))}
+.rest-opt.rest-micro{border-color:rgba(var(--rgb-violet),.5)}.rest-opt.rest-micro em{color:var(--ink-violet,var(--violet))}
+.rest-opt.rest-quran{border-color:rgba(var(--rgb-green),.5)}.rest-opt.rest-quran em{color:var(--ink-green)}
+.rest-opt.rest-yap{border-color:rgba(var(--rgb-sky),.5)}.rest-opt.rest-yap em{color:var(--ink-sky)}
+.rest-step{margin:10px 0;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm)}
+.rest-step>b{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:14px}
+.rest-step>b i{display:inline-flex;align-items:center;justify-content:center;flex:none;width:22px;height:22px;border-radius:50%;background:var(--lo-accent,var(--emerald));color:#fff;font:800 12px/1 var(--font-body);font-style:normal}
+html[data-theme="lo-gelap"] .rest-step>b i{color:#1a150c}
+.rest-step>b small{font-weight:600;color:var(--text-dim)}
+.rest-type{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;color:var(--text-muted)}
+.rest-type .lok-in{width:84px;margin:0;text-align:center;font-weight:800}
+.rest-chk{display:flex;align-items:flex-start;gap:10px;margin:8px 0 2px;font-size:13.5px;line-height:1.4;cursor:pointer}
+.rest-chk input{flex:none;width:20px;height:20px;margin-top:1px;accent-color:var(--lo-accent,var(--emerald))}
+.rest-ok{padding:9px 11px;border-radius:var(--radius-sm);background:rgba(var(--rgb-green),.12);color:var(--ink-green);font-weight:700;font-size:13.5px}
+.rest-need{text-align:center;margin-top:6px}
+.rest-bar{display:flex;align-items:center;gap:10px;margin-top:10px;padding:9px 11px;border:1px solid rgba(var(--rgb-violet),.45);border-radius:var(--radius-sm);background:rgba(var(--rgb-violet),.1)}
+.rest-bar.rest-quran{border-color:rgba(var(--rgb-green),.45);background:rgba(var(--rgb-green),.1)}
+.rest-bar.rest-yap{border-color:rgba(var(--rgb-sky),.45);background:rgba(var(--rgb-sky),.1)}
+.rest-bar.over{border-color:rgba(var(--rgb-amber),.7);background:rgba(var(--rgb-amber),.16)}
+.rest-bar-ic{font-size:22px;line-height:1}
+.rest-bar-tx{display:flex;flex-direction:column;min-width:0;flex:1}
+.rest-bar-tx b{font-size:13.5px}
+.rest-bar-tx small{font-size:12px;color:var(--text-muted);font-variant-numeric:tabular-nums}
+.rest-bar .btn{flex:none}

@@ -43,7 +43,7 @@
   const W_WHAT = [['scroll', '📱 Scrolling'], ['hibur', '🎬 Larut hiburan'], ['alasan', '🗣️ Beralasan'], ['tunda', '⏳ Menunda'], ['mager', '🛋️ Mager'], ['goler', '🛏️ Goleran'], ['kosong', '🌀 Waktu jalan tanpa output'], ['lain', '➕ Lainnya']];
   const W_LOST = [['waktu', 'Waktu'], ['energi', 'Energi'], ['kesempatan', 'Kesempatan'], ['keadaan', 'Keadaan']];
   const W_TRIG = [['capek', 'Capek / ngantuk'], ['bosan', 'Bosan'], ['hindar', 'Menghindari tugas berat'], ['notif', 'Notifikasi / HP'], ['lapar', 'Lapar / haus'], ['bingung', 'Bingung mulai'], ['ganggu', 'Ada yang mengganggu pikiran']];
-  const W_RESET = [['hp', 'Letakkan HP / tutup aplikasinya'], ['gerak', 'Berdiri & gerak'], ['minum', 'Minum air'], ['wudhu', 'Wudhu / cuci muka'], ['meja', 'Rapikan meja']];
+  const W_RESET = [['hp', 'Letakkan HP / tutup aplikasinya'], ['gerak', 'Berdiri & gerak'], ['minum', 'Minum air'], ['wudhu', 'Wudhu / cuci muka'], ['meja', 'Rapikan meja'], ['quran', "📖 Baca Al-Qur'an"], ['sunnah', '🕌 Shalat sunnah 2 rakaat']];
   const W_MIN = [10, 15, 30, 45, 60, 90, 120, 180];
   const SPRINT = [10, 15, 25];
   const lab = (list, k) => (list.find(x => x[0] === k) || [k, k])[1];
@@ -200,9 +200,11 @@
   }
 
   /* ------------------------------------------------------------------ WASTED */
-  function openWasted() {
+  // opts (opsional, mis. dari microsleep yang ternyata tidak tidur): { what: [...], mins, note }
+  function openWasted(opts) {
+    opts = opts && typeof opts === 'object' && !opts.target ? opts : {};
     const k = K(), t0 = now(), idle = k && k.last && t0 - k.last >= 10 * 60000 ? Math.round((t0 - k.last) / 60000) : 0;
-    const st = { at: t0, what: [], other: '', mins: '', lost: ['waktu'], trig: [], avoid: '', reset: [], next: '', sprint: 15 };
+    const st = { at: t0, what: (opts.what || []).slice(), other: '', mins: opts.mins || '', lost: ['waktu'], trig: [], avoid: opts.note || '', reset: [], next: '', sprint: 15 };
     const pattern = () => {
       const L = weekList().filter(e => e.type === 'wasted'); if (!L.length) return '';
       const mins = L.reduce((x, e) => x + (+e.mins || 0), 0);
@@ -224,14 +226,16 @@
         '<div class="sos-step"><b><i>3</i>Pemicu · apa yang terjadi sebelumnya?</b>' + chips('trig', W_TRIG, st.trig, true) +
           (st.trig.indexOf('bingung') >= 0 ? '<button type="button" class="sos-link" data-go="buntu">Ini Buntu → Pemecah Kebuntuan</button>' : '') +
           (st.trig.indexOf('ganggu') >= 0 ? '<button type="button" class="sos-link" data-go="macet">Ini Macet → Jernihkan dulu</button>' : '') +
+          (st.trig.indexOf('capek') >= 0 && window.LO_REST ? '<button type="button" class="sos-link" data-go="rest">Capek beneran? → 😴 Microsleep pakai alarm</button>' : '') +
           ta('avoid', st.avoid, 'Sebenarnya aku sedang menghindari apa? (opsional)') + '</div>' +
-        '<div class="sos-step"><b><i>4</i>Reset 2 menit <small>opsional</small></b>' + chips('reset', W_RESET, st.reset, true) + '</div>' +
+        '<div class="sos-step"><b><i>4</i>Reset 2–15 menit <small>opsional</small></b>' + chips('reset', W_RESET, st.reset, true) + '</div>' +
         '<div class="sos-step"><b><i>5</i>Rebut kembali · aksi nyata berikutnya</b>' + inp('next', st.next, 'Satu aksi fisik konkret') +
           (busy ? '<p class="lok-note">Ada sesi fokus yang sedang berjalan atau menunggu laporan; langkah ini masuk To-Do paling atas.</p>' : '<label class="lok-lbl">Sprint</label>' + chips('sprint', SPRINT.map(x => [x, x + ' menit']), st.sprint)) + '</div>' +
         '<button type="button" class="btn btn-primary btn-block" data-go="save">🔥 Rebut kembali' + (busy ? '' : ': mulai sprint ' + (st.sprint || 15) + ' menit') + '</button>' +
         pattern() + hist());
       bind(m, st, render, g => {
         if (g === 'buntu' || g === 'macet') { close('sosWaste'); go(g); return; }
+        if (g === 'rest') { close('sosWaste'); try { LO_REST.start('micro'); } catch (e) { } return; }
         if (g !== 'save') return;
         if (!st.what.length) { toast('⚠️ Pilih dulu apa yang terjadi.'); return; }
         if (!st.mins) { toast('⚠️ Akui dulu kira-kira berapa lama.'); return; }
@@ -264,9 +268,10 @@
     // Baris cepat di kartu sapaan (tab Fokus): satu ketukan untuk tiap kondisi.
     const tiles = $('heroTiles');
     if (tiles && !$('sosRow')) {
-      tiles.insertAdjacentHTML('afterend', '<div class="sos-row" id="sosRow" role="group" aria-label="SOS"><span>Lagi</span>' +
+      tiles.insertAdjacentHTML('afterend', '<div class="sos-row" id="sosRow" role="group" aria-label="SOS">' +
         Object.keys(TYPES).map(k => '<button type="button" class="sos-q sos-' + k + '" data-sos="' + k + '">' + TYPES[k].ic + ' ' + TYPES[k].name + '</button>').join('') + '</div>');
       $('sosRow').addEventListener('click', e => { const x = e.target.closest('[data-sos]'); if (x) go(x.dataset.sos); });
+      try { if (window.LO_REST && LO_REST.patch) LO_REST.patch(); } catch (e) { }
     }
   }
   function boot() {

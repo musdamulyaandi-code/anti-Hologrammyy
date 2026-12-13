@@ -758,4 +758,212 @@ public class AhWidgetPlugin extends Plugin {
         r.put("events", out);
         call.resolve(r);
     }
+
+    // ---------------------------------------------------------------- perekam latar (Rest LIFE OS)
+    // Rekaman berjalan di layanan latar depan (AhRecService), jadi tetap jalan walau pindah aplikasi / layar mati.
+
+    @PluginMethod
+    public void recStart(PluginCall call) {
+        if (getPermissionState("microphone") != PermissionState.GRANTED) {
+            requestPermissionForAlias("microphone", call, "recPermission");
+            return;
+        }
+        startRecService(call);
+    }
+
+    @PermissionCallback
+    private void recPermission(PluginCall call) {
+        if (getPermissionState("microphone") == PermissionState.GRANTED) startRecService(call);
+        else call.reject("not-allowed");
+    }
+
+    private void startRecService(final PluginCall call) {
+        try {
+            String name = call.getString("name", "rekaman");
+            String title = call.getString("title", "Sedang merekam");
+            Double maxMin = call.getDouble("maxMin", 60.0);
+            double mm = maxMin == null ? 60.0 : Math.max(1.0, Math.min(240.0, maxMin));
+            File dir = new File(getContext().getFilesDir(), "rec");
+            if (!dir.exists()) dir.mkdirs();
+            File f = new File(dir, name.replaceAll("[^A-Za-z0-9._-]", "_") + "-" + System.currentTimeMillis() + ".m4a");
+            Intent i = new Intent(getContext(), AhRecService.class);
+            i.setAction(AhRecService.ACTION_START);
+            i.putExtra(AhRecService.EXTRA_PATH, f.getAbsolutePath());
+            i.putExtra(AhRecService.EXTRA_TITLE, title);
+            i.putExtra(AhRecService.EXTRA_MAX_MS, (long) (mm * 60000.0));
+            AhRecService.error = null;
+            if (Build.VERSION.SDK_INT >= 26) getContext().startForegroundService(i);
+            else getContext().startService(i);
+            final long t0 = System.currentTimeMillis();
+            final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+            h.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (AhRecService.running) { call.resolve(recInfo()); return; }
+                    if (AhRecService.error != null) { call.reject(AhRecService.error); return; }
+                    if (System.currentTimeMillis() - t0 < 3000) { h.postDelayed(this, 150); return; }
+                    call.reject("rec-timeout");
+                }
+            }, 200);
+        } catch (Exception e) {
+            call.reject("rec-failed: " + e.getMessage());
+        }
+    }
+
+    private JSObject recInfo() {
+        JSObject r = new JSObject();
+        r.put("on", AhRecService.running);
+        r.put("path", AhRecService.path);
+        r.put("startedAt", AhRecService.startedAt);
+        r.put("stoppedAt", AhRecService.stoppedAt);
+        if (AhRecService.error != null) r.put("error", AhRecService.error);
+        if (AhRecService.path != null) {
+            File f = new File(AhRecService.path);
+            r.put("size", f.exists() ? f.length() : 0L);
+        }
+        return r;
+    }
+
+    @PluginMethod
+    public void recState(PluginCall call) {
+        call.resolve(recInfo());
+    }
+
+    @PluginMethod
+    public void recStop(final PluginCall call) {
+        if (!AhRecService.running) { call.resolve(recInfo()); return; }
+        try {
+            Intent i = new Intent(getContext(), AhRecService.class);
+            i.setAction(AhRecService.ACTION_STOP);
+            getContext().startService(i);
+        } catch (Exception ignored) {
+        }
+        final long t0 = System.currentTimeMillis();
+        final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+        h.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (AhRecService.running && System.currentTimeMillis() - t0 < 4000) { h.postDelayed(this, 150); return; }
+                call.resolve(recInfo());
+            }
+        }, 150);
+    }
+
+    @PluginMethod
+    public void recDelete(PluginCall call) {
+        String p = call.getString("path", "");
+        try {
+            File dir = new File(getContext().getFilesDir(), "rec");
+            File f = new File(p == null ? "" : p);
+            if (f.getCanonicalPath().startsWith(dir.getCanonicalPath() + File.separator)) f.delete();
+        } catch (Exception ignored) {
+        }
+        call.resolve();
+    }
+
+    // ---------------------------------------------------------------- alarm di aplikasi Jam HP
+
+    @PluginMethod
+    public void setClockAlarm(PluginCall call) {
+        Integer hour = call.getInt("hour");
+        Integer minutes = call.getInt("minutes");
+        if (hour == null || minutes == null) { call.reject("jam-kosong"); return; }
+        Intent i = new Intent(android.provider.AlarmClock.ACTION_SET_ALARM);
+        i.putExtra(android.provider.AlarmClock.EXTRA_HOUR, (int) hour);
+        i.putExtra(android.provider.AlarmClock.EXTRA_MINUTES, (int) minutes);
+        i.putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, call.getString("message", "LIFE OS"));
+        i.putExtra(android.provider.AlarmClock.EXTRA_VIBRATE, true);
+        i.putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, Boolean.TRUE.equals(call.getBoolean("skipUi", true)));
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            Activity act = getActivity();
+            if (act != null) act.startActivity(i);
+            else getContext().startActivity(i);
+            JSObject r = new JSObject();
+            r.put("ok", true);
+            call.resolve(r);
+        } catch (Exception e) {
+            call.reject("no-clock");
+        }
+    }
+
+    @PluginMethod
+    public void dismissClockAlarm(PluginCall call) {
+        if (Build.VERSION.SDK_INT < 23) { call.reject("unsupported"); return; }
+        Intent i = new Intent(android.provider.AlarmClock.ACTION_DISMISS_ALARM);
+        i.putExtra(android.provider.AlarmClock.EXTRA_ALARM_SEARCH_MODE, android.provider.AlarmClock.ALARM_SEARCH_MODE_LABEL);
+        i.putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, call.getString("message", ""));
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            Activity act = getActivity();
+            if (act != null) act.startActivity(i);
+            else getContext().startActivity(i);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("no-clock");
+        }
+    }
+
+    // ---------------------------------------------------------------- bukti aktivitas HP (microsleep)
+    // Layar menyala / HP dibuka kuncinya / aplikasi lain dibuka dalam rentang waktu (butuh Akses penggunaan).
+
+    @PluginMethod
+    public void usageActivity(PluginCall call) {
+        JSObject r = new JSObject();
+        JSArray screen = new JSArray();
+        JSArray apps = new JSArray();
+        boolean ok = usageGranted();
+        r.put("ok", ok);
+        if (ok) {
+            Double fromD = call.getDouble("from", 0.0);
+            Double toD = call.getDouble("to", (double) System.currentTimeMillis());
+            long from = fromD == null ? 0L : fromD.longValue();
+            long to = toD == null ? System.currentTimeMillis() : toD.longValue();
+            String self = getContext().getPackageName();
+            PackageManager pm = getContext().getPackageManager();
+            HashMap<String, String> names = new HashMap<>();
+            try {
+                android.app.usage.UsageStatsManager um = (android.app.usage.UsageStatsManager) getContext().getSystemService(Context.USAGE_STATS_SERVICE);
+                if (um != null && to > from) {
+                    android.app.usage.UsageEvents ev = um.queryEvents(from, to);
+                    android.app.usage.UsageEvents.Event e = new android.app.usage.UsageEvents.Event();
+                    int n = 0;
+                    while (ev.hasNextEvent() && n < 400) {
+                        ev.getNextEvent(e);
+                        int t = e.getEventType();
+                        // 15 = SCREEN_INTERACTIVE (layar menyala), 18 = KEYGUARD_HIDDEN (kunci layar dibuka)
+                        if (t == 15 || t == 18) {
+                            JSObject o = new JSObject();
+                            o.put("type", t == 15 ? "screen" : "unlock");
+                            o.put("at", e.getTimeStamp());
+                            screen.put(o);
+                            n++;
+                        } else if (t == 1) {
+                            String p = e.getPackageName();
+                            if (p == null || p.equals(self) || p.equals("android") || p.contains("systemui") || p.contains("clock") || p.contains("alarm")) continue;
+                            String label = names.get(p);
+                            if (label == null) {
+                                try {
+                                    label = pm.getApplicationLabel(pm.getApplicationInfo(p, 0)).toString();
+                                } catch (Exception x) {
+                                    label = p;
+                                }
+                                names.put(p, label);
+                            }
+                            JSObject o = new JSObject();
+                            o.put("pkg", p);
+                            o.put("label", label);
+                            o.put("at", e.getTimeStamp());
+                            apps.put(o);
+                            n++;
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        r.put("screen", screen);
+        r.put("apps", apps);
+        call.resolve(r);
+    }
 }

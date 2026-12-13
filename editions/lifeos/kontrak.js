@@ -230,6 +230,8 @@
     try { const rf = window.LO_REFLEKSI && LO_REFLEKSI.activity ? LO_REFLEKSI.activity(day) : []; rf.forEach(x => { if (x[0] <= t) iv.push([x[0], Math.min(x[1], t)]); }); } catch (e) { }
     // Mengisi Macet / Wasted di tombol SOS juga terhitung aktivitas (sos.js).
     try { const so = window.LO_SOS && LO_SOS.activity ? LO_SOS.activity(day) : []; so.forEach(x => { if (x[0] <= t) iv.push([x[0], Math.min(x[1], t)]); }); } catch (e) { }
+    // Rest (microsleep, Rest + Qur'an, Baring + Yapping) sampai waktunya habis (rest.js).
+    try { const rs = window.LO_REST && LO_REST.activity ? LO_REST.activity(day) : []; rs.forEach(x => { if (x[0] <= t) iv.push([x[0], Math.min(x[1], t)]); }); } catch (e) { }
     iv.sort((x, y) => x[0] - y[0]);
     const out = [];
     iv.forEach(x => { const l = out[out.length - 1]; if (l && x[0] <= l[1]) l[1] = Math.max(l[1], x[1]); else out.push([x[0], x[1]]); });
@@ -978,6 +980,7 @@
     const k = K(), c = rules(), t = now(), hx = k.hx.filter(h => h.day === day), rec = !!(recEntry(day) && recEntry(day).st !== 'ditolak');
     const sysT = sysAll().filter(x => x.day === day).sort((a, b) => a.start - b.start);
     const sos = window.LO_SOS && LO_SOS.dayCounts ? LO_SOS.dayCounts(day) : null;
+    const rest = window.LO_REST && LO_REST.dayCounts ? LO_REST.dayCounts(day) : null;
     const g = gapInfo(day, t), logs = (appState.logs || []).filter(l => l.date === day), focusMin = logs.reduce((s, l) => s + (+l.durationMin || 0), 0);
     const cks = (appState.checkins || []).filter(x => x.date === day).length;
     const ws = windows(day), missing = ws.filter(w => !revIn(day, w).length && t >= w.a), w3 = ws[2];
@@ -997,7 +1000,7 @@
         (rec ? '<div class="lok-q"><b>Hari Pemulihan</b><p class="muted">Pertanyaan jam wajib aksi dilewati hari ini.</p></div>'
           : '<div class="lok-q"><b>' + (++q) + '. ' + dot(c.work.from) + '–' + dot(c.work.to) + ' benar-benar tidak macet dan tidak wasted? Kenapa, apa buktinya?</b>' +
             '<div class="lok-ev"><b>Bukti otomatis</b><ul><li>' + logs.length + ' sesi/laporan, ' + durTxt(focusMin) + ' fokus</li><li>' + cks + '× lapor posisi</li><li>Jeda terpanjang ' + durTxt(g ? g.longest / 60000 : 0) + '</li>' +
-            (sos && sos.total ? '<li>Tombol SOS: ' + esc(sos.text) + '</li>' : '') + '</ul></div>' +
+            (sos && sos.total ? '<li>Tombol SOS: ' + esc(sos.text) + '</li>' : '') + (rest && rest.total ? '<li>Rest: ' + esc(rest.text) + '</li>' : '') + '</ul></div>' +
             (sos && sos.wastedWork ? '<div class="lok-warnbox">Kamu mencatat Wasted ' + sos.wastedWork + '× di jam ' + dot(c.work.from) + '–' + dot(c.work.to) + ' hari ini' + (sos.wastedWorkMin ? ' (±' + durTxt(sos.wastedWorkMin) + ')' : '') + '. Jawab jujur.</div>' : '') +
             yn('waste', 'Ya, tidak macet', 'Tidak, ada yang terbuang') + '<textarea class="lok-in ag" rows="2" data-w="waste" placeholder="Kenapa? Apa buktinya?">' + esc(st.waste.why) + '</textarea>' + mediaBar(media, '') + '</div>') +
         '<div class="lok-q"><b>' + (++q) + '. Ada bahas sistem/framework di jam ' + dot(c.work.from) + '–' + dot(c.work.to) + ' di luar Sesi Sistem?</b>' +
@@ -1045,7 +1048,8 @@
       hx: k.hx.filter(h => h.day === day).length, rev: ws.filter(w => revIn(day, w).length).length,
       hab: done + '/' + hab.length, fines: fineSum(day),
       vio: k.vio.filter(v => v.day === day && v.st !== 'gabung'), rec: recEntry(day),
-      sys: sysAll().filter(x => x.day === day).sort((a, b) => a.start - b.start), sos: window.LO_SOS && LO_SOS.dayCounts ? LO_SOS.dayCounts(day) : null
+      sys: sysAll().filter(x => x.day === day).sort((a, b) => a.start - b.start), sos: window.LO_SOS && LO_SOS.dayCounts ? LO_SOS.dayCounts(day) : null,
+      rest: window.LO_REST && LO_REST.dayCounts ? LO_REST.dayCounts(day) : null
     };
   }
   const vioLine = v => fmt(v.at) + ' ' + (RULE[v.rule] || v.rule) + ' (' + (STC[v.st] || [v.st])[0] + ')';
@@ -1062,6 +1066,7 @@
     ];
     if (s.sys.length) L.push(waLine('Sesi Sistem', s.sys.map(sysTxt).join('\n') + '\nSisa jatah pekan ini ' + sysLeft(day) + ' dari ' + sysPer()));
     if (s.sos && s.sos.total) L.push(waLine('Tombol SOS', s.sos.text));
+    if (s.rest && s.rest.total) L.push(waLine('Rest', s.rest.text));
     if (s.rec) L.push(waLine('Hari Pemulihan', 'hari ke-' + (s.rec.no || 1) + ', ' + s.rec.st));
     if (s.vio.length) L.push(waLine('Pelanggaran', s.vio.map(vioLine).join('\n')));
     if (hasMoney()) L.push(waLine('Sisa deposit', rp(balance())));
@@ -1073,7 +1078,7 @@
     try {
       const k = K(), s = dayStats(day), c = rules(), cs = getComputedStyle(document.documentElement);
       const col = (n, f) => (cs.getPropertyValue(n) || '').trim() || f;
-      const nRows = 7 + (s.sys.length ? 1 : 0) + (s.sos && s.sos.total ? 1 : 0) + (hasMoney() ? 1 : 0) + (finesDue() || !hasMoney() ? 1 : 0), nV = Math.min(3, s.vio.length) + (s.vio.length > 3 ? 1 : 0);
+      const nRows = 7 + (s.sys.length ? 1 : 0) + (s.sos && s.sos.total ? 1 : 0) + (s.rest && s.rest.total ? 1 : 0) + (hasMoney() ? 1 : 0) + (finesDue() || !hasMoney() ? 1 : 0), nV = Math.min(3, s.vio.length) + (s.vio.length > 3 ? 1 : 0);
       const W = 1080, H = Math.max(1080, 420 + nRows * 84 + (s.vio.length ? 60 + nV * 42 : 0) + 110), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
       const x = cv.getContext('2d');
       const serif = "600 66px 'Fraunces', Georgia, serif", sans = (w, z) => w + ' ' + z + "px 'Plus Jakarta Sans', system-ui, sans-serif";
@@ -1092,6 +1097,7 @@
         ['Kebiasaan', s.hab + (s.fines ? ' · −' + rp(s.fines) : '')]];
       if (s.sys.length) rows.push(['Sesi Sistem', s.sys.length + '× · sisa ' + sysLeft(day) + '/' + sysPer() + ' pekan ini']);
       if (s.sos && s.sos.total) rows.push(['Tombol SOS', s.sos.short]);
+      if (s.rest && s.rest.total) rows.push(['Rest', s.rest.short]);
       if (hasMoney()) rows.push(['Sisa deposit', rp(balance())]);
       if (finesDue() || !hasMoney()) rows.push([hasMoney() ? 'Denda lama' : 'Denda belum lunas', rp(finesDue())]);
       let y = 420;

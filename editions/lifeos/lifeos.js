@@ -168,14 +168,14 @@
   var PRIVACY = [
     ['Ringkasnya', 'LIFE OS bekerja sepenuhnya di HP-mu. Tidak ada akun, iklan, pelacak, atau server milik pengembang. Pengembang tidak menerima data apa pun dari aplikasi ini.'],
     ['Data yang disimpan', 'Project, catatan, to-do, sesi fokus, laporan, dan pengaturan disimpan di penyimpanan lokal aplikasi di HP. Foto dan rekaman suara yang kamu ambil di aplikasi juga disimpan di HP. Data ini tidak dikirim ke mana pun.'],
-    ['Izin yang dipakai', 'Kamera: mengambil foto lampiran saat kamu menekan tombol kamera. Mikrofon: merekam suara atau membuat transkrip saat kamu menekan tombol rekam. Notifikasi: kartu status dan alarm fokus. Alarm & pengingat: alarm bunyi tepat waktu. Daftar aplikasi: mode launcher menampilkan dan membuka aplikasi lain di HP (daftar ini tidak disimpan di luar HP dan tidak dikirim). Mulai saat HP menyala: menjadwalkan ulang alarm setelah HP dinyalakan ulang. Akses penggunaan (opsional, untuk Penjaga Komitmen): membaca kapan aplikasi yang kamu kunci dibuka, supaya pembukaan sebelum jam bebas ikut tercatat; dibaca dan disimpan di HP saja.'],
+    ['Izin yang dipakai', 'Kamera: mengambil foto lampiran saat kamu menekan tombol kamera. Mikrofon: merekam suara atau membuat transkrip saat kamu menekan tombol rekam. Untuk Rest (bacaan Qur\'an atau yapping), rekaman bisa tetap berjalan di latar saat kamu membuka aplikasi lain atau layar mati; selama itu ada notifikasi “sedang merekam” yang tidak bisa disembunyikan, dan rekaman berhenti saat kamu menekan Selesai atau otomatis setelah batas waktu. Notifikasi: kartu status dan alarm fokus. Alarm & pengingat: alarm bunyi tepat waktu. Pasang alarm: untuk Microsleep, LIFE OS memasang alarm bangun di aplikasi Jam HP-mu, hanya saat kamu menekan tombolnya. Daftar aplikasi: mode launcher menampilkan dan membuka aplikasi lain di HP (daftar ini tidak disimpan di luar HP dan tidak dikirim). Mulai saat HP menyala: menjadwalkan ulang alarm setelah HP dinyalakan ulang. Akses penggunaan (opsional, untuk Penjaga Komitmen): membaca kapan aplikasi yang kamu kunci dibuka, supaya pembukaan sebelum jam bebas ikut tercatat, dan saat Microsleep, apakah layar menyala atau aplikasi lain dibuka selama waktu tidur; dibaca dan disimpan di HP saja.'],
     ['Penjaga Komitmen', 'Kontrak, catatan pelanggaran, bukti foto atau rekaman, serta nama dan nomor WhatsApp saksi atau partner disimpan di HP. Pesan dan gambar ringkasan hanya dikirim saat kamu menekan tombol kirim, lewat WhatsApp atau aplikasi yang kamu pilih, dan isi yang terkirim mengikuti kebijakan aplikasi tersebut. Deposit dan denda hanya catatan; LIFE OS tidak memproses pembayaran.'],
-    ['Refleksi & Jurnal', 'Starting Day, jawaban refleksi, Jurnal VOMIT, dan catatan tombol SOS (Buntu, Macet, Wasted) disimpan di HP dan ikut file backup. Analisisnya dihitung di HP tanpa internet. Ringkasan Starting Day hanya dikirim saat kamu menekan tombol kirim. Jurnal VOMIT tidak pernah ikut laporan otomatis. Data refleksi hanya keluar dari HP kalau kamu sendiri menekan Salin atau Bagikan di Rekap, dan Jurnal VOMIT hanya ikut kalau kamu mencentangnya.'],
+    ['Refleksi & Jurnal', 'Starting Day, jawaban refleksi, Jurnal VOMIT, catatan tombol SOS (Buntu, Macet, Wasted), dan catatan Rest (microsleep, rekaman bacaan Qur\'an, yapping) disimpan di HP dan ikut file backup. Analisisnya dihitung di HP tanpa internet. Ringkasan Starting Day dan rekaman Rest hanya dikirim saat kamu menekan tombol kirim atau setor. Jurnal VOMIT tidak pernah ikut laporan otomatis. Data refleksi hanya keluar dari HP kalau kamu sendiri menekan Salin atau Bagikan di Rekap, dan Jurnal VOMIT hanya ikut kalau kamu mencentangnya.'],
     ['Transkrip suara', 'Fitur ubah suara jadi teks memakai layanan pengenalan suara bawaan Android (biasanya dari Google). Suara diproses oleh layanan itu sesuai kebijakan privasi penyedianya. LIFE OS tidak menyimpan suara dari fitur transkrip, kecuali kamu sengaja merekamnya sebagai lampiran.'],
     ['Backup', 'File backup dibuat hanya saat kamu memintanya dan disimpan ke folder Download di HP. Kamu sendiri yang menentukan apakah file itu dibagikan.'],
     ['Menghapus data', 'Hapus item langsung di aplikasi, pakai “Bersihkan Media Lama” untuk foto/suara, atau hapus semua data lewat Pengaturan HP → Aplikasi → LIFE OS → Penyimpanan → Hapus data. Uninstall juga menghapus semuanya.'],
     ['Anak-anak', 'LIFE OS tidak ditujukan untuk anak di bawah 13 tahun.'],
-    ['Perubahan', 'Kebijakan ini bisa diperbarui bersama versi aplikasi. Berlaku sejak 3 Desember 2026.'],
+    ['Perubahan', 'Kebijakan ini bisa diperbarui bersama versi aplikasi. Berlaku sejak 3 Desember 2026, diperbarui 13 Desember 2026.'],
     ['Kontak', 'Hubungi pengembang lewat email yang tercantum di halaman Google Play aplikasi ini.']
   ];
   function aboutHtml() {
@@ -207,6 +207,7 @@
       if (/^lo-/.test(c.dataset.pick) && !c.querySelector('.lo-look-tag')) c.querySelector('b').insertAdjacentHTML('beforeend', '<span class="lo-look-tag">PREMIUM</span>');
     });
     var old = $('loLookAbout'); if (old) old.remove();
+    zoomSection(body);
     var ex = await exactState();
     var h = '<div class="look-app" id="loLookAbout"><div class="app-k">✨ LIFE OS : ANTI MACET</div><div class="app-st">Versi ' + esc(VERSION) + ' · data tersimpan di HP-mu, tanpa akun & iklan.</div>';
     if (native() && ex !== 'granted') h += '<div class="app-st">⏰ Alarm bisa telat beberapa menit karena izin <b>Alarm & pengingat</b> belum aktif.</div><button type="button" class="btn btn-block btn-primary" data-lo="exact">Izinkan alarm tepat waktu</button>';
@@ -218,6 +219,38 @@
       if (b.dataset.lo === 'about') openAbout();
       if (b.dataset.lo === 'exact') { await askExact(); lookExtras(); }
     });
+  }
+  /* ---------- Ukuran tampilan (80–150%), diterapkan oleh zoom-early.js ---------- */
+  var ZOOMS = [80, 90, 100, 110, 125, 150];
+  function zoomSection(body) {
+    var Z = window.LO_ZOOM; if (!Z) return;
+    var o = $('loZoom'); if (o) o.remove();
+    var cur = Math.round(Z.get() * 100);
+    var h = '<div class="look-sec" id="loZoom">🔍 Ukuran tampilan <b class="lo-zoom-v" id="loZoomV">' + cur + '%</b></div>' +
+      '<div class="lo-zoom" id="loZoomBox"><div class="lok-chips">' + ZOOMS.map(function (z) { return '<button type="button" class="lok-chip' + (z === cur ? ' on' : '') + '" data-z="' + z + '">' + z + '%</button>'; }).join('') + '</div>' +
+      '<input type="range" id="loZoomR" min="80" max="150" step="5" value="' + cur + '" aria-label="Ukuran tampilan (persen)">' +
+      '<p class="muted lo-zoom-n">Teks, tombol, dan ikon ikut membesar atau mengecil. Berlaku di HP ini.</p>' +
+      '<p class="lo-zoom-f" id="loZoomF"' + (Z.failed && Z.failed() ? '' : ' hidden') + '>⚠️ Ukuran ' + (Z.failed ? Z.failed() : '') + '% tadi tidak bisa diterapkan di HP ini, jadi dikembalikan ke 100%. Alternatifnya: Pengaturan HP › Tampilan › Ukuran font / tampilan.</p></div>';
+    var first = body.querySelector('.look-sec');
+    if (first) first.insertAdjacentHTML('beforebegin', h); else body.insertAdjacentHTML('afterbegin', h);
+    var box = $('loZoomBox');
+    function setZ(v) {
+      v = Math.max(80, Math.min(150, Math.round(+v / 5) * 5));
+      var f = $('loZoomF'); if (f) f.hidden = true;
+      Z.set(v / 100);
+      $('loZoomV').textContent = v + '%'; $('loZoomR').value = v;
+      box.querySelectorAll('[data-z]').forEach(function (b) { b.classList.toggle('on', +b.dataset.z === v); });
+    }
+    function onFail(e) {
+      if (!document.body.contains(box)) { window.removeEventListener('lo-zoom-fail', onFail); return; }
+      var f = $('loZoomF'); if (f) { f.hidden = false; f.textContent = '⚠️ Ukuran ' + Math.round(e.detail * 100) + '% tidak bisa diterapkan di HP ini, jadi dikembalikan ke 100%. Alternatifnya: Pengaturan HP › Tampilan › Ukuran font / tampilan.'; }
+      $('loZoomV').textContent = '100%'; $('loZoomR').value = 100;
+      box.querySelectorAll('[data-z]').forEach(function (b) { b.classList.toggle('on', +b.dataset.z === 100); });
+    }
+    window.addEventListener('lo-zoom-fail', onFail);
+    box.addEventListener('click', function (e) { var b = e.target.closest('[data-z]'); if (b) setZ(b.dataset.z); });
+    $('loZoomR').addEventListener('change', function (e) { setZ(e.target.value); });
+    $('loZoomR').addEventListener('input', function (e) { $('loZoomV').textContent = e.target.value + '%'; });
   }
   function hookLook() {
     var o = window.openLook; if (typeof o !== 'function' || o.__lo) return;

@@ -1,0 +1,36 @@
+/* LIFE OS — ukuran tampilan (80–150%) */
+/* Ukuran tampilan besar (lebar tata letak sempit) */
+@media (max-width:300px){
+  #heroTiles{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .stepper{gap:4px}
+  .stepper li{gap:4px}
+  .stepper li[data-s]:not(.on){font-size:0;gap:0}
+  .grid-2.keep2,.grid-3.sched-grid{grid-template-columns:minmax(0,1fr)!important}
+  input[type=date],input[type=time]{min-width:0}
+  .hd-acts .ib{width:28px}
+  .hd-acts .stuck-btn{padding-left:9px;padding-right:9px}
+  .hd-acts .stuck-btn>span{display:none}
+  .brand-txt{min-width:0}
+  .brand .brand-title{font-size:15px}
+  .brand .mode-pill{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #heroNext{flex-wrap:wrap}
+  #heroNext .next-txt{flex:1 1 100%;min-width:0}
+  .look-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .look-card{min-width:0}
+  .au-tiles,.lok-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .rf-navb small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* judul sheet panjang: tombol ✕ tetap di kanan */
+  .modal-sticky-top>.card-title:first-child:nth-last-child(2){flex:1 1 0;min-width:0}
+}
+@media (max-width:260px){
+  .hd-acts .ib{width:26px}
+  .brand .brand-title{font-size:14px}
+  .brand .mode-pill{padding-left:6px;padding-right:6px}
+}
+/* Ukuran tampilan di 🎨 Tampilan */
+.lo-zoom-v{margin-left:auto;font-weight:800;color:var(--lo-accent-ink,var(--ink-green))}
+#loZoom{display:flex;align-items:center}
+.lo-zoom{margin:0 0 12px}
+.lo-zoom input[type=range]{width:100%;margin:10px 0 2px;accent-color:var(--lo-accent,var(--emerald))}
+.lo-zoom-n{margin:4px 0 0;font-size:12px}
+.lo-zoom-f{margin:8px 0 0;padding:8px 10px;border-radius:var(--radius-sm);background:var(--amber-bg,rgba(240,180,60,.15));color:var(--ink-amber,var(--text-main));font-size:12px;line-height:1.45}

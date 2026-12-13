@@ -19,6 +19,14 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         alive = true;
 
+        // Ukuran tampilan (LIFE OS) memakai lebar viewport dari tag meta; pastikan WebView menghormati tag itu.
+        // Dengan meta bawaan (width=device-width) tampilannya sama seperti sebelumnya.
+        try {
+            WebView web = getBridge() != null ? getBridge().getWebView() : null;
+            if (web != null) web.getSettings().setUseWideViewPort(true);
+        } catch (Exception ignored) {
+        }
+
         // Tombol Back: tutup jendela/laci di aplikasi dulu. Kalau tidak ada yang ditutup:
         // sebagai launcher tetap di sini; sebagai aplikasi biasa pindah ke belakang (tidak ditutup).
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {

@@ -157,6 +157,20 @@ if (!manifest.includes('AhShareProvider')) {
   console.log('FileProvider berbagi terdaftar');
 }
 
+// 2c3) Perekam latar (edisi dengan "recorder": true): layanan latar depan bertipe mikrofon
+if (ED && ED.recorder && !manifest.includes('AhRecService')) {
+  const svc = `
+        <service
+            android:name="com.antihologram.app.AhRecService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+`;
+  const at = manifest.lastIndexOf('</application>');
+  manifest = manifest.slice(0, at) + svc.trimStart().replace(/^/, '    ') + '    ' + manifest.slice(at);
+  await fs.writeFile(manifestPath, manifest);
+  console.log('perekam latar terdaftar di manifest');
+}
+
 // 2d) Mode launcher: HomeActivity sebagai layar utama + izin melihat daftar aplikasi
 if (!manifest.includes('HomeActivity')) {
   const home = `

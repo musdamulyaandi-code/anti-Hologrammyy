@@ -47,16 +47,28 @@
       "premium.css",
       "kontrak.css",
       "refleksi.css",
-      "sos.css"
+      "sos.css",
+      "rest.css",
+      "kokpit.css",
+      "zoom.css"
     ],
     "js": [
       "lifeos.js",
       "kontrak.js",
       "refleksi.js",
-      "sos.js"
+      "sos.js",
+      "rest.js",
+      "kokpit.js"
+    ],
+    "head": [
+      "zoom-early.js"
     ]
   },
   "addPermissions": [
-    "android.permission.PACKAGE_USAGE_STATS"
-  ]
+    "android.permission.PACKAGE_USAGE_STATS",
+    "android.permission.FOREGROUND_SERVICE",
+    "android.permission.FOREGROUND_SERVICE_MICROPHONE",
+    "com.android.alarm.permission.SET_ALARM"
+  ],
+  "recorder": true
 }

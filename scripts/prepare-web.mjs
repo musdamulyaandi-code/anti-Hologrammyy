@@ -119,8 +119,11 @@ if (EDITION) {
   const inject = edCfg.inject || { css: ['premium.css'], js: [EDITION + '.js'] };
   let css = '';
   for (const f of inject.css) css += (await fs.readFile(path.join(ED_DIR, f), 'utf8')) + '\n';
+  // Skrip kecil yang harus jalan sebelum halaman tampil (mis. ukuran tampilan)
+  let headJs = '';
+  for (const f of inject.head || []) headJs += `<script>\n${await fs.readFile(path.join(ED_DIR, f), 'utf8')}</script>\n`;
   const endHead = html.lastIndexOf('</head>');
-  html = html.slice(0, endHead) + `<style id="edition-${EDITION}">\n${css}</style>\n` + html.slice(endHead);
+  html = html.slice(0, endHead) + `<style id="edition-${EDITION}">\n${css}</style>\n` + headJs + html.slice(endHead);
   let js = '';
   for (const f of inject.js) js += `<script>\n${(await fs.readFile(path.join(ED_DIR, f), 'utf8')).replace('__LO_VERSION__', version)}</script>\n`;
   const eb = html.lastIndexOf('</body>');
