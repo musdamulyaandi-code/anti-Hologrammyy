@@ -136,16 +136,16 @@ export function transformHtml(html) {
 
     // ---------- 3) tema premium & font bawaan ----------
     ["const THEMES = [['pastel', 'Pastel Hangat', 'terang · krem & peach'],",
-      "const THEMES = [['lo-hangat', 'Hangat Elegan', 'terang · gading & terakota'], ['lo-gelap', 'Gelap Mewah', 'gelap · arang & emas'], ['lo-minimal', 'Bersih Minimal', 'terang · putih & hijau tua'], ['pastel', 'Pastel Hangat', 'terang · krem & peach'],"],
+      "const THEMES = [['lo-compact', 'Compact', 'terang · navy & lime'], ['lo-compact-malam', 'Compact Malam', 'gelap · navy & lime'], ['lo-hangat', 'Hangat Elegan', 'terang · gading & terakota'], ['lo-gelap', 'Gelap Mewah', 'gelap · arang & emas'], ['lo-minimal', 'Bersih Minimal', 'terang · putih & hijau tua'], ['pastel', 'Pastel Hangat', 'terang · krem & peach'],"],
     ["const FONTS = [['mesin', 'Mesin Tik',",
-      "const FONTS = [['bersih', 'Bersih Modern', 'Plus+Jakarta+Sans:wght@400;500;600;700;800'], ['mesin', 'Mesin Tik',"],
+      "const FONTS = [['compact', 'Compact Modern', 'Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800'], ['bersih', 'Bersih Modern', 'Plus+Jakarta+Sans:wght@400;500;600;700;800'], ['mesin', 'Mesin Tik',"],
     ["const loaded = { mesin: 1 };", "const loaded = { modern: 1 };"],
-    ["let look = { theme: 'pastel', font: 'mesin' };", "let look = { theme: 'lo-hangat', font: 'modern' };"],
-    ["if (!THEMES.some(t => t[0] === look.theme)) look.theme = 'pastel';", "if (!THEMES.some(t => t[0] === look.theme)) look.theme = 'lo-hangat';"],
-    ["if (!FONTS.some(f => f[0] === look.font)) look.font = 'mesin';", "if (!FONTS.some(f => f[0] === look.font)) look.font = 'modern';"],
-    ["look = { theme: 'pastel', font: 'mesin' }; apply();", "look = { theme: 'lo-hangat', font: 'modern' }; apply();"],
+    ["let look = { theme: 'pastel', font: 'mesin' };", "let look = { theme: 'lo-compact', font: 'compact' };"],
+    ["if (!THEMES.some(t => t[0] === look.theme)) look.theme = 'pastel';", "if (!THEMES.some(t => t[0] === look.theme)) look.theme = 'lo-compact';"],
+    ["if (!FONTS.some(f => f[0] === look.font)) look.font = 'mesin';", "if (!FONTS.some(f => f[0] === look.font)) look.font = 'compact';"],
+    ["look = { theme: 'pastel', font: 'mesin' }; apply();", "look = { theme: 'lo-compact', font: 'compact' }; apply();"],
     ["if(L.theme)h.setAttribute('data-theme',L.theme);if(L.font)h.setAttribute('data-font',L.font);",
-      "h.setAttribute('data-theme',L.theme||'lo-hangat');h.setAttribute('data-font',L.font||'modern');"],
+      "h.setAttribute('data-theme',L.theme||'lo-compact');h.setAttribute('data-font',L.font||'compact');"],
     [FONT_BASE_OLD, FONT_BASE_NEW],
   ];
   for (const [from, to, count] of R) html = rep(html, from, to, count || 1);

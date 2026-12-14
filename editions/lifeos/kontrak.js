@@ -667,7 +667,8 @@
     else if (appState.activeTimer) gapRow = '<div class="lok-gap run"><div class="lok-gap-t">▶️ Sesi fokus berjalan, jeda tidak dihitung</div><i style="--p:0"></i></div>';
     else {
       const g = gapInfo(d, t), lim = limitAt(d, g ? g.last : t, t), gm = g ? Math.max(0, (t - g.last) / 60000) : 0, p = Math.min(1, gm / lim);
-      gapRow = '<div class="lok-gap ' + (p >= 0.83 ? 'bad' : p >= 0.66 ? 'warn' : '') + '"><div class="lok-gap-t">⏳ Jeda <b>' + Math.floor(gm) + '</b> dari ' + lim + ' menit</div><i style="--p:' + p.toFixed(3) + '"></i></div>';
+      const gt = document.documentElement.classList.contains('lc') ? '<b>' + Math.floor(gm) + '</b><span>/' + lim + ' m</span><em>jeda tanpa laporan</em>' : '⏳ Jeda <b>' + Math.floor(gm) + '</b> dari ' + lim + ' menit';
+      gapRow = '<div class="lok-gap ' + (p >= 0.83 ? 'bad' : p >= 0.66 ? 'warn' : '') + '"><div class="lok-gap-t">' + gt + '</div><i style="--p:' + p.toFixed(3) + '"></i></div>';
     }
     const ws = windows(d), rev = '<div class="lok-rev">' + ws.map(w => {
       const r = revIn(d, w)[0], live = t >= w.a && t <= w.b;
@@ -685,7 +686,15 @@
       : (finesDue() ? '<div class="lok-money"><span>🪙 Denda kebiasaan <b>' + rp(finesDue()) + '</b></span></div>' : '');
     return '<div class="lok-hd"><div class="card-title">🛡️ ' + esc(k.title) + '</div><span class="lok-pill ' + pill[1] + '">' + pill[0] + '</span></div>' +
       alert + gapRow + sess + sy + rev + recRow + money + (window.LO_KUNCI && LO_KUNCI.cardLine ? LO_KUNCI.cardLine() : '') +
-      '<div class="lok-acts"><button type="button" class="btn btn-sm" data-k="pos">📍 Posisi</button><button type="button" class="btn btn-sm" data-k="ringan">☕ Sesi ringan</button><button type="button" class="btn btn-sm" data-k="np">📵 Tanpa HP</button><button type="button" class="btn btn-sm" data-k="rev">📝 Revival</button><button type="button" class="btn btn-sm" data-k="sys">🔧 Sistem <small>' + sysLeft() + '/' + sysPer() + '</small></button><button type="button" class="btn btn-sm" data-k="more">⋯ Kontrak</button></div>';
+      '<div class="lok-acts"><button type="button" class="btn btn-sm" data-k="pos">📍 Posisi</button><button type="button" class="btn btn-sm" data-k="ringan">☕ Sesi ringan</button><button type="button" class="btn btn-sm" data-k="np">📵 Tanpa HP</button><button type="button" class="btn btn-sm" data-k="rev">📝 Revival</button><button type="button" class="btn btn-sm" data-k="sys">🔧 Sistem <small>' + sysLeft() + '/' + sysPer() + '</small></button><button type="button" class="btn btn-sm" data-k="more">⋯ Kontrak</button></div>' +
+      foldBtn();
+  }
+  // Tampilan Compact: tombol aksi kontrak bisa dilipat (hanya tampil di tema lo-compact*).
+  const kOpen = () => localStorage.getItem('lc_kopen') === '1';
+  function foldBtn() {
+    const o = kOpen();
+    return '<button type="button" class="lok-fold" data-k="fold" aria-expanded="' + o + '">' + (o ? 'Tutup' : 'Detail & aksi') +
+      ' <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (o ? 'm18 15-6-6-6 6' : 'm6 9 6 6 6-6') + '"/></svg></button>';
   }
   function paint() {
     let el = $('lokCard');
@@ -698,6 +707,7 @@
       el.addEventListener('click', onCard);
     }
     if (el._h !== html) { el.innerHTML = html; el._h = html; }
+    el.classList.toggle('lok-shut', !kOpen());
   }
   function onCard(e) {
     const b = e.target.closest('[data-k]'); if (!b) return;
@@ -717,6 +727,7 @@
     else if (a === 'endsys') { endSys(true); toast('🔧 Sesi Sistem selesai. Ngoprek sistem dikunci lagi sampai ' + dot(rules().work.to) + '.'); }
     else if (a === 'fit') endRecovery();
     else if (a === 'topup') openSheet('uang');
+    else if (a === 'fold') { localStorage.setItem('lc_kopen', kOpen() ? '0' : '1'); paint(); }
   }
 
   /* ---------------------------------------------------------------- Sesi Sistem */
@@ -1522,7 +1533,7 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden) bootCheck().then(tick); });
   }
   window.LO_KONTRAK = {
-    appLock: appLocked, appOverride, lockOn, onHome: () => setTimeout(tick, 300), sysLocked, openSys, open: openSheet, share: (t, w, i) => share(t, w, i),
+    appLock: appLocked, appOverride, lockOn, onHome: () => setTimeout(tick, 300), sysLocked, openSys, open: openSheet, share: (t, w, i) => share(t, w, i), paint,
     // Untuk sos.js: status kontrak dan kapan terakhir ada aktivitas hari ini.
     state: () => { const d = today(), t = now(), g = active() && opened(d) ? gapInfo(d, t) : null; return { active: active(), work: active() && inWork(t), last: g ? g.last : 0, from: rules().work.from, to: rules().work.to }; },
     // Untuk rutin.js: jadwal shalat, status hari, dan pelanggaran Zona Rumah.

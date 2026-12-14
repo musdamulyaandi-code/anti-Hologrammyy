@@ -53,6 +53,7 @@
       "link.css",
       "rutin.css",
       "kunci.css",
+      "compact.css",
       "zoom.css"
     ],
     "js": [
@@ -64,9 +65,11 @@
       "link.js",
       "kokpit.js",
       "rutin.js",
-      "kunci.js"
+      "kunci.js",
+      "compact.js"
     ],
     "head": [
+      "compact-early.js",
       "zoom-early.js"
     ]
   },

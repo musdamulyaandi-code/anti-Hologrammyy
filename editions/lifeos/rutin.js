@@ -844,8 +844,51 @@
       const sub = b === 'pagi' ? (work ? 'berangkat paling lambat ' + dot(C.leave) : 'tanpa berangkat') : b === 'siang' ? 'Zona Rumah sampai ' + dot(C.zone) : 'target tidur ' + dot(C.sleep);
       h += '<div class="rt-blk"><div class="rt-bh">' + BLOK[b] + ' <small>' + esc(sub) + '</small></div>' + (b === 'siang' ? zoneHtml(d, t) : '') + rows.map(it => rowHtml(d, it, t)).join('') + '</div>';
     });
+    if (isLC()) h = compactHtml(d, t, C, c, work, m, money, L, due, r);
     s.innerHTML = h;
     paintTab();
+  }
+  // Tampilan Compact (tema lo-compact*): ring progres, legenda titik, dan pilihan blok Pagi/Siang/Malam.
+  const isLC = () => document.documentElement.classList.contains('lc');
+  let blkSel = null, blkDay = '';
+  function autoBlk(d, t, C, L) {
+    const work = isWork(d);
+    if (!work) return t >= atHM(d, '12:00') ? 'malam' : 'pagi';
+    if (t >= atHM(d, C.zone)) return 'malam';
+    const lv = L.find(i => i.type === 'leave');
+    if (lv && status(d, lv).done) return 'siang';
+    return t < atHM(d, C.leave) + 3600000 ? 'pagi' : 'siang';
+  }
+  function pickBlk(b) { blkSel = b; blkDay = today(); render(); }
+  function compactHtml(d, t, C, c, work, m, money, L, due, r) {
+    const blks = Object.keys(BLOK).filter(b => L.some(i => i.blok === b) || (b === 'siang' && work));
+    if (blkDay !== d) { blkSel = null; blkDay = d; }
+    let sel = blkSel && blks.indexOf(blkSel) >= 0 ? blkSel : autoBlk(d, t, C, L);
+    if (blks.indexOf(sel) < 0) sel = blks[0];
+    const R = 23, CI = 2 * Math.PI * R, pr = c.W ? c.w / c.W : 0;
+    const ring = '<div class="rt-ring" role="img" aria-label="' + c.w + ' dari ' + c.W + ' item wajib selesai"><svg viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="' + R + '" class="rt-ring-t"/>' +
+      (pr > 0 ? '<circle cx="27" cy="27" r="' + R + '" class="rt-ring-v" stroke-dasharray="' + (CI * pr).toFixed(1) + ' ' + CI.toFixed(1) + '" transform="rotate(-90 27 27)"/>' : '') + '</svg><b>' + c.w + '/' + c.W + '</b></div>';
+    let h = (due ? '<div class="rt-cekdue" role="alert"><div class="rt-cdt"><b>📍 Cek acak sekarang</b><span>' + (due.c.sentA ? 'Tinggal kirim rekaman suaranya' : 'Posisi, lagi ngapain, dan foto') + ' · sisa <span class="rt-cd" data-cd="' + due.x.dl + '">' + mmss((due.x.dl - t) / 1000) + '</span></span></div>' +
+      '<button type="button" class="btn btn-sm btn-primary" data-act="cek" data-id="' + due.c.id + '">Jawab</button></div>' : '') +
+      '<div class="rt-head rt-lch"><div><div class="card-title">Bare Minimum</div><div class="rt-sub">' + esc(longDate(d)) + ' · ' + (work ? 'hari kerja' : 'hari libur') + '</div></div>' +
+      '<div class="rt-hr">' + ring + '<button type="button" class="btn rt-set" data-act="set" aria-label="Atur rutinitas">⚙️</button></div></div>' +
+      '<div class="rt-leg"><span><i class="w"></i>wajib</span><span><i></i>opsional ' + c.o + '/' + c.O + '</span>' +
+      '<button type="button" class="rt-legb" data-act="fineinfo">ℹ️ Denda ' + rp(C.fine) + '</button></div>' +
+      (r.since && d < r.since ? '<p class="rt-note">Hari ini masa coba. Denda item wajib mulai ' + esc(longDate(r.since)) + '.</p>' : '') +
+      (r.next ? '<p class="rt-note">🔒 Pengaturan baru berlaku ' + esc(longDate(r.next.from)) + '.</p>' : '') +
+      (m && m.text ? '<div class="rt-mm"><div class="rt-mmk">🎯 Matter Most hari ini <small>dari Tutup Hari ' + esc(longDate(m.from)) + '</small></div><div class="rt-mmt">' + esc(m.text) + '</div>' + (m.first ? '<div class="rt-mms">▶️ Mulai: ' + esc(m.first) + '</div>' : '') +
+        '<div class="rt-mmb"><button type="button" class="btn btn-xs btn-primary" data-act="mmgo">▶️ Jadikan Target ABC</button><button type="button" class="btn btn-xs" data-act="sd">🌅 Starting Day</button></div></div>' : '');
+    h += '<div class="rt-seg" role="tablist" aria-label="Blok waktu">' + blks.map(b => {
+      const W = L.filter(i => i.blok === b && i.wajib), dn = W.filter(i => status(d, i).done).length;
+      return '<button type="button" role="tab" class="rt-sg' + (b === sel ? ' on' : '') + (W.length && dn === W.length ? ' full' : '') + '" aria-selected="' + (b === sel) + '" data-act="blk" data-b="' + b + '">' +
+        '<span class="rt-sgl">' + BLOK[b] + '</span><small>' + dn + '/' + W.length + '</small></button>';
+    }).join('') + '</div>';
+    const rows = L.filter(i => i.blok === sel);
+    const sub = sel === 'pagi' ? (work ? 'Berangkat paling lambat ' + dot(C.leave) : 'Hari libur: tanpa berangkat') : sel === 'siang' ? '' : 'Target tidur ' + dot(C.sleep);
+    if (sub) h += '<p class="rt-bsub">' + esc(sub) + '</p>';
+    if (sel === 'siang') h += zoneHtml(d, t);
+    h += rows.length ? '<div class="rt-list">' + rows.map(it => rowHtml(d, it, t)).join('') + '</div>' : '<p class="rt-note">Tidak ada item di blok ini.</p>';
+    return h;
   }
   function paintTab() {
     const dotEl = $('rtDot'); if (!dotEl) return;
@@ -871,6 +914,8 @@
     if (a === 'close') { try { if (window.AH19 && AH19.tutupHari) AH19.tutupHari(); else openModal('thModal'); } catch (x) { } return; }
     if (a === 'sleep') return sleepNow();
     if (a === 'set') return openSet();
+    if (a === 'blk') return pickBlk(b.dataset.b);
+    if (a === 'fineinfo') { const C = conf(d).cfg, A = api(), money = !!(A && A.hasMoney && A.hasMoney()); toast('Item wajib yang masih kosong saat Tutup Hari: denda ' + (money ? 'dipotong dari deposit' : 'masuk tagihan') + ' (' + rp(C.fine) + '/item, bisa diatur).'); return; }
     if (a === 'mmgo') {
       const m = mmToday(); if (!m) return;
       if (appState.activeTimer || appState.pendingReport) { toast('Selesaikan sesi yang sedang berjalan dulu.'); return; }
@@ -985,7 +1030,7 @@
     } catch (e) { console.error('[rutin]', e); }
   }
   window.LO_RUTIN = {
-    render, open: () => goTab('rutin'), openPermit, openDown, openSelf, openGroom, openSet, openCek, tick, untick, leaveNow, sleepNow, startTimer, endTimer,
+    render, pickBlk, open: () => goTab('rutin'), openPermit, openDown, openSelf, openGroom, openSet, openCek, tick, untick, leaveNow, sleepNow, startTimer, endTimer,
     activity, missed, counts, zoneVio, zone, activePermit, closeCheck, finalizeMM, prefillSD, status, items, S,
     dayText(d) {
       const c = counts(d), P = S().permits.filter(p => p.day === d), late = P.filter(p => !p.self && !p.auto && p.down && p.down > p.est + 60000).length, self = P.filter(p => p.self).length, open = P.filter(p => !p.down).length;
