@@ -28,15 +28,16 @@ const server = http.createServer(async (req, res) => {
 });
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const BASE = `http://127.0.0.1:${server.address().port}`;
-const hasFonts = await fs.access(path.join(WWW, 'fonts', 'font-modern.css')).then(() => true, () => false);
+const hasFonts = await fs.access(path.join(WWW, 'fonts', 'font-compact.css')).then(() => true, () => false);
 
 const browser = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
 await fs.mkdir(OUT, { recursive: true });
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
-async function appShot({ theme = 'lo-hangat', font = 'modern', onboarded = true, name = 'Rina', setup }) {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 693 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-  const seed = { ah_look_v1: JSON.stringify({ theme, font }), lo_name_v1: name };
+async function appShot({ theme = 'lo-compact', font = 'compact', onboarded = true, name = 'Rina', setup }) {
+  // Jam & zona waktu tetap: hasil sama kapan pun CI jalan (pagi hari tab Rutin terbuka sendiri).
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 693 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: 'Asia/Makassar', locale: 'id-ID' });
+  const seed = { ah_look_v1: JSON.stringify({ theme, font }), lo_name_v1: name, lo_compact_v1: '1' };
   if (onboarded) seed.lo_onboarded_v1 = '1';
   await ctx.addInitScript(s => {
     if (sessionStorage.getItem('__seed')) return;
@@ -46,6 +47,7 @@ async function appShot({ theme = 'lo-hangat', font = 'modern', onboarded = true,
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
+  if (page.clock) await page.clock.install({ time: new Date('2026-12-14T10:15:00+08:00') });
   await page.goto(BASE + '/index.html');
   await page.evaluate(() => document.fonts && document.fonts.ready);
   await wait(900);
@@ -59,6 +61,8 @@ async function appShot({ theme = 'lo-hangat', font = 'modern', onboarded = true,
 }
 
 async function startFocus(page, target) {
+  await page.evaluate(() => { try { AH18.setTab('fokus', { force: true, restore: false, quiet: true }); } catch (e) { } });
+  await wait(300);
   await page.fill('#abcTarget', target);
   await page.click('#startBtn');
   await wait(800);
@@ -74,7 +78,9 @@ const SHOTS = [
     file: '3-lapor', title: 'Selesai sesi? Wajib lapor', sub: 'Jujur pada progres, bukan sekadar sibuk.',
     opt: { setup: async p => {
       await startFocus(p, 'Tulis 1 halaman draf laporan bagian pembuka');
-      await p.evaluate(() => { appState.activeTimer.endMs = Date.now() + 500; saveState(); });
+      // Jam dimajukan supaya catatan menunjukkan rentang waktu yang wajar (mis. 10:15 – 10:35).
+      if (p.clock) await p.clock.fastForward('19:59');
+      else await p.evaluate(() => { appState.activeTimer.endMs = Date.now() + 500; saveState(); });
       await wait(2600);
       await p.evaluate(() => { try { stopBell && stopBell(); } catch (e) { } const v = document.getElementById('phase3View'); v && v.scrollIntoView({ block: 'start', behavior: 'instant' }); window.scrollBy({ top: -78, behavior: 'instant' }); });
     } }
@@ -102,8 +108,8 @@ const SHOTS = [
     } }
   },
   {
-    file: '6-gelap', title: 'Gelap Mewah untuk malam', sub: 'Tiga gaya premium, ganti kapan saja.',
-    opt: { theme: 'lo-gelap', setup: async p => { await startFocus(p, 'Rangkum bab 3 dalam 1 halaman'); await p.evaluate(() => document.getElementById('phase2View').scrollIntoView({ block: 'center', behavior: 'instant' })); } }
+    file: '6-gelap', title: 'Tenang dipakai malam hari', sub: 'Lima gaya premium, ganti kapan saja.',
+    opt: { theme: 'lo-compact-malam', setup: async p => { await startFocus(p, 'Rangkum bab 3 dalam 1 halaman'); await p.evaluate(() => document.getElementById('phase2View').scrollIntoView({ block: 'center', behavior: 'instant' })); } }
   },
   {
     file: '7-gaya', title: 'Pilih gayamu sendiri', sub: 'Tanpa akun, tanpa iklan, bisa offline.',
@@ -112,16 +118,16 @@ const SHOTS = [
 ];
 
 function frameHtml({ title, sub, img, dark }) {
-  const bg = dark ? 'radial-gradient(900px 600px at 50% 0,rgba(212,175,99,.20),transparent 70%),#0f0e0c' : 'radial-gradient(900px 600px at 50% 0,rgba(181,83,46,.16),transparent 70%),#f6f1ea';
-  const ink = dark ? '#f3eee4' : '#2a211c', mute = dark ? '#b9ae9c' : '#6b5e55', acc = dark ? '#d4af63' : '#b5532e';
+  const bg = dark ? 'radial-gradient(900px 600px at 50% 0,rgba(106,90,232,.30),transparent 70%),#0b0d1a' : 'radial-gradient(900px 600px at 50% 0,rgba(106,90,232,.14),transparent 70%),#f1f2f7';
+  const ink = dark ? '#eef0fb' : '#151834', mute = dark ? '#a3a9c6' : '#585e76', acc = dark ? '#c8f65a' : '#4b39c2';
   return `<!doctype html><html><head><meta charset="utf-8">
-${hasFonts ? `<link rel="stylesheet" href="${BASE}/fonts/font-modern.css">` : ''}
+${hasFonts ? `<link rel="stylesheet" href="${BASE}/fonts/font-compact.css">` : ''}
 <style>html,body{margin:0;width:1080px;height:1920px;overflow:hidden}
 body{background:${bg};font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:${ink}}
 .k{position:absolute;top:112px;left:0;right:0;text-align:center;font:800 26px/1 'Plus Jakarta Sans',sans-serif;letter-spacing:.42em;color:${acc};padding-left:.42em}
-h1{position:absolute;top:168px;left:80px;right:80px;margin:0;text-align:center;font:600 78px/1.08 'Fraunces',Georgia,serif;letter-spacing:-.01em}
+h1{position:absolute;top:168px;left:80px;right:80px;margin:0;text-align:center;font:700 76px/1.08 'Space Grotesk','Plus Jakarta Sans',sans-serif;letter-spacing:-.015em}
 p{position:absolute;top:356px;left:110px;right:110px;margin:0;text-align:center;font:500 36px/1.38 'Plus Jakarta Sans',sans-serif;color:${mute}}
-.ph{position:absolute;left:50%;top:520px;transform:translateX(-50%);width:744px;height:1322px;padding:14px;border-radius:72px;background:#16130f;box-shadow:0 40px 90px -40px rgba(0,0,0,.55),0 0 0 2px rgba(255,255,255,.06) inset}
+.ph{position:absolute;left:50%;top:520px;transform:translateX(-50%);width:744px;height:1322px;padding:14px;border-radius:72px;background:#11142a;box-shadow:0 40px 90px -40px rgba(0,0,0,.55),0 0 0 2px rgba(255,255,255,.06) inset}
 .ph img{display:block;width:744px;height:1322px;border-radius:58px}
 </style></head><body><div class="k">LIFE OS</div><h1>${title}</h1><p>${sub}</p><div class="ph"><img src="data:image/png;base64,${img}"></div></body></html>`;
 }
@@ -140,21 +146,21 @@ async function render(html, w, h, file) {
 for (const s of SHOTS) {
   const png = await appShot(s.opt || {});
   await fs.writeFile(path.join(OUT, `raw-${s.file}.png`), png);
-  await render(frameHtml({ title: s.title, sub: s.sub, img: png.toString('base64'), dark: (s.opt || {}).theme === 'lo-gelap' }), 1080, 1920, path.join(OUT, `screenshot-${s.file}.png`));
+  await render(frameHtml({ title: s.title, sub: s.sub, img: png.toString('base64'), dark: /malam|gelap/.test((s.opt || {}).theme || '') }), 1080, 1920, path.join(OUT, `screenshot-${s.file}.png`));
   console.log('screenshot', s.file);
 }
 
 // ---------- feature graphic 1024x500 ----------
 const phone = (await fs.readFile(path.join(OUT, 'raw-2-fokus.png'))).toString('base64');
-await render(`<!doctype html><html><head><meta charset="utf-8">${hasFonts ? `<link rel="stylesheet" href="${BASE}/fonts/font-modern.css">` : ''}
+await render(`<!doctype html><html><head><meta charset="utf-8">${hasFonts ? `<link rel="stylesheet" href="${BASE}/fonts/font-compact.css">` : ''}
 <style>html,body{margin:0;width:1024px;height:500px;overflow:hidden}
-body{background:radial-gradient(700px 420px at 15% 0,rgba(201,164,92,.22),transparent 70%),linear-gradient(135deg,#f8f3ec,#efe5d8);font-family:'Plus Jakarta Sans',sans-serif;color:#2a211c}
-.m{position:absolute;left:72px;top:92px;width:92px;height:92px;border-radius:28px;display:grid;place-items:center;background:linear-gradient(150deg,#c4653e,#a3482a);color:#fff8f2;box-shadow:0 18px 38px -18px rgba(181,83,46,.85)}
+body{background:radial-gradient(700px 420px at 15% 0,rgba(106,90,232,.18),transparent 70%),#f1f2f7;font-family:'Plus Jakarta Sans',sans-serif;color:#151834}
+.m{position:absolute;left:72px;top:92px;width:92px;height:92px;border-radius:28px;display:grid;place-items:center;background:#1d2152;color:#c8f65a;box-shadow:0 18px 38px -18px rgba(29,33,82,.85)}
 .m svg{width:56px;height:56px}
-h1{position:absolute;left:72px;top:206px;margin:0;font:600 76px/1 'Fraunces',Georgia,serif;letter-spacing:.01em}
-.k{position:absolute;left:76px;top:296px;font:800 20px/1 'Plus Jakarta Sans',sans-serif;letter-spacing:.42em;color:#b5532e}
-p{position:absolute;left:74px;top:338px;width:470px;margin:0;font:500 25px/1.4 'Plus Jakarta Sans',sans-serif;color:#6b5e55}
-.ph{position:absolute;right:86px;top:46px;width:300px;height:533px;padding:9px;border-radius:44px;background:#16130f;transform:rotate(4deg);box-shadow:0 30px 60px -28px rgba(0,0,0,.55)}
+h1{position:absolute;left:72px;top:206px;margin:0;font:700 76px/1 'Space Grotesk','Plus Jakarta Sans',sans-serif;letter-spacing:.02em}
+.k{position:absolute;left:76px;top:296px;font:800 20px/1 'Plus Jakarta Sans',sans-serif;letter-spacing:.42em;color:#4b39c2}
+p{position:absolute;left:74px;top:338px;width:470px;margin:0;font:500 25px/1.4 'Plus Jakarta Sans',sans-serif;color:#585e76}
+.ph{position:absolute;right:86px;top:46px;width:300px;height:533px;padding:9px;border-radius:44px;background:#11142a;transform:rotate(4deg);box-shadow:0 30px 60px -28px rgba(0,0,0,.55)}
 .ph img{display:block;width:300px;height:533px;border-radius:36px}
 </style></head><body><div class="m">${MARK}</div><h1>LIFE OS</h1><div class="k">ANTI MACET</div>
 <p>Ubah rencana jadi langkah nyata, satu sesi fokus kecil setiap kali.</p><div class="ph"><img src="data:image/png;base64,${phone}"></div></body></html>`, 1024, 500, path.join(OUT, 'feature-graphic.png'));
