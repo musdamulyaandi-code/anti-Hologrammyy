@@ -339,6 +339,7 @@
     ['laporan', 'Copy laporan hari ini', 'copy', 'sistem', { fn: fn('copyDailyReport') }],
     ['backup', 'Backup', 'save', 'sistem', { fn: function () { if (typeof window.openBackupPanel === 'function') openBackupPanel(); else fn('exportJsonBackup')(); } }],
     ['import', 'Import JSON', 'upload', 'sistem', { fn: function () { var i = $('heroRestore'); if (i) i.click(); } }],
+    ['layarkunci', 'Layar kunci', 'phone', 'sistem', { fn: lo('LO_LITE', 'open') }],
     ['apps', 'Aplikasi HP', 'grid', 'sistem', { fn: function () { var b = document.querySelector('#appHead .hd-acts [aria-label="Aplikasi lain"]'); if (b) b.click(); else toast('Laci aplikasi hanya ada di versi APK.'); } }],
     ['auditnp', 'Audit nyata / palsu', 'audit', 'sistem', { fn: fn('openAuditModal') }],
     ['tesbunyi', 'Tes bunyi alarm', 'volume', 'sistem', { fn: fn('cycleOrTestAlarm') }],

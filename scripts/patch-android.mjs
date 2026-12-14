@@ -116,6 +116,15 @@ for (const f of await fs.readdir(path.join(ROOT, 'native', 'java'))) {
   await fs.writeFile(path.join(javaDir, f), recolor(src, true));
   console.log('java:', f);
 }
+// Kode Java khusus edisi (mis. layar kunci Lite LIFE OS): hanya ikut di edisinya.
+if (ED) {
+  for (const f of await fs.readdir(path.join(ROOT, 'editions', EDITION, 'java')).catch(() => [])) {
+    if (!f.endsWith('.java')) continue;
+    const src = await fs.readFile(path.join(ROOT, 'editions', EDITION, 'java', f), 'utf8');
+    await fs.writeFile(path.join(javaDir, f), recolor(src, true));
+    console.log('java edisi:', f);
+  }
+}
 
 // 2c) Daftarkan widget di manifest
 if (!manifest.includes('AhWidgetProvider')) {
@@ -193,6 +202,35 @@ if (ED && ED.uninstallGuard && !manifest.includes('AhAdminReceiver')) {
   manifest = manifest.slice(0, at) + rcv.trimStart().replace(/^/, '    ') + '    ' + manifest.slice(at);
   await fs.writeFile(manifestPath, manifest);
   console.log('perlindungan hapus terdaftar di manifest');
+}
+
+// 2c5) Layar kunci Lite (edisi dengan "lockLite": true): kartu di layar kunci + Layar Lite di atas layar kunci
+if (ED && ED.lockLite && !manifest.includes('AhLiteActivity')) {
+  const lite = `
+        <activity
+            android:name="com.antihologram.app.AhLiteActivity"
+            android:exported="false"
+            android:showWhenLocked="true"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="${ED.appId}.lite"
+            android:theme="@style/AhLiteTheme"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale"
+            android:label="${APP_NAME} Lite" />
+        <receiver
+            android:name="com.antihologram.app.AhLiteReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+`;
+  const at = manifest.lastIndexOf('</application>');
+  manifest = manifest.slice(0, at) + lite.trimStart().replace(/^/, '    ') + '    ' + manifest.slice(at);
+  await fs.writeFile(manifestPath, manifest);
+  console.log('layar kunci Lite terdaftar di manifest');
 }
 
 // 2d) Mode launcher: HomeActivity sebagai layar utama + izin melihat daftar aplikasi

@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>LIFE OS · Layar Lite</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="fonts/font-compact.css">
+<style>
+:root{--bg:#0B0D1A;--card:#151933;--card2:#1C2142;--ink:#EEF0FB;--muted:#A3A9C6;--line:#262C50;--line2:#3A4170;--hero:#22285E;--lime:#C8F65A;--onlime:#11142A;--nav:#181C38;
+--grn:#B6EE7C;--grnbg:#1F3519;--vio:#C6BEFF;--viobg:#29255A;--sky:#8FD0FF;--skybg:#13304A;--amb:#FFC978;--ambbg:#3A2B12;--red:#FF9D90;--redbg:#3F1B1A;
+--disp:'Space Grotesk','Plus Jakarta Sans',system-ui,sans-serif;--body:'Plus Jakarta Sans',system-ui,sans-serif;--sh:0 1px 0 rgba(255,255,255,.03) inset,0 10px 24px -16px rgba(0,0,0,.6)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:14px;-webkit-text-size-adjust:100%}
+body{min-height:100vh;padding-bottom:96px}
+button{font-family:inherit;color:inherit;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+svg{display:block;flex:none}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:60px;padding:6px 12px 6px 16px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.logo{width:36px;height:36px;border-radius:12px;background:var(--hero);display:flex;align-items:center;justify-content:center;flex:none}
+.brand h1{margin:0;font-family:var(--disp);font-size:16px;font-weight:700;line-height:1.15}
+.brand .sub{display:flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;color:var(--muted);margin-top:2px}
+.pill{height:44px;border:0;border-radius:22px;padding:0 14px 0 12px;background:var(--card2);display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;flex:none}
+.card{margin:10px 16px 0;padding:12px 14px 8px;border-radius:22px;background:var(--card);box-shadow:var(--sh)}
+.ch{display:flex;align-items:center;gap:10px;min-height:36px}
+.ch h2{margin:0;flex:1;min-width:0;font-size:14px;font-weight:800}
+.tile{width:32px;height:32px;border-radius:11px;display:flex;align-items:center;justify-content:center;flex:none}
+.t-grn{background:var(--grnbg);color:var(--grn)}.t-vio{background:var(--viobg);color:var(--vio)}.t-sky{background:var(--skybg);color:var(--sky)}.t-amb{background:var(--ambbg);color:var(--amb)}
+.cnt{height:24px;padding:0 9px;border-radius:12px;background:var(--card2);font-size:12px;font-weight:800;display:flex;align-items:center;font-variant-numeric:tabular-nums;flex:none}
+.row{width:100%;min-height:46px;border:0;background:transparent;display:flex;align-items:center;gap:10px;padding:4px 0;text-align:left;font-size:13.5px;font-weight:600}
+.row .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.row .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .s{font-size:11.5px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row.done .n{color:var(--muted);text-decoration:line-through;text-decoration-color:rgba(163,169,198,.5)}
+.box{width:24px;height:24px;border-radius:50%;border:2px solid var(--line2);flex:none;display:flex;align-items:center;justify-content:center}
+.box.on{border:0;background:var(--lime);color:var(--onlime)}
+.box.app{border-style:dashed}
+.go{color:var(--muted);flex:none}
+.more{width:100%;min-height:40px;border:0;background:transparent;color:var(--muted);font-size:12.5px;font-weight:700;text-align:left;padding:0}
+.empty{font-size:12.5px;line-height:1.5;color:var(--muted);padding:4px 0 8px}
+.hero{position:relative;overflow:hidden;margin:4px 16px 0;padding:16px;border-radius:24px;background:var(--hero)}
+.hero::before{content:"";position:absolute;width:120px;height:120px;border-radius:50%;right:-42px;top:-48px;background:rgba(200,246,90,.16)}
+.hero>*{position:relative}
+.hrow{display:flex;align-items:center;gap:14px}
+.lbl{font-family:var(--disp);font-size:11px;font-weight:600;letter-spacing:.14em;color:#B4B9E2;text-transform:uppercase}
+.htitle{font-size:16px;font-weight:800;line-height:1.3;margin-top:3px;color:#fff;word-break:break-word}
+.hsub{font-size:12px;line-height:1.45;color:#B4B9E2;margin-top:3px}
+.ring{position:relative;width:64px;height:64px;flex:none}
+.ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--disp);font-weight:700;color:#fff;font-variant-numeric:tabular-nums}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.b{height:48px;border:0;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:7px;font-size:13.5px;font-weight:800;padding:0 8px}
+.b-lime{background:var(--lime);color:var(--onlime)}
+.b-soft{background:rgba(255,255,255,.09);color:#fff}
+.note{font-size:11.5px;color:#B4B9E2;margin-top:10px;line-height:1.4}
+.banner{display:flex;align-items:center;gap:10px;margin:4px 16px 8px;padding:10px 10px 10px 14px;border-radius:18px;background:var(--ambbg);color:var(--amb)}
+.banner span{flex:1;font-size:13px;font-weight:700;line-height:1.35}
+.banner button{height:44px;border:0;border-radius:14px;padding:0 14px;background:var(--amb);color:#2A1A04;font-size:13px;font-weight:800;flex:none}
+.dlr{display:flex;align-items:center;gap:10px;min-height:40px}
+.dlr .n{flex:1;min-width:0;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{height:26px;padding:0 10px;border-radius:13px;background:var(--card2);color:var(--ink);font-size:12px;font-weight:800;display:flex;align-items:center;flex:none;white-space:nowrap}
+.chip.hot{background:var(--ambbg);color:var(--amb)}
+.pend{margin:12px 16px 0;font-size:12px;line-height:1.45;color:var(--muted);text-align:center}
+.qbar{position:fixed;left:12px;right:12px;bottom:12px;height:62px;border-radius:22px;background:var(--nav);box-shadow:0 16px 32px -14px rgba(0,0,0,.8),inset 0 0 0 1px rgba(255,255,255,.06);display:flex;align-items:center;gap:4px;padding:0 7px;z-index:5}
+.qbar button{flex:1;min-width:0;height:48px;border:0;border-radius:16px;background:transparent;display:flex;align-items:center;justify-content:center;gap:7px;font-size:13px;font-weight:800;color:var(--ink)}
+.qbar svg{color:var(--lime)}
+.shbg{position:fixed;inset:0;z-index:10;background:rgba(5,6,15,.62);display:flex;flex-direction:column;justify-content:flex-end}
+.shbg[hidden]{display:none}
+.sh{background:var(--card);border-radius:26px 26px 0 0;padding:10px 16px 18px;box-shadow:0 -12px 40px -16px rgba(0,0,0,.7);max-height:92vh;overflow:auto}
+.grab{width:40px;height:4px;border-radius:2px;background:var(--line2);margin:0 auto 6px}
+.shh{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.shh h2{margin:0;font-family:var(--disp);font-size:18px;font-weight:700}
+.ib{width:44px;height:44px;margin-right:-8px;border:0;border-radius:50%;background:transparent;color:var(--muted);display:flex;align-items:center;justify-content:center;padding:0}
+.seg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;padding:4px;border-radius:15px;background:var(--bg);margin-top:6px}
+.seg button{height:40px;border:0;border-radius:12px;background:transparent;color:var(--muted);font-size:13px;font-weight:700}
+.seg button[aria-selected="true"]{background:var(--lime);color:var(--onlime);font-weight:800}
+.fl{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:14px 0 6px}
+.in{width:100%;height:50px;border-radius:15px;border:1.5px solid var(--line2);background:var(--card2);padding:0 14px;font-family:inherit;font-size:15px;color:var(--ink)}
+.in::placeholder{color:var(--muted);opacity:.85}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chips button{height:44px;border:1.5px solid var(--line2);border-radius:14px;padding:0 14px;background:transparent;font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px}
+.chips button[aria-pressed="true"]{border-color:transparent;background:var(--viobg);color:var(--vio);font-weight:800}
+.dt{display:flex;gap:8px;margin-top:8px}
+.dt .in{height:44px;font-size:14px;flex:1;min-width:0;color-scheme:dark}
+.save{width:100%;height:52px;margin-top:16px;border:0;border-radius:17px;background:var(--lime);color:var(--onlime);display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:800}
+.fine{margin:10px 0 0;font-size:12px;line-height:1.45;color:var(--muted);text-align:center}
+.toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:20;max-width:calc(100% - 32px);min-height:40px;padding:8px 16px;border-radius:20px;background:var(--lime);color:var(--onlime);display:flex;align-items:center;gap:7px;font-size:13px;font-weight:800;box-shadow:0 12px 24px -12px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.stale{margin:4px 16px 8px;padding:10px 14px;border-radius:16px;background:var(--card2);font-size:12.5px;line-height:1.45;color:var(--muted)}
+.void{margin:40px 24px;text-align:center;color:var(--muted);font-size:14px;line-height:1.55}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="logo" id="logo"></span>
+    <div><h1>Layar Lite</h1><div class="sub" id="lockSub"></div></div>
+  </div>
+  <button type="button" class="pill" data-a="open" data-aksi="" aria-label="Buka kunci dan masuk ke aplikasi penuh"><span id="unlockIc"></span>Buka penuh</button>
+</header>
+<main id="main" aria-live="polite"></main>
+<nav class="qbar" aria-label="Tambah cepat" id="qbar"></nav>
+<div class="shbg" id="shbg" hidden><section class="sh" role="dialog" aria-modal="true" aria-labelledby="shT" id="sh"></section></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function () {
+  'use strict';
+  var B = window.LiteBridge || null;
+  var $ = function (id) { return document.getElementById(id); };
+  var pad = function (n) { return String(n).padStart(2, '0'); };
+  var ymd = function (dt) { return dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate()); };
+  var hm = function (ms) { var t = new Date(ms); return pad(t.getHours()) + '.' + pad(t.getMinutes()); };
+  var addDays = function (ds, n) { var p = String(ds).split('-').map(Number); return ymd(new Date(p[0], p[1] - 1, p[2] + n)); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var DAYN = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'], MON = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  function dayLbl(ds) {
+    var d = ymd(new Date());
+    if (ds === d) return 'Hari ini';
+    if (ds === addDays(d, 1)) return 'Besok';
+    if (ds === addDays(d, 2)) return 'Lusa';
+    var p = String(ds).split('-').map(Number), dt = new Date(p[0], p[1] - 1, p[2]);
+    return DAYN[dt.getDay()] + ', ' + p[2] + ' ' + MON[p[1] - 1];
+  }
+
+  /* ---------------------------------------------------------------- ikon */
+  var PATH = {
+    lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+    unlock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>',
+    pin: '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
+    play: '<polygon points="6 3 20 12 6 21 6 3" fill="currentColor"/>',
+    ccheck: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+    zap: '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+    plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+    calclock: '<path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h5"/><path d="M17.5 17.5 16 16.3V14"/><circle cx="16" cy="16" r="6"/>',
+    sprout: '<path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/>',
+    checks: '<path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+    send: '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>',
+    right: '<path d="m9 18 6-6-6-6"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+    moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+    scissors: '<circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/>'
+  };
+  function ic(n, s, sw) { return '<svg width="' + (s || 18) + '" height="' + (s || 18) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (sw || 2) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + PATH[n] + '</svg>'; }
+  var LOGO = '<svg width="19" height="19" viewBox="0 0 64 64" fill="none" stroke="#C8F65A" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M32 10.5A21.5 21.5 0 1 1 13.4 21.25" stroke-width="7"/><circle cx="13.4" cy="21.25" r="5" fill="#C8F65A" stroke="none"/><path d="M27.5 22.5l9.5 9.5-9.5 9.5" stroke-width="7.2"/></svg>';
+
+  /* ---------------------------------------------------------------- data */
+  var snap = null, queue = [], view = null, openAll = { rt: false, td: false };
+  function read() {
+    var r = null;
+    try { r = B ? JSON.parse(B.state() || '{}') : (window.__liteDemo ? JSON.parse(JSON.stringify(window.__liteDemo)) : null); } catch (e) { r = null; }
+    snap = r && r.snap ? (typeof r.snap === 'string' ? JSON.parse(r.snap) : r.snap) : null;
+    queue = r && Array.isArray(r.queue) ? r.queue : [];
+    view = build();
+  }
+  function build() {
+    if (!snap || !snap.lite) return null;
+    var v = JSON.parse(JSON.stringify(snap.lite));
+    v.stale = v.d !== ymd(new Date());
+    v.todo = v.todo || { done: 0, total: 0, items: [] };
+    v.dl = v.dl || [];
+    v.now = v.now || { m: 'idle' };
+    v.pend = queue.length;
+    queue.slice().sort(function (a, b) { return (a.at || 0) - (b.at || 0); }).forEach(function (q) {
+      if (q.k === 'pos') {
+        if (v.now.gap) v.now.gap.last = Math.max(v.now.gap.last || 0, q.at || 0);
+        v.now.note = q.text; v.now.posAt = q.at;
+      } else if (q.k === 'todo' && q.date === v.d) {
+        v.todo.items.unshift({ id: 'td_' + q.at, n: q.text, done: false }); v.todo.total++;
+      } else if (q.k === 'tdone') {
+        var it = v.todo.items.filter(function (x) { return x.id === q.id; })[0];
+        if (it && it.done !== !!q.done) { it.done = !!q.done; v.todo.done += q.done ? 1 : -1; }
+      } else if (q.k === 'rdone' && v.rutin) {
+        var r = v.rutin.rows.filter(function (x) { return x.id === q.id; })[0];
+        if (r && r.done !== !!q.done) { r.done = !!q.done; if (r.w) v.rutin.w += q.done ? 1 : -1; }
+      } else if (q.k === 'dl') {
+        v.dl.push({ id: 'q' + q.at, n: q.text, d: q.date, lbl: dayLbl(q.date) + (q.time ? ' ' + q.time.replace(':', '.') : ''), t: q.time || '' });
+      }
+    });
+    v.dl.sort(function (a, b) { return (a.d + (a.t || a.lbl)).localeCompare(b.d + (b.t || b.lbl)); });
+    return v;
+  }
+
+  /* ---------------------------------------------------------------- tampilan */
+  var C = 2 * Math.PI * 28.5;
+  function ring(id, pct, txt, fs) {
+    var dash = Math.max(0, Math.min(1, pct)) * C;
+    return '<div class="ring" role="img" id="' + id + '" aria-label="' + esc(txt) + '"><svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">' +
+      '<circle cx="32" cy="32" r="28.5" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="7"/>' +
+      '<circle class="arc" cx="32" cy="32" r="28.5" fill="none" stroke="#C8F65A" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + dash.toFixed(2) + ' ' + C.toFixed(2) + '" transform="rotate(-90 32 32)"' + (dash <= 0 ? ' visibility="hidden"' : '') + '/></svg>' +
+      '<b style="font-size:' + (fs || 18) + 'px">' + esc(txt) + '</b></div>';
+  }
+  function nowCard() {
+    var n = view.now, t = Date.now();
+    var mode = n.m;
+    if (mode === 'fokus' && n.endMs && t >= n.endMs) { mode = 'lapor'; n.since = n.endMs; }
+    if (mode === 'lapor') {
+      return '<section class="hero" aria-label="Sekarang"><div class="lbl">Laporan menunggu</div>' +
+        '<div class="htitle">' + esc(n.target) + '</div><div class="hsub">Sejak ' + hm(n.since) + ' · <span id="sinceM">' + Math.max(0, Math.floor((t - n.since) / 60000)) + '</span> menit</div>' +
+        '<div class="btns"><button type="button" class="b b-lime" data-a="open" data-aksi="q-jalan">' + ic('ccheck', 18) + 'Jalan</button>' +
+        '<button type="button" class="b b-soft" data-a="open" data-aksi="q-kepotong">' + ic('scissors', 17) + 'Kepotong</button></div>' +
+        '<div class="note">Membuka aplikasi penuh untuk lapor (minta buka kunci).</div></section>';
+    }
+    if (mode === 'fokus') {
+      var left = Math.max(0, n.endMs - t), dur = n.dur || Math.max(left, 1);
+      return '<section class="hero" aria-label="Sekarang"><div class="hrow">' + ring('rFokus', 1 - left / dur, mmss(left), 13) +
+        '<div style="min-width:0"><div class="lbl">Sesi fokus</div><div class="htitle">' + esc(n.target) + '</div><div class="hsub">Selesai ' + hm(n.endMs) + ' · alarm tetap bunyi</div></div></div>' +
+        '<div class="btns"><button type="button" class="b b-lime" data-a="open" data-aksi="selesai">' + ic('ccheck', 18) + 'Selesai &amp; lapor</button>' +
+        '<button type="button" class="b b-soft" data-a="sheet" data-t="tk">' + ic('zap', 16) + 'Tangkap</button></div></section>';
+    }
+    var g = n.gap, head;
+    if (g && g.last) {
+      var m = Math.max(0, Math.floor((t - g.last) / 60000)), lim = g.lim || 30;
+      head = '<div class="hrow">' + ring('rGap', m / lim, String(m), 18) +
+        '<div style="min-width:0"><div class="lbl">Sekarang · <span id="clk">' + hm(t) + '</span></div>' +
+        '<div class="htitle"><span id="gapM">' + m + '</span>/' + lim + ' m jeda tanpa laporan</div>' +
+        '<div class="hsub">Update terakhir ' + hm(g.last) + (n.note ? ' · ' + esc(n.note) : '') + '</div></div></div>';
+    } else {
+      head = '<div class="lbl">Sekarang · <span id="clk">' + hm(t) + '</span></div>' +
+        '<div class="htitle">' + (n.next ? 'Berikutnya: ' + esc(n.next) : 'Siap untuk aksi berikutnya') + '</div>' +
+        '<div class="hsub">' + (n.note ? 'Update terakhir: ' + esc(n.note) : 'Update posisi kapan saja, langsung dari sini.') + '</div>';
+    }
+    return '<section class="hero" aria-label="Sekarang">' + head +
+      '<div class="btns"><button type="button" class="b b-lime" data-a="sheet" data-t="pos">' + ic('pin', 18) + 'Update posisi</button>' +
+      '<button type="button" class="b b-soft" data-a="open" data-aksi="fokus">' + ic('play', 15) + 'Mulai fokus</button></div></section>';
+  }
+  function mmss(ms) { var s = Math.max(0, Math.round(ms / 1000)); return pad(Math.floor(s / 60)) + ':' + pad(s % 60); }
+  function dayBanner() {
+    var d = view.now.day;
+    if (d === 'buka') return '<div class="banner">' + ic('sun', 18) + '<span>Hari ini belum dibuka.</span><button type="button" data-a="open" data-aksi="buka">Buka hari</button></div>';
+    if (d === 'tutup') return '<div class="banner">' + ic('moon', 18) + '<span>Waktunya Tutup Hari.</span><button type="button" data-a="open" data-aksi="tutup">Tutup hari</button></div>';
+    return '';
+  }
+  function rowHtml(kind, r) {
+    if (kind === 'rt' && !r.can && !r.done) {
+      return '<button type="button" class="row" data-a="open" data-aksi="lo-rutin"><span class="box app" aria-hidden="true"></span>' +
+        '<span class="tx"><span class="n">' + esc(r.n) + '</span><span class="s">' + esc(r.s ? r.s + ' · ' : '') + 'di aplikasi</span></span><span class="go">' + ic('right', 18) + '</span></button>';
+    }
+    var dis = kind === 'rt' && !r.can;
+    return '<button type="button" class="row' + (r.done ? ' done' : '') + '" data-a="' + kind + '" data-id="' + esc(r.id) + '" aria-pressed="' + (r.done ? 'true' : 'false') + '"' + (dis ? ' disabled' : '') + '>' +
+      '<span class="box' + (r.done ? ' on' : '') + '" aria-hidden="true">' + (r.done ? ic('check', 14, 3) : '') + '</span>' +
+      '<span class="tx"><span class="n">' + esc(r.n) + '</span>' + (r.s ? '<span class="s">' + esc(r.s) + '</span>' : '') + '</span></button>';
+  }
+  function rutinCard() {
+    var R = view.rutin; if (!R || !R.rows || !R.rows.length) return '';
+    var rows = R.rows, show = openAll.rt ? rows : rows.filter(function (r) { return !r.done; }).slice(0, 4);
+    if (!openAll.rt && !show.length) show = rows.slice(-2);
+    var hidden = rows.length - show.length;
+    return '<section class="card" aria-label="Rutin"><div class="ch"><span class="tile t-grn">' + ic('sprout', 17) + '</span><h2>Rutin · ' + esc(R.label) + '</h2>' +
+      (R.W ? '<span class="cnt" aria-label="Wajib selesai ' + R.w + ' dari ' + R.W + '">' + R.w + '/' + R.W + '</span>' : '') + '</div>' +
+      show.map(function (r) { return rowHtml('rt', r); }).join('') +
+      (hidden > 0 || openAll.rt ? '<button type="button" class="more" data-a="all" data-k="rt">' + (openAll.rt ? 'Ringkas' : 'Tampilkan semua (' + rows.length + ')') + '</button>' : '') + '</section>';
+  }
+  function todoCard() {
+    var T = view.todo, items = T.items || [];
+    var show = openAll.td ? items : items.slice(0, 5), hidden = items.length - show.length;
+    return '<section class="card" aria-label="To-do hari ini"><div class="ch"><span class="tile t-vio">' + ic('checks', 17) + '</span><h2>To-do hari ini</h2>' +
+      '<span class="cnt">' + T.done + '/' + T.total + '</span></div>' +
+      (items.length ? show.map(function (r) { return rowHtml('td', r); }).join('') : '<div class="empty">Belum ada to-do hari ini. Tambah lewat tombol To-do di bawah.</div>') +
+      (hidden > 0 || (openAll.td && items.length > 5) ? '<button type="button" class="more" data-a="all" data-k="td">' + (openAll.td ? 'Ringkas' : 'Tampilkan semua (' + items.length + ')') + '</button>' : '') + '</section>';
+  }
+  function dlCard() {
+    var L = view.dl || [];
+    var today = ymd(new Date());
+    return '<section class="card" aria-label="Deadline terdekat"><div class="ch"><span class="tile t-sky">' + ic('calclock', 17) + '</span><h2>Deadline terdekat</h2></div>' +
+      (L.length ? L.slice(0, 3).map(function (x) {
+        var hot = x.d && x.d <= addDays(today, 1);
+        return '<div class="dlr"><span class="n">' + esc(x.n) + '</span><span class="chip' + (hot ? ' hot' : '') + '">' + esc(x.d ? relabel(x) : x.lbl) + '</span></div>';
+      }).join('') : '<div class="empty">Belum ada deadline.</div>') + '<div style="height:6px"></div></section>';
+  }
+  function relabel(x) { var tm = (x.lbl || '').match(/(\d{2}\.\d{2})$/); return dayLbl(x.d) + (tm ? ' ' + tm[1] : ''); }
+  function render() {
+    $('logo').innerHTML = LOGO;
+    $('lockSub').innerHTML = ic('lock', 12, 2.2) + 'HP masih terkunci';
+    $('unlockIc').innerHTML = ic('unlock', 16);
+    $('qbar').innerHTML =
+      '<button type="button" data-a="sheet" data-t="tk">' + ic('zap', 18) + 'Tangkap</button>' +
+      '<button type="button" data-a="sheet" data-t="td">' + ic('plus', 18) + 'To-do</button>' +
+      '<button type="button" data-a="sheet" data-t="dl">' + ic('calclock', 18) + 'Deadline</button>';
+    var m = $('main');
+    if (!view) {
+      m.innerHTML = '<div class="void">Buka LIFE OS sekali dulu supaya Layar Lite punya ringkasan.<br><br>Tombol di bawah tetap bisa dipakai untuk mencatat.</div>';
+      return;
+    }
+    var h = dayBanner() + nowCard();
+    if (view.stale) h += '<div class="stale">Ringkasan Rutin dan to-do ini dari ' + esc(dayLbl(view.d).toLowerCase()) + '. Buka LIFE OS supaya diperbarui.</div>';
+    else h += rutinCard() + todoCard();
+    h += dlCard();
+    if (view.pend) h += '<div class="pend">' + view.pend + ' catatan dari layar kunci menunggu masuk ke aplikasi. Semuanya masuk saat LIFE OS dibuka.</div>';
+    m.innerHTML = h;
+  }
+  function tick() {
+    if (!view) return;
+    var t = Date.now(), n = view.now, el;
+    if ((el = $('clk'))) el.textContent = hm(t);
+    if (n.gap && n.gap.last && (el = $('gapM'))) {
+      var mm = Math.max(0, Math.floor((t - n.gap.last) / 60000)), lim = n.gap.lim || 30;
+      if (el.textContent !== String(mm)) { render(); return; }
+    }
+    if (n.m === 'fokus' && n.endMs) {
+      if (t >= n.endMs) { render(); return; }
+      var r = $('rFokus');
+      if (r) {
+        var left = n.endMs - t, dur = n.dur || left;
+        r.querySelector('b').textContent = mmss(left);
+        r.querySelector('.arc').setAttribute('stroke-dasharray', (Math.max(0, Math.min(1, 1 - left / dur)) * C).toFixed(2) + ' ' + C.toFixed(2));
+        r.querySelector('.arc').removeAttribute('visibility');
+      }
+    }
+    if ((el = $('sinceM')) && n.since) el.textContent = String(Math.max(0, Math.floor((t - n.since) / 60000)));
+  }
+
+  /* ---------------------------------------------------------------- lembar isian */
+  var sheet = null;
+  var CAT = [['penting', 'Hal penting'], ['idea', 'Ide'], ['issue', 'Issue']];
+  function openSheet(t) {
+    sheet = { t: t, cat: 'penting', day: 0, dlDay: 1, date: '', time: '15:00', text: '' };
+    $('sh').innerHTML = '';
+    paintSheet(true);
+    $('shbg').hidden = false;
+  }
+  function closeSheet() { $('shbg').hidden = true; $('sh').innerHTML = ''; sheet = null; }
+  function paintSheet(focus) {
+    var s = sheet; if (!s) return;
+    var keep = $('shIn') ? $('shIn').value : s.text; s.text = keep;
+    var h = '<div class="grab" aria-hidden="true"></div><div class="shh"><h2 id="shT">' + (s.t === 'pos' ? 'Update posisi' : 'Tambah cepat') + '</h2>' +
+      '<button type="button" class="ib" data-a="shx" aria-label="Tutup">' + ic('x', 20) + '</button></div>';
+    if (s.t === 'pos') {
+      h += '<label class="fl" for="shIn">Sedang apa sekarang?</label>' +
+        '<input class="in" id="shIn" type="text" maxlength="300" autocomplete="off" placeholder="Contoh: rapat di kantor" value="' + esc(s.text) + '">' +
+        '<button type="button" class="save" data-a="save">' + ic('send', 18) + 'Kirim update</button>' +
+        '<p class="fine">Tercatat sebagai Lapor posisi dengan jam sekarang. Hitungan jeda mulai lagi dari sini.</p>';
+    } else {
+      h += '<div class="seg" role="tablist" aria-label="Jenis">' +
+        [['tk', 'Tangkap'], ['td', 'To-do'], ['dl', 'Deadline']].map(function (x) {
+          return '<button type="button" role="tab" aria-selected="' + (s.t === x[0]) + '" data-a="pick" data-t="' + x[0] + '">' + x[1] + '</button>';
+        }).join('') + '</div>';
+      var ph = s.t === 'tk' ? 'Ide, hal penting, atau kendala…' : (s.t === 'td' ? 'Tugas kecil yang mau dikerjakan…' : 'Nama deadline atau event…');
+      h += '<label class="fl" for="shIn">Isi</label><input class="in" id="shIn" type="text" maxlength="300" autocomplete="off" placeholder="' + ph + '" value="' + esc(s.text) + '">';
+      if (s.t === 'tk') h += '<div class="chips" role="group" aria-label="Jenis tangkapan">' + CAT.map(function (c) { return chip('cat', c[0], c[1], s.cat === c[0]); }).join('') + '</div>';
+      if (s.t === 'td') h += '<div class="chips" role="group" aria-label="Untuk hari">' + chip('day', '0', 'Hari ini', s.day === 0) + chip('day', '1', 'Besok', s.day === 1) + '</div>';
+      if (s.t === 'dl') {
+        h += '<div class="chips" role="group" aria-label="Tanggal">' + chip('dld', '0', 'Hari ini', s.dlDay === 0 && !s.date) + chip('dld', '1', 'Besok', s.dlDay === 1 && !s.date) + chip('dld', '2', 'Lusa', s.dlDay === 2 && !s.date) + '</div>' +
+          '<div class="dt"><label class="sr" for="shDate">Tanggal lain</label><input class="in" id="shDate" type="date" value="' + esc(s.date) + '">' +
+          '<label class="sr" for="shTime">Jam</label><input class="in" id="shTime" type="time" value="' + esc(s.time) + '"></div>';
+      }
+      h += '<button type="button" class="save" data-a="save">' + ic('check', 18, 2.6) + 'Simpan</button>' +
+        '<p class="fine">Langsung tampil di Layar Lite, lalu masuk ke LIFE OS saat aplikasi dibuka.</p>';
+    }
+    $('sh').innerHTML = h;
+    if (focus) setTimeout(function () { var i = $('shIn'); if (i) i.focus(); }, 60);
+  }
+  function chip(k, v, label, on) {
+    return '<button type="button" data-a="chip" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + (on ? ic('check', 14, 2.6) : '') + label + '</button>';
+  }
+  function save() {
+    var s = sheet; if (!s) return;
+    var text = ($('shIn').value || '').replace(/\s+/g, ' ').trim();
+    if (!text) { toast(s.t === 'pos' ? 'Tulis singkat sedang apa.' : 'Tulis isinya dulu.'); $('shIn').focus(); return; }
+    var at = Date.now(), d = ymd(new Date()), item, msg;
+    if (s.t === 'pos') { item = { k: 'pos', text: text, at: at }; msg = 'Update terkirim · ' + hm(at); }
+    else if (s.t === 'tk') { item = { k: 'cap', cat: s.cat, text: text, at: at }; msg = 'Tersimpan ke Tangkapan'; }
+    else if (s.t === 'td') { item = { k: 'todo', text: text, date: addDays(d, s.day), at: at }; msg = 'Tersimpan ke To-do ' + (s.day ? 'besok' : 'hari ini'); }
+    else {
+      var dt = ($('shDate') && $('shDate').value) || addDays(d, s.dlDay), tm = ($('shTime') && $('shTime').value) || '15:00';
+      item = { k: 'dl', text: text, date: dt, time: tm, at: at }; msg = 'Deadline tersimpan · ' + dayLbl(dt) + ' ' + tm.replace(':', '.');
+    }
+    if (!send(item)) { toast('Gagal menyimpan. Coba lagi.'); return; }
+    closeSheet(); read(); render(); toast(msg);
+  }
+  function send(item) {
+    try {
+      if (B) return B.push(JSON.stringify(item)) === 'ok';
+      (window.__liteSent = window.__liteSent || []).push(item);
+      if (window.__liteDemo) { window.__liteDemo.queue = (window.__liteDemo.queue || []).concat([item]); }
+      return true;
+    } catch (e) { return false; }
+  }
+  function open(aksi) {
+    try { if (B) { B.open(aksi || ''); return; } } catch (e) { }
+    (window.__liteOpened = window.__liteOpened || []).push(aksi || '');
+  }
+
+  /* ---------------------------------------------------------------- notifikasi kecil */
+  var toastT = 0;
+  function toast(m) {
+    var el = $('toast'); el.innerHTML = ic('check', 15, 2.6) + '<span>' + esc(m) + '</span>'; el.classList.add('on');
+    clearTimeout(toastT); toastT = setTimeout(function () { el.classList.remove('on'); }, 2600);
+  }
+
+  /* ---------------------------------------------------------------- ketukan */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-a]') : null; if (!b || b.disabled) return;
+    var a = b.getAttribute('data-a');
+    if (a === 'open') open(b.getAttribute('data-aksi'));
+    else if (a === 'sheet') openSheet(b.getAttribute('data-t'));
+    else if (a === 'shx') closeSheet();
+    else if (a === 'pick') { sheet.t = b.getAttribute('data-t'); paintSheet(false); }
+    else if (a === 'chip') {
+      var k = b.getAttribute('data-k'), v = b.getAttribute('data-v');
+      if (k === 'cat') sheet.cat = v;
+      else if (k === 'day') sheet.day = +v;
+      else if (k === 'dld') { sheet.dlDay = +v; sheet.date = ''; if ($('shDate')) $('shDate').value = ''; }
+      if ($('shTime')) sheet.time = $('shTime').value || sheet.time;
+      paintSheet(false);
+    }
+    else if (a === 'save') save();
+    else if (a === 'all') { var kk = b.getAttribute('data-k'); openAll[kk] = !openAll[kk]; render(); }
+    else if (a === 'td' || a === 'rt') {
+      var id = b.getAttribute('data-id'), done = b.getAttribute('aria-pressed') !== 'true';
+      if (send({ k: a === 'td' ? 'tdone' : 'rdone', id: id, done: done, at: Date.now() })) { read(); render(); }
+    }
+  });
+  $('shbg').addEventListener('click', function (e) { if (e.target === $('shbg')) closeSheet(); });
+  document.addEventListener('change', function (e) {
+    if (!sheet) return;
+    if (e.target.id === 'shDate' && e.target.value) { sheet.date = e.target.value; paintSheet(false); }
+    if (e.target.id === 'shTime') sheet.time = e.target.value || '15:00';
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target && e.target.id === 'shIn') { e.preventDefault(); save(); }
+    if (e.key === 'Escape' && sheet) closeSheet();
+  });
+  // Tombol Back Android menutup lembar isian dulu (dipanggil dari Android).
+  window.LiteBack = function () { if (sheet) { closeSheet(); return true; } return false; };
+  window.LiteRefresh = function () { read(); if (!sheet) render(); };
+
+  window.LiteAdd = function () { openSheet('tk'); };
+
+  read(); render();
+  if (location.hash === '#add') openSheet('tk');
+  window.addEventListener('hashchange', function () { if (location.hash === '#add') openSheet('tk'); });
+  setInterval(tick, 1000);
+  setInterval(function () { if (!sheet) { read(); render(); } }, 20000);
+})();
+</script>
+</body>
+</html>

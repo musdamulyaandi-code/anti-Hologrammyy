@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ah_lite_bg">#0B0D1A</color>
+    <!-- Layar Lite di atas layar kunci: gelap sejak awal, tanpa kilatan putih. -->
+    <style name="AhLiteTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ah_lite_bg</item>
+        <item name="android:statusBarColor">@color/ah_lite_bg</item>
+        <item name="android:navigationBarColor">@color/ah_lite_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

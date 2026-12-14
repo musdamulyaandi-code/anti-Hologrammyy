@@ -860,6 +860,31 @@
     return t < atHM(d, C.leave) + 3600000 ? 'pagi' : 'siang';
   }
   function pickBlk(b) { blkSel = b; blkDay = today(); render(); }
+  // Untuk layar kunci (lite.js): blok yang sedang aktif beserta itemnya.
+  function liteData() {
+    const d = today(), t = now(), cf = conf(d).cfg, L = items(d), p = pt(d), rec = dayRec(d);
+    const blk = blkSel && blkDay === d ? blkSel : autoBlk(d, t, cf, L);
+    const rows = L.filter(it => it.blok === blk).map(it => {
+      const s = status(d, it), sub = [];
+      if (it.o.hint && !s.done) sub.push(it.o.hint);
+      if (it.type === 'pray' && p && p[it.o.p] != null) sub.push(dot(fmt(atMin(d, p[it.o.p]))));
+      if (it.o.before && p && !s.done) sub.push('sebelum ' + fmt(atMin(d, p.fajr)));
+      if (s.done && s.at) sub.push((s.auto ? 'otomatis ' : '') + fmt(s.at));
+      const can = ['tick', 'pray', 'timer', 'sd', 'rest', 'grind', 'permit'].indexOf(it.type) >= 0 || !!it.custom;
+      return { id: it.id, n: it.name, s: sub.join(' · '), done: !!s.done, w: !!it.wajib, can: can && (!s.done || !!rec.it[it.id]) };
+    });
+    const W = rows.filter(r => r.w);
+    return { day: d, blk, label: String(BLOK[blk] || blk).replace(/^\S+\s/, ''), w: W.filter(r => r.done).length, W: W.length, rows };
+  }
+  // Centang dari layar kunci: hanya untuk hari yang sama, dengan jam aslinya.
+  function liteTick(id, done, at) {
+    const d = today(); if (at && ymd(new Date(at)) !== d) return false;
+    const it = items(d).find(i => i.id === id); if (!it) return false;
+    const has = !!dayRec(d).it[id];
+    if (done && !has) tick(id, { at: at || now(), via: 'lite' });
+    else if (!done && has) untick(id);
+    return true;
+  }
   function compactHtml(d, t, C, c, work, m, money, L, due, r) {
     const blks = Object.keys(BLOK).filter(b => L.some(i => i.blok === b) || (b === 'siang' && work));
     if (blkDay !== d) { blkSel = null; blkDay = d; }
@@ -1031,7 +1056,7 @@
   }
   window.LO_RUTIN = {
     render, pickBlk, open: () => goTab('rutin'), openPermit, openDown, openSelf, openGroom, openSet, openCek, tick, untick, leaveNow, sleepNow, startTimer, endTimer,
-    activity, missed, counts, zoneVio, zone, activePermit, closeCheck, finalizeMM, prefillSD, status, items, S,
+    activity, missed, counts, zoneVio, zone, activePermit, closeCheck, finalizeMM, prefillSD, status, items, S, liteData, liteTick,
     dayText(d) {
       const c = counts(d), P = S().permits.filter(p => p.day === d), late = P.filter(p => !p.self && !p.auto && p.down && p.down > p.est + 60000).length, self = P.filter(p => p.self).length, open = P.filter(p => !p.down).length;
       const parts = [];

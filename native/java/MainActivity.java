@@ -16,6 +16,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         HomeActivity.noteMainStart(this);
         registerPlugin(AhWidgetPlugin.class);
+        registerOptional("com.antihologram.app.AhLitePlugin"); // hanya ada di edisi LIFE OS
         super.onCreate(savedInstanceState);
         alive = true;
 
@@ -35,6 +36,15 @@ public class MainActivity extends BridgeActivity {
                 onBack();
             }
         });
+    }
+
+    /** Plugin khusus edisi: didaftarkan kalau kelasnya ikut dibangun. */
+    @SuppressWarnings("unchecked")
+    private void registerOptional(String className) {
+        try {
+            registerPlugin((Class<? extends com.getcapacitor.Plugin>) Class.forName(className));
+        } catch (Throwable ignored) {
+        }
     }
 
     private void onBack() {

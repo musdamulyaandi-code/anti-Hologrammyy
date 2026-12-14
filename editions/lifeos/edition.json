@@ -66,6 +66,7 @@
       "kokpit.js",
       "rutin.js",
       "kunci.js",
+      "lite.js",
       "compact.js"
     ],
     "head": [
@@ -80,5 +81,6 @@
     "com.android.alarm.permission.SET_ALARM"
   ],
   "recorder": true,
-  "uninstallGuard": true
+  "uninstallGuard": true,
+  "lockLite": true
 }

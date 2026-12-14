@@ -510,14 +510,30 @@
       });
     } catch (e) { planSig = ''; }
   }
-  function addCheckin(text, via) {
+  // at: waktu laporan asli (mis. dikirim dari layar kunci saat aplikasi tertutup), supaya jeda dihitung tepat.
+  function addCheckin(text, via, at) {
     if (!Array.isArray(appState.checkins)) appState.checkins = [];
-    const t = now();
-    appState.checkins.push({ id: 'ck_' + t, date: today(), time: hhmm(t), label: '', note: text, hectic: !!(appState.hectic && appState.hectic.on), via: via || '', media: [] });
+    const t = at && at <= now() + 60000 ? at : now();
+    let id = 'ck_' + t;
+    while (appState.checkins.some(c => c && c.id === id)) id = 'ck_' + (+id.slice(3) + 1);
+    appState.checkins.push({ id, date: ymd(new Date(t)), time: hhmm(t), label: '', note: text, hectic: !!(appState.hectic && appState.hectic.on), via: via || '', media: [] });
     save(); planSoon(); paint();
     try { AH().refresh(); } catch (e) { }
     try { renderLogsAndCalendar(); } catch (e) { }
-    toast('📍 Posisi tercatat ' + fmt(t) + (via === 'notif' ? ' dari notifikasi' : ''));
+    if (via !== 'lite') toast('📍 Posisi tercatat ' + fmt(t) + (via === 'notif' ? ' dari notifikasi' : ''));
+  }
+  // Untuk layar kunci (lite.js): pengingat jeda yang dijadwalkan ulang oleh Android setelah lapor dari layar kunci.
+  function gapPlan() {
+    const d = today(), t = now(), c = rules();
+    if (!active() || !opened(d) || closed(d)) return null;
+    const lim = limitAt(d, t, null), T = appState.activeTimer, k = K(), rem = [];
+    if (lim === c.gap) {
+      const w1 = Math.max(1, lim - 10), w2 = Math.max(1, lim - 5);
+      rem.push([w1, NID.w1, '⏳ Jeda ' + w1 + ' menit', 'Mulai sesi atau lapor posisi. ' + (lim - w1) + ' menit lagi dihitung pelanggaran.', 0, 1]);
+      rem.push([w2, NID.w2, '⚠️ Jeda ' + w2 + ' menit', (lim - w2) + ' menit lagi pelanggaran. Lapor posisi sekarang.', 1, 1]);
+    } else rem.push([Math.max(1, lim - 10), NID.w1, '🤒 Lapor posisi', 'Hari Pemulihan: lapor posisi sebelum {batas}.', 0, 1]);
+    rem.push([lim, NID.w3, '🚨 Jeda ' + lim + ' menit: pelanggaran', 'Buka LIFE OS. Kamu punya ' + c.appeal.min + ' menit untuk memilih.', 1, 0]);
+    return { ids: [NID.w1, NID.w2, NID.w3], lim, minBase: Math.max(k.sess ? k.sess.end : 0, T && T.endMs ? T.endMs : 0), until: atHM(d, c.closeBy), rem };
   }
 
   /* =================================================================== HP mati (bukti otomatis) */
@@ -1535,7 +1551,9 @@
   window.LO_KONTRAK = {
     appLock: appLocked, appOverride, lockOn, onHome: () => setTimeout(tick, 300), sysLocked, openSys, open: openSheet, share: (t, w, i) => share(t, w, i), paint,
     // Untuk sos.js: status kontrak dan kapan terakhir ada aktivitas hari ini.
-    state: () => { const d = today(), t = now(), g = active() && opened(d) ? gapInfo(d, t) : null; return { active: active(), work: active() && inWork(t), last: g ? g.last : 0, from: rules().work.from, to: rules().work.to }; },
+    state: () => { const d = today(), t = now(), g = active() && opened(d) ? gapInfo(d, t) : null; return { active: active(), work: active() && inWork(t), last: g ? g.last : 0, from: rules().work.from, to: rules().work.to, opened: !!opened(d), closed: !!closed(d), lim: g ? limitAt(d, g.last, null) : 0, closeBy: atHM(d, rules().closeBy) }; },
+    // Untuk lite.js (layar kunci): lapor posisi dengan waktu asli, dan rencana pengingat jeda.
+    checkin: (text, via, at) => addCheckin(text, via, at), gapPlan,
     // Untuk rutin.js: jadwal shalat, status hari, dan pelanggaran Zona Rumah.
     api: {
       prayer: d => { const r = rules().rev || DEF.rev; return prayer(d, +r.lat || DEF.rev.lat, +r.lng || DEF.rev.lng); },
