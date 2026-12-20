@@ -141,7 +141,14 @@
     const ck = ((s.checkins || []).filter(c => c && c.date === d).slice(-1)[0]) || null;
     if (ck) n.note = clip((ck.label || '') + (ck.label && ck.note ? ': ' : '') + (ck.note || ''), 70);
     n.next = clip((($('abcTarget') || {}).value || '').trim(), 90);
-    return { d, now: n, rutin: I.rutin, todo: I.todo, dl: I.dl };
+    // Sorotan pilihan pengguna (1.4.0): Layar Lite ikut membesarkan bagian yang sama kalau diizinkan.
+    let so = null, ak = null;
+    try { if (window.LO_SOROT) { so = LO_SOROT.conf(); ak = LO_SOROT.nextAction(); } } catch (e) { }
+    return {
+      d, now: n, rutin: I.rutin, todo: I.todo, dl: I.dl,
+      sorot: so && so.lite ? { t: so.t, size: so.size } : null,
+      aksi: ak ? { text: clip(ak.text, 140), k: clip(ak.k, 60) } : null
+    };
   }
   function snapshot() {
     const I = info();

@@ -63,16 +63,22 @@ async function appShot({ theme = 'lo-compact', font = 'compact', onboarded = tru
 async function startFocus(page, target) {
   await page.evaluate(() => { try { AH18.setTab('fokus', { force: true, restore: false, quiet: true }); } catch (e) { } });
   await wait(300);
-  await page.fill('#abcTarget', target);
-  await page.click('#startBtn');
+  // Di beranda ringkas (1.4.0) Kokpit tersembunyi sampai dibuka, jadi target diisi lewat skrip.
+  await page.evaluate(t => {
+    const el = document.getElementById('abcTarget');
+    el.value = t; el.dispatchEvent(new Event('input', { bubbles: true }));
+    document.getElementById('startBtn').click();
+  }, target);
   await wait(800);
 }
+// Beranda ringkas: Sorotan (jam & tugas berjalan) ada di atas; beranda lengkap: Kokpit di tengah.
+const SHOW_RUN = "(document.documentElement.classList.contains('lm') ? window.scrollTo(0, 0) : document.getElementById('phase2View').scrollIntoView({ block: 'center', behavior: 'instant' }))";
 
 const SHOTS = [
   { file: '1-sambutan', title: 'Rencana jadi langkah nyata', sub: 'Sistem kerja pribadi: fokus, lapor, anti macet.', opt: { onboarded: false } },
   {
     file: '2-fokus', title: 'Fokus dulu, sisanya nanti', sub: 'Satu aksi kecil, timer jalan, alarm tetap bunyi.',
-    opt: { setup: async p => { await startFocus(p, 'Tulis 1 halaman draf laporan bagian pembuka'); await p.evaluate(() => document.getElementById('phase2View').scrollIntoView({ block: 'center', behavior: 'instant' })); } }
+    opt: { setup: async p => { await startFocus(p, 'Tulis 1 halaman draf laporan bagian pembuka'); await p.evaluate(SHOW_RUN); } }
   },
   {
     file: '3-lapor', title: 'Selesai sesi? Wajib lapor', sub: 'Jujur pada progres, bukan sekadar sibuk.',
@@ -82,7 +88,7 @@ const SHOTS = [
       if (p.clock) await p.clock.fastForward('19:59');
       else await p.evaluate(() => { appState.activeTimer.endMs = Date.now() + 500; saveState(); });
       await wait(2600);
-      await p.evaluate(() => { try { stopBell && stopBell(); } catch (e) { } const v = document.getElementById('phase3View'); v && v.scrollIntoView({ block: 'start', behavior: 'instant' }); window.scrollBy({ top: -78, behavior: 'instant' }); });
+      await p.evaluate(() => { try { stopBell && stopBell(); } catch (e) { } try { window.LO_SOROT && document.documentElement.classList.contains('lm') && LO_SOROT.openRow('kokpit'); } catch (e) { } const v = document.getElementById('phase3View'); v && v.scrollIntoView({ block: 'start', behavior: 'instant' }); window.scrollBy({ top: -78, behavior: 'instant' }); });
     } }
   },
   {
@@ -109,7 +115,7 @@ const SHOTS = [
   },
   {
     file: '6-gelap', title: 'Tenang dipakai malam hari', sub: 'Lima gaya premium, ganti kapan saja.',
-    opt: { theme: 'lo-compact-malam', setup: async p => { await startFocus(p, 'Rangkum bab 3 dalam 1 halaman'); await p.evaluate(() => document.getElementById('phase2View').scrollIntoView({ block: 'center', behavior: 'instant' })); } }
+    opt: { theme: 'lo-compact-malam', setup: async p => { await startFocus(p, 'Rangkum bab 3 dalam 1 halaman'); await p.evaluate(SHOW_RUN); } }
   },
   {
     file: '7-gaya', title: 'Pilih gayamu sendiri', sub: 'Tanpa akun, tanpa iklan, bisa offline.',

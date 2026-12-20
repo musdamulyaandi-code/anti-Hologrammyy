@@ -137,7 +137,7 @@ jobs:
           cat > notes.md <<EOF
           ## ✨ LIFE OS : ANTI MACET v${V}
 
-          Edisi untuk dijual di Google Play. Isinya bersih (hanya contoh umum), lima gaya premium (bawaan: Compact), kartu layar kunci + Layar Lite, layar sambutan, dan halaman Tentang & Privasi.
+          Edisi untuk dijual di Google Play. Isinya bersih (hanya contoh umum), lima gaya premium (bawaan: Compact dengan beranda ringkas + Sorotan yang bisa dipilih dan diperbesar), kartu layar kunci + Layar Lite, layar sambutan, dan halaman Tentang & Privasi.
 
           ### File
           - **${APK}**: pasang langsung di HP untuk mencoba (bisa berdampingan dengan ANTI-HOLOGRAM).

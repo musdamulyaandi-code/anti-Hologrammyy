@@ -121,6 +121,7 @@
   P.rocket = p('M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09zM12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2zM9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5');
   P.car = p('M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2M9 17h6') + c(7, 17, 2) + c(17, 17, 2);
   P.phone = r(5, 2, 14, 20, 2) + p('M12 18h.01');
+  P.maxi = p('M15 3h6v6') + p('M9 21H3v-6') + p('M21 3l-7 7') + p('M3 21l7-7');
   P.utensils = p('M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7');
   P.droplet = p('M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z');
   P.globe = c(12, 12, 10) + p('M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20');
@@ -339,6 +340,7 @@
     ['laporan', 'Copy laporan hari ini', 'copy', 'sistem', { fn: fn('copyDailyReport') }],
     ['backup', 'Backup', 'save', 'sistem', { fn: function () { if (typeof window.openBackupPanel === 'function') openBackupPanel(); else fn('exportJsonBackup')(); } }],
     ['import', 'Import JSON', 'upload', 'sistem', { fn: function () { var i = $('heroRestore'); if (i) i.click(); } }],
+    ['sorotan', 'Sorotan & beranda', 'maxi', 'sistem', { fn: lo('LO_SOROT', 'pick') }],
     ['layarkunci', 'Layar kunci', 'phone', 'sistem', { fn: lo('LO_LITE', 'open') }],
     ['apps', 'Aplikasi HP', 'grid', 'sistem', { fn: function () { var b = document.querySelector('#appHead .hd-acts [aria-label="Aplikasi lain"]'); if (b) b.click(); else toast('Laci aplikasi hanya ada di versi APK.'); } }],
     ['auditnp', 'Audit nyata / palsu', 'audit', 'sistem', { fn: fn('openAuditModal') }],
@@ -353,6 +355,7 @@
   function go(id) {
     var el = $(id); if (!el) return null;
     var tg = el.closest('[data-tg]'); if (tg) tab(tg.dataset.tg);
+    if (window.LO_SOROT && LO_SOROT.reveal) LO_SOROT.reveal(id);
     if (el.classList.contains('is-collapsed') && window.AH18) AH18.toggleCard(el, true);
     mark(id);
     setTimeout(function () { try { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { } }, 60);
@@ -360,7 +363,7 @@
   }
   function clickIn(sel, card) {
     var b = document.querySelector(sel);
-    if (b) { var tg = b.closest('[data-tg]'); if (tg) tab(tg.dataset.tg); var cd = b.closest('.card.is-collapsed'); if (cd && window.AH18) AH18.toggleCard(cd, true); b.click(); return true; }
+    if (b) { var tg = b.closest('[data-tg]'); if (tg) tab(tg.dataset.tg); var oc = b.closest('.card'); if (oc && oc.id && window.LO_SOROT && LO_SOROT.reveal) LO_SOROT.reveal(oc.id); var cd = b.closest('.card.is-collapsed'); if (cd && window.AH18) AH18.toggleCard(cd, true); b.click(); return true; }
     if (card && $(card)) { go(card); toast('Buka dari kartu ini.'); return false; }
     toast('Fitur ini belum aktif. Atur dulu lewat kartunya.');
     return false;

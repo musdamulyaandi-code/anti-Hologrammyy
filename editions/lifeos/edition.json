@@ -54,6 +54,7 @@
       "rutin.css",
       "kunci.css",
       "compact.css",
+      "sorot.css",
       "zoom.css"
     ],
     "js": [
@@ -66,6 +67,7 @@
       "kokpit.js",
       "rutin.js",
       "kunci.js",
+      "sorot.js",
       "lite.js",
       "compact.js"
     ],

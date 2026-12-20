@@ -91,6 +91,18 @@ svg{display:block;flex:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .stale{margin:4px 16px 8px;padding:10px 14px;border-radius:16px;background:var(--card2);font-size:12.5px;line-height:1.45;color:var(--muted)}
 .void{margin:40px 24px;text-align:center;color:var(--muted);font-size:14px;line-height:1.55}
+.hero.big{padding:18px}
+.bnum{font-family:var(--disp);font-weight:600;font-size:76px;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:#fff;margin-top:10px}
+.hero.xb .bnum{font-size:96px}
+.btxt{font-family:var(--disp);font-size:26px;font-weight:700;line-height:1.22;color:#fff;margin-top:8px;word-break:break-word}
+.hero.xb .btxt{font-size:32px}
+.bbar{height:6px;border-radius:3px;background:rgba(255,255,255,.14);margin-top:12px;overflow:hidden}
+.bbar i{display:block;height:100%;border-radius:3px;background:var(--lime)}
+.bjeda{display:flex;align-items:baseline;gap:6px}
+.hero.big .hsub b{color:#fff;font-weight:800;font-variant-numeric:tabular-nums}
+.bjeda small{font-family:var(--disp);font-size:20px;font-weight:600;color:#B4B9E2}
+.btask{margin-top:12px;font-size:19px;font-weight:800;line-height:1.3;color:#fff;word-break:break-word}
+.hero.xb .btask{font-size:22px}
 </style>
 </head>
 <body>
@@ -194,7 +206,63 @@ svg{display:block;flex:none}
       '<circle class="arc" cx="32" cy="32" r="28.5" fill="none" stroke="#C8F65A" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + dash.toFixed(2) + ' ' + C.toFixed(2) + '" transform="rotate(-90 32 32)"' + (dash <= 0 ? ' visibility="hidden"' : '') + '/></svg>' +
       '<b style="font-size:' + (fs || 18) + 'px">' + esc(txt) + '</b></div>';
   }
+  // Sorotan dari aplikasi (Pilih yang diperbesar): bagian yang sama dibuat besar di sini.
+  function bigCard() {
+    var so = view.sorot, n = view.now, t = Date.now(); if (!so) return '';
+    var m = so.t, cls = 'hero big' + (so.size === 'xb' ? ' xb' : '');
+    if (m === 'auto') m = n.m === 'fokus' || n.m === 'lapor' ? 'sesi' : 'aksi';
+    var pos = '<button type="button" class="b b-lime" data-a="sheet" data-t="pos">' + ic('pin', 18) + 'Update posisi</button>';
+    var go = '<button type="button" class="b b-soft" data-a="open" data-aksi="fokus">' + ic('play', 15) + 'Mulai fokus</button>';
+    var a = view.aksi;
+    // jeda tetap terlihat walau yang diperbesar bagian lain
+    var gl = '';
+    if (m !== 'jeda' && n.gap && n.gap.last && n.m !== 'fokus') {
+      var gm = Math.max(0, Math.floor((t - n.gap.last) / 60000));
+      gl = '<div class="hsub"><b id="gapM">' + gm + '</b>/' + (n.gap.lim || 30) + ' m jeda tanpa laporan · Update terakhir ' + hm(n.gap.last) + (n.note ? ' · ' + esc(n.note) : '') + '</div>';
+    }
+    if (m === 'sesi') {
+      if (n.m === 'lapor' || (n.m === 'fokus' && n.endMs && t >= n.endMs)) return '';
+      if (n.m === 'fokus' && n.endMs) {
+        var left = Math.max(0, n.endMs - t), dur = n.dur || Math.max(left, 1);
+        return '<section class="' + cls + '" aria-label="Sedang dikerjakan"><div class="lbl">Sedang dikerjakan</div>' +
+          '<div class="bnum" id="bigCd">' + mmss(left) + '</div><div class="bbar"><i id="bigBar" style="width:' + ((1 - left / dur) * 100).toFixed(1) + '%"></i></div>' +
+          '<div class="btask">' + esc(n.target) + '</div><div class="hsub">Selesai ' + hm(n.endMs) + ' · alarm tetap bunyi</div>' +
+          '<div class="btns"><button type="button" class="b b-lime" data-a="open" data-aksi="selesai">' + ic('ccheck', 18) + 'Selesai &amp; lapor</button>' +
+          '<button type="button" class="b b-soft" data-a="sheet" data-t="tk">' + ic('zap', 16) + 'Tangkap</button></div></section>';
+      }
+      return '<section class="' + cls + '" aria-label="Jam"><div class="lbl">Belum ada sesi berjalan</div><div class="bnum" id="bigClk">' + clockTxt(t) + '</div>' +
+        (a ? '<div class="hsub">Berikutnya: ' + esc(a.text) + '</div>' : '') + gl + '<div class="btns">' + pos + go + '</div></section>';
+    }
+    if (m === 'aksi') {
+      return '<section class="' + cls + '" aria-label="Aksi berikutnya"><div class="lbl">' + esc(a ? a.k : 'Aksi berikutnya') + '</div>' +
+        '<div class="btxt">' + esc(a ? a.text : 'Belum ada aksi berikutnya') + '</div>' + gl +
+        (n.m === 'fokus' ? '' : '<div class="btns">' + go.replace('b b-soft', 'b b-lime') + pos.replace('b b-lime', 'b b-soft') + '</div>') + '</section>';
+    }
+    if (m === 'jeda') {
+      var g = n.gap; if (!g || !g.last) return '';
+      var mm = Math.max(0, Math.floor((t - g.last) / 60000)), lim = g.lim || 30;
+      return '<section class="' + cls + '" aria-label="Jeda tanpa laporan"><div class="lbl">Jeda tanpa laporan</div>' +
+        '<div class="bjeda"><span class="bnum" id="gapM">' + mm + '</span><small>/' + lim + ' m</small></div>' +
+        '<div class="bbar"><i style="width:' + Math.min(100, mm / lim * 100).toFixed(1) + '%"></i></div>' +
+        '<div class="hsub">Update terakhir ' + hm(g.last) + (n.note ? ' · ' + esc(n.note) : '') + '</div><div class="btns">' + pos + go + '</div></section>';
+    }
+    if (m === 'rutin') {
+      var R = view.rutin, r = R && R.rows ? R.rows.filter(function (x) { return !x.done; })[0] : null;
+      if (!R || view.stale) return '';
+      var lbl = 'Rutin · ' + R.label + (R.W ? ' ' + R.w + '/' + R.W : '');
+      if (!r) return '<section class="' + cls + '"><div class="lbl">' + esc(lbl) + '</div><div class="btxt">Rutin ' + esc(R.label.toLowerCase()) + ' beres</div></section>';
+      return '<section class="' + cls + '" aria-label="Rutin berikutnya"><div class="lbl">' + esc(lbl) + '</div><div class="btxt">' + esc(r.n) + '</div>' + (r.s ? '<div class="hsub">' + esc(r.s) + '</div>' : '') + gl +
+        '<div class="btns">' + (r.can ? '<button type="button" class="b b-lime" data-a="rt" data-id="' + esc(r.id) + '" aria-pressed="false">' + ic('check', 18, 2.6) + 'Centang</button>'
+          : '<button type="button" class="b b-lime" data-a="open" data-aksi="lo-rutin">' + ic('right', 18) + 'Buka di aplikasi</button>') + pos.replace('b b-lime', 'b b-soft') + '</div></section>';
+    }
+    // jam
+    var d = new Date(t);
+    return '<section class="' + cls + '" aria-label="Jam"><div class="lbl">' + ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'][d.getDay()] + ', ' + d.getDate() + ' ' + MON[d.getMonth()] + '</div>' +
+      '<div class="bnum" id="bigClk">' + clockTxt(t) + '</div>' + (a ? '<div class="hsub">Berikutnya: ' + esc(a.text) + '</div>' : '') + gl + '<div class="btns">' + pos + go + '</div></section>';
+  }
+  function clockTxt(ms) { var x = new Date(ms); return pad(x.getHours()) + ':' + pad(x.getMinutes()); }
   function nowCard() {
+    var big = bigCard(); if (big) return big;
     var n = view.now, t = Date.now();
     var mode = n.m;
     if (mode === 'fokus' && n.endMs && t >= n.endMs) { mode = 'lapor'; n.since = n.endMs; }
@@ -312,6 +380,13 @@ svg{display:block;flex:none}
       }
     }
     if ((el = $('sinceM')) && n.since) el.textContent = String(Math.max(0, Math.floor((t - n.since) / 60000)));
+    if ((el = $('bigClk'))) { var ct = clockTxt(t); if (el.textContent !== ct) el.textContent = ct; }
+    if ((el = $('bigCd')) && n.endMs) {
+      if (t >= n.endMs) { render(); return; }
+      el.textContent = mmss(n.endMs - t);
+      var bb = $('bigBar'), du = n.dur || (n.endMs - t);
+      if (bb) bb.style.width = Math.max(0, Math.min(100, (1 - (n.endMs - t) / du) * 100)).toFixed(1) + '%';
+    }
   }
 
   /* ---------------------------------------------------------------- lembar isian */

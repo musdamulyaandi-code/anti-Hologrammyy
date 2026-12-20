@@ -1,6 +1,8 @@
 package com.antihologram.app;
 
+import android.app.Activity;
 import android.content.Intent;
+import android.view.WindowManager;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -61,6 +63,23 @@ public class AhLitePlugin extends Plugin {
             r.put("items", new JSArray());
         }
         call.resolve(r);
+    }
+
+    /** Sorotan layar penuh: layar tetap menyala selama dibuka. */
+    @PluginMethod
+    public void keepAwake(PluginCall call) {
+        Boolean on = call.getBoolean("on", true);
+        final boolean v = on != null && on;
+        final Activity a = getActivity();
+        if (a == null) {
+            call.reject("Aktivitas tidak ada");
+            return;
+        }
+        a.runOnUiThread(() -> {
+            if (v) a.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            else a.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        });
+        call.resolve();
     }
 
     @PluginMethod
