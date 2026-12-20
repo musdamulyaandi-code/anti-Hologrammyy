@@ -40,7 +40,7 @@
   function conf() {
     let c = {};
     try { c = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { c = {}; }
-    return { t: NAME[c.t] ? c.t : 'auto', size: c.size === 'xb' ? 'xb' : 'b', lite: c.lite !== false };
+    return { t: NAME[c.t] ? c.t : 'auto', size: c.size === 'xb' ? 'xb' : 'b', lite: c.lite !== false, lay: c.lay === 'satu' ? 'satu' : 'dua' };
   }
   function saveConf(c) { try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) { } }
   const minOn = () => { try { return localStorage.getItem(MIN) !== '0'; } catch (e) { return true; } };
@@ -52,15 +52,26 @@
   function nextAction() {
     const s = S(); if (!s) return null;
     const tg = (($('abcTarget') || {}).value || '').trim();
-    if (tg && !s.activeTimer && !s.pendingReport) return { kind: 'target', text: tg, k: 'Target di Kokpit' };
+    const cur = curTask(s);
+    // Saat laporan menunggu, kolom target = aksi yang akan dimulai sesudah lapor (bisa masih tugas tadi).
+    if (tg && !s.activeTimer) {
+      const same = !!s.pendingReport && tg.toLowerCase() === cur;
+      return { kind: 'target', text: tg, same, k: s.pendingReport ? (same ? 'Masih tugas tadi · ganti di laporan kalau mau yang lain' : 'Ditulis di laporan') : 'Target di Kokpit' };
+    }
+    return suggest(s, [cur]);
+  }
+  const curTask = s => String((s.activeTimer && s.activeTimer.target) || (s.pendingReport && s.pendingReport.target) || '').trim().toLowerCase();
+  // Saran dari to-do, jadwal hari ini, lalu langkah roadmap (selain teks di ex).
+  function suggest(s, ex) {
+    const same = x => { const v = String(x || '').trim().toLowerCase(); return !!v && ex.indexOf(v) >= 0; };
     const t = today();
-    const td = (s.todos || []).find(x => x && x.date === t && !x.done && x.st !== 'batal');
+    const td = (s.todos || []).find(x => x && x.date === t && !x.done && x.st !== 'batal' && !same(x.text));
     if (td) return { kind: 'todo', id: td.id, text: td.text, k: 'To-do hari ini' };
-    const sc = (s.scheduled || []).filter(x => x && x.date === t && !x.done && x.st !== 'batal').sort((a, b) => String(a.time).localeCompare(String(b.time)))[0];
-    if (sc) return { kind: 'sched', id: sc.id, text: sc.title + (sc.time ? ' (' + String(sc.time).replace(':', '.') + ')' : ''), k: 'Jadwal hari ini' };
+    const sc = (s.scheduled || []).filter(x => x && x.date === t && !x.done && x.st !== 'batal' && !same(x.title)).sort((a, b) => String(a.time).localeCompare(String(b.time)))[0];
+    if (sc) return { kind: 'sched', id: sc.id, val: sc.title, text: sc.title + (sc.time ? ' (' + String(sc.time).replace(':', '.') + ')' : ''), k: 'Jadwal hari ini' };
     try {
       const p = typeof getActiveProject === 'function' ? getActiveProject() : null;
-      if (p) { const pr = calcProjectProgress(p); if (pr.nextStep) return { kind: 'step', id: pr.nextStep.step.id, text: pr.nextStep.step.text, k: 'Langkah roadmap · ' + p.name }; }
+      if (p) { const pr = calcProjectProgress(p); if (pr.nextStep && !same(pr.nextStep.step.text)) return { kind: 'step', id: pr.nextStep.step.id, text: pr.nextStep.step.text, k: 'Langkah roadmap · ' + p.name }; }
     } catch (e) { }
     return null;
   }
@@ -102,7 +113,11 @@
     sprout: '<path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/>',
     chart: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
-    x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'
+    x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+    flame: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
+    gear: '<path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>',
+    arrow: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+    puzzle: '<path d="M15.39 4.39a1 1 0 0 0 1.68-.47 2.5 2.5 0 1 1 3.01 3.01 1 1 0 0 0-.47 1.68l1.68 1.68a2.4 2.4 0 0 1 0 3.42l-1.61 1.61a.98.98 0 0 1-.84.28c-.47-.07-.8-.48-.97-.92a2.5 2.5 0 1 0-3.21 3.21c.44.17.85.5.92.97a.98.98 0 0 1-.28.84l-1.61 1.61a2.4 2.4 0 0 1-3.42 0l-1.68-1.68a1 1 0 0 0-1.68.47 2.5 2.5 0 1 1-3.01-3.01 1 1 0 0 0 .47-1.68l-1.68-1.68a2.4 2.4 0 0 1 0-3.42l1.61-1.61a.98.98 0 0 1 .84-.28c.47.07.8.48.97.92a2.5 2.5 0 1 0 3.21-3.21c-.44-.17-.85-.5-.92-.97a.98.98 0 0 1 .28-.84l1.61-1.61a2.4 2.4 0 0 1 3.42 0z"/>'
   };
   const ic = (n, s, sw) => '<svg width="' + (s || 20) + '" height="' + (s || 20) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (sw || 2) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[n] + '</svg>';
 
@@ -143,6 +158,21 @@
     try { finishTimerEarly(); } catch (e) { }
     setTimeout(() => { render(); openRow('kokpit'); }, 150);
   }
+  // GRIND: form bawaan; nama tugas diisi dari sesi berjalan / aksi selanjutnya kalau kolomnya kosong.
+  function grind() {
+    closeFull();
+    try { window.openGrind(); } catch (e) { toast('GRIND belum siap'); return; }
+    const s = S(), T = s && (s.activeTimer || s.pendingReport), gt = $('gr_task');
+    if (gt && !gt.value.trim()) { const v = (T && T.target) || ((nextAction() || {}).text) || ''; if (v) gt.value = v; }
+  }
+  function useSug(el) {
+    const v = (el.getAttribute('data-t') || '').trim(), tg = $('abcTarget'); if (!tg || !v) return;
+    tg.value = v;
+    try { tg.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) { }
+    toast('Aksi selanjutnya: ' + v);
+    render(true);
+    openRow('kokpit');
+  }
   function capture() {
     try { AH18.setTab('capture', { restore: false }); } catch (e) { }
     try { if (!appState.activeQcTab || appState.activeQcTab === 'cashflow') selectQcTab('penting'); } catch (e) { }
@@ -152,6 +182,12 @@
     const s = S();
     switch (a) {
       case 'pick': openPick(); break;
+      case 'grind': grind(); break;
+      case 'cltick': { try { window.clTick(+el.getAttribute('data-i')); } catch (e) { } setTimeout(() => render(true), 40); break; }
+      case 'clnew': openRow('kokpit'); setTimeout(() => { try { window.clToggle(); } catch (e) { } }, 160); break;
+      case 'clmore': openRow('kokpit'); break;
+      case 'todo': openRow('todo'); break;
+      case 'usesug': useSug(el); break;
       case 'full': openFull(); break;
       case 'exit': closeFull(); break;
       case 'start': startAction(nextAction()); break;
@@ -279,6 +315,83 @@
     return { m, dark: b.dark, html: head(c, m, b.dark, full) + b.html };
   }
 
+  /* ------------------------------------------------------------------ beranda 2 bagian (1.4.1)
+     Atas: tugas yang sedang berjalan + timer + pecahan checklist + GRIND.
+     Bawah: AKSI SELANJUTNYA, besar, kapital, kartu terang menyala supaya tidak terlewat. */
+  const hb = () => '<span class="lm-hb"><button type="button" class="lm-ib" data-ls="pick" aria-label="Atur beranda dan sorotan">' + ic('gear', 18) + '</button>' +
+    '<button type="button" class="lm-ib" data-ls="full" aria-label="Layar penuh">' + ic('maxi', 19) + '</button></span>';
+  const head2 = k => '<div class="lm-head lm-head2"><span class="lm-k">' + esc(k) + '</span>' + hb() + '</div>';
+  const pill = (a, label, icon, cls, extra) => '<button type="button" class="lm-pill ' + (cls || '') + '" data-ls="' + a + '"' + (extra || '') + '>' + ic(icon, 16, 2.3) + '<span>' + esc(label) + '</span></button>';
+  // Pecahan checklist tugas berjalan: yang belum selesai, paling banyak 3, bisa langsung dicentang.
+  function clHtml(T) {
+    const L = (T && T.checklist) || [];
+    const grindB = pill('grind', 'Macet? GRIND', 'flame', 'lm-grind', ' aria-label="Macet? GRIND tugas ini"');
+    if (!L.length) return '<div class="lm-tools">' + pill('clnew', 'Pecah jadi checklist', 'puzzle', 'lm-pl') + grindB + '</div>';
+    const leaf = i => !L[i + 1] || L[i + 1].lvl <= L[i].lvl;
+    const desc = i => { const o = []; for (let j = i + 1; j < L.length && L[j].lvl > L[i].lvl; j++) if (leaf(j)) o.push(j); return o; };
+    let leaves = 0, done = 0; const open = [];
+    L.forEach((it, i) => {
+      const d = leaf(i) ? !!it.done : desc(i).every(j => L[j].done);
+      if (leaf(i)) { leaves++; if (it.done) done++; }
+      if (!d) open.push(i);
+    });
+    const show = open.slice(0, 3), more = open.length - show.length;
+    return '<div class="lm-cl"><div class="lm-cl-h"><button type="button" class="lm-cl-hl" data-ls="clmore" aria-label="Lihat semua langkah checklist">Checklist · ' + done + '/' + leaves + (more > 0 ? ' · +' + more + ' lagi' : '') + '</button>' + grindB + '</div>' +
+      (show.length ? show.map(i => '<button type="button" class="lm-cl-i lv' + (L[i].lvl || 0) + '" data-ls="cltick" data-i="' + i + '" aria-label="Centang: ' + esc(L[i].text) + '"><span class="lm-cb" aria-hidden="true"></span><span class="lm-ct">' + esc(L[i].text) + '</span></button>').join('')
+        : '<div class="lm-cl-done">' + ic('check', 16, 2.6) + ' Semua langkah selesai</div>') + '</div>';
+  }
+  function nowHtml() {
+    const s = S(), t = Date.now(), T = s.activeTimer, pr = s.pendingReport;
+    if (T && T.endMs) {
+      const dur = (+T.durationSec || 0) * 1000 || Math.max(T.endMs - t, 1), left = Math.max(0, T.endMs - t), pct = Math.max(0, Math.min(100, (1 - left / dur) * 100));
+      return {
+        dark: true, html: '<div class="lm-head lm-head2 lm-head-t"><div class="lm-num lm-timer" data-lv="cd" data-end="' + T.endMs + '" data-dur="' + dur + '">' + mmss(left) + '</div>' + hb() + '</div>' +
+          '<div class="lm-bar" role="progressbar" aria-label="Sesi berjalan" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(pct) + '"><i data-lv="bar" style="width:' + pct.toFixed(1) + '%"></i></div>' +
+          '<div class="lm-k lm-k-run">Sedang dikerjakan · selesai ' + hm(T.endMs) + '</div>' +
+          '<h1 class="lm-task">' + esc(T.target || 'Sesi fokus') + '</h1>' +
+          clHtml(T) +
+          '<div class="lm-acts">' + btn('finish', 'Selesai & lapor', 'ccheck', 'lm-lime') + sq('capture', 'Tangkap pikiran yang lewat', 'zap') + '</div>'
+      };
+    }
+    if (pr) {
+      return {
+        dark: true, html: head2('Waktunya lapor') + '<h1 class="lm-big">Sesi selesai</h1>' +
+          '<div class="lm-sub">' + esc(pr.target || 'Sesi fokus') + ' · sejak ' + hm(pendSince(pr)) + '</div>' +
+          '<div class="lm-acts">' + btn('report', 'Isi laporan', 'pencil', 'lm-lime') + '</div>'
+      };
+    }
+    return {
+      dark: false, html: head2('Belum ada sesi berjalan') + '<div class="lm-num lm-clock" data-lv="clock">' + clock(t) + '</div>' +
+        '<div class="lm-sub">Mulai dari aksi selanjutnya di bawah.</div>' +
+        '<div class="lm-tools">' + pill('grind', 'Macet? GRIND', 'flame', 'lm-grind', ' aria-label="Macet? GRIND aksi selanjutnya"') + '</div>'
+    };
+  }
+  function nextHtml() {
+    const s = S(), na = nextAction(), run = !!s.activeTimer, pr = !!s.pendingReport;
+    const k = '<div class="lm-nx-k">' + ic('arrow', 18, 2.6) + 'Aksi selanjutnya</div>';
+    if (!na) {
+      return {
+        empty: true, html: k + '<h1 class="lm-nx-t">Belum ada aksi selanjutnya</h1>' +
+          '<div class="lm-nx-s">' + (pr ? 'Tulis di laporan supaya langsung jalan setelah lapor.' : 'Tulis satu aksi fisik kecil, atau tambah to-do hari ini.') + '</div>' +
+          '<div class="lm-acts">' + (run ? btn('todo', 'Tambah to-do', 'checks', 'lm-go') : btn('write', pr ? 'Tulis di laporan' : 'Tulis aksi selanjutnya', 'pencil', 'lm-go')) + '</div>'
+      };
+    }
+    let acts, sug = '';
+    const use = x => ' data-t="' + esc(x.val || x.text) + '"';
+    if (pr && na.kind === 'target') {
+      acts = btn('write', 'Ubah di laporan', 'pencil', 'lm-go');
+      const sg = suggest(s, [curTask(s), na.text.toLowerCase()]);
+      if (sg) sug = '<div class="lm-nx-sug"><span><b>Saran:</b> ' + esc(sg.text) + '</span><button type="button" class="lm-pill lm-pl" data-ls="usesug"' + use(sg) + '>Pakai</button></div>';
+    } else if (pr) acts = btn('usesug', 'Pakai sebagai aksi selanjutnya', 'check', 'lm-go', use(na)) + sq('write', 'Tulis sendiri di laporan', 'pencil');
+    else if (run) acts = na.id ? sq('manage', 'Kelola atau lewati item ini', 'skip') : '';
+    else acts = startBtn() + (na.id ? sq('manage', 'Kelola atau lewati item ini', 'skip') : sq('write', 'Ubah aksi selanjutnya', 'pencil'));
+    return {
+      empty: false, html: k + '<h1 class="lm-nx-t">' + esc(na.text) + '</h1>' +
+        '<div class="lm-nx-s">' + esc(run ? 'Setelah sesi ini · ' + na.k : pr && na.kind !== 'target' ? 'Saran: ' + na.k + ' · belum diisi di laporan' : na.k) + '</div>' +
+        sug + '<div class="lm-acts">' + acts + '</div>'
+    };
+  }
+
   /* ------------------------------------------------------------------ baris ringkas */
   const ROWS = [
     { id: 'kontrak', card: 'lokCard', icon: 'shield', title: 'Kontrak', ord: 10, pick: 'jeda' },
@@ -371,15 +484,18 @@
     H.classList.toggle('lm', active());
     if (!active()) { paintRows(); return; }
     if (!ensureRows()) return;
-    const c = conf(), o = sorotHtml(false), top = $('lmTop');
+    const c = conf(), two = c.lay === 'dua', top = $('lmTop');
+    const o = two ? null : sorotHtml(false), nw = two ? nowHtml() : null, nx = two ? nextHtml() : null;
     const d = new Date(), hx = (() => { try { return window.AH19 && AH19.hectic && AH19.hectic(); } catch (e) { return false; } })();
-    const sig = o.html + '|' + c.size + '|' + o.dark + '|' + hx + '|' + d.getDate();
+    const sig = (two ? nw.html + '|' + nw.dark + '|' + nx.html : o.html + '|' + o.dark) + '|' + c.size + '|' + hx + '|' + d.getDate();
     if (force || sig !== lastSig) {
       lastSig = sig;
-      top.className = 'lm-top lm-' + c.size;
+      top.className = 'lm-top lm-' + c.size + (two ? ' lm-two' : '');
       top.innerHTML = '<div class="lm-date"><span data-lv="date">' + DAYL[d.getDay()] + ', ' + d.getDate() + ' ' + MONL[d.getMonth()] + ' · <span data-lv="clk">' + hm(d.getTime()) + '</span></span>' +
         (hx ? '<button type="button" class="lm-hx" data-ls="pos">Hectic · lapor posisi</button>' : '') + '</div>' +
-        '<div class="lm-card' + (o.dark ? ' lm-dark' : '') + '" data-m="' + o.m + '">' + o.html + '</div>';
+        (two ? '<div class="lm-card lm-now' + (nw.dark ? ' lm-dark' : '') + '" data-m="now">' + nw.html + '</div>' +
+          '<div class="lm-card lm-nx' + (nx.empty ? ' lm-empty' : '') + '" data-m="next">' + nx.html + '</div>'
+          : '<div class="lm-card' + (o.dark ? ' lm-dark' : '') + '" data-m="' + o.m + '">' + o.html + '</div>');
     }
     if (Date.now() - finishArm < 3000) document.querySelectorAll('[data-ls="finish"] .lm-lbl').forEach(l => { l.textContent = 'Ketuk lagi untuk selesai'; });
     paintRows();
@@ -448,7 +564,10 @@
   let draft = null;
   function paintPick() {
     const b = $('lmPickBody'); if (!b || !draft) return;
-    b.innerHTML = '<div class="lm-opts" role="radiogroup" aria-label="Yang diperbesar">' + TYPES.map(t =>
+    b.innerHTML = '<div class="lm-prow"><span>Beranda</span><div class="lm-seg" role="group" aria-label="Tata letak beranda">' +
+      [['dua', '2 bagian'], ['satu', '1 sorotan']].map(x => '<button type="button" aria-pressed="' + (draft.lay === x[0]) + '" data-pk="lay" data-v="' + x[0] + '">' + x[1] + '</button>').join('') + '</div></div>' +
+      '<div class="lm-pnote">' + (draft.lay === 'dua' ? '2 bagian: atas = tugas berjalan, timer, checklist, GRIND; bawah = AKSI SELANJUTNYA. Pilihan di bawah ini untuk layar penuh dan Layar Lite.' : '1 sorotan: satu kartu besar sesuai pilihan di bawah.') + '</div>' +
+      '<div class="lm-opts" role="radiogroup" aria-label="Yang diperbesar">' + TYPES.map(t =>
       '<button type="button" class="lm-opt" role="radio" aria-checked="' + (draft.t === t[0]) + '" data-pk="t" data-v="' + t[0] + '">' +
       '<span class="lm-radio" aria-hidden="true"></span><span class="lm-ot"><b>' + esc(t[1]) + (t[0] === 'auto' ? ' <em>disarankan</em>' : '') + '</b><span>' + esc(t[2]) + '</span></span></button>').join('') + '</div>' +
       '<div class="lm-prow"><span>Ukuran</span><div class="lm-seg" role="group" aria-label="Ukuran">' +
@@ -460,7 +579,7 @@
   function closePick() { const m = $('lmPick'); if (!m || !m.classList.contains('open')) return false; m.classList.remove('open'); return true; }
   function openPick(pre) {
     const c = conf();
-    draft = { t: pre && NAME[pre] ? pre : c.t, size: c.size, lite: c.lite, min: minOn() };
+    draft = { t: pre && NAME[pre] ? pre : c.t, size: c.size, lite: c.lite, min: minOn(), lay: c.lay };
     let m = $('lmPick');
     if (!m) {
       m = document.createElement('div');
@@ -473,14 +592,14 @@
         const b = e.target.closest && e.target.closest('[data-pk]'); if (!b) return;
         const k = b.getAttribute('data-pk'), v = b.getAttribute('data-v');
         if (k === 'close') { closePick(); return; }
-        if (k === 't' || k === 'size') draft[k] = v;
+        if (k === 't' || k === 'size' || k === 'lay') draft[k] = v;
         else if (k === 'lite' || k === 'min') draft[k] = !draft[k];
         else if (k === 'save') {
-          saveConf({ t: draft.t, size: draft.size, lite: draft.lite });
+          saveConf({ t: draft.t, size: draft.size, lite: draft.lite, lay: draft.lay });
           try { localStorage.setItem(MIN, draft.min ? '1' : '0'); } catch (x) { }
           closePick(); render(true);
           try { if (window.LO_LITE) LO_LITE.push(true); } catch (x) { }
-          toast(draft.min ? 'Sorotan: ' + NAME[draft.t] : 'Beranda lengkap dipakai lagi');
+          toast(!draft.min ? 'Beranda lengkap dipakai lagi' : draft.lay === 'dua' ? 'Beranda 2 bagian' : 'Sorotan: ' + NAME[draft.t]);
           return;
         }
         paintPick();
@@ -568,6 +687,6 @@
 
   window.LO_SOROT = {
     conf, nextAction, mode: () => mode(conf()), pick: openPick, full: openFull, render, openRow, reveal,
-    _t: { body, rowStatus, ROWS, TYPES, gapInfo }
+    _t: { body, rowStatus, ROWS, TYPES, gapInfo, nowHtml, nextHtml }
   };
 })();

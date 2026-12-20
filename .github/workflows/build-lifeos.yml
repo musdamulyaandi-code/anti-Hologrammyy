@@ -50,6 +50,8 @@ jobs:
         run: |
           V=$(tr -d ' \r\n' < editions/lifeos/VERSION)
           echo "version=$V" >> "$GITHUB_OUTPUT"
+          # editions/lifeos/APK_ONLY ada = rilis uji coba: hanya APK (tanpa AAB & aset Play Store)
+          if [ -f editions/lifeos/APK_ONLY ]; then echo "apkonly=true" >> "$GITHUB_OUTPUT"; else echo "apkonly=false" >> "$GITHUB_OUTPUT"; fi
           echo "LIFE OS $V, build #${{ github.run_number }}" | tee "$RUNNER_TEMP/build.log"
 
       - name: Pasang Capacitor
@@ -72,7 +74,9 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease bundleRelease --no-daemon 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+          TASKS="assembleRelease bundleRelease"
+          [ "${{ steps.ver.outputs.apkonly }}" = "true" ] && TASKS="assembleRelease"
+          ./gradlew $TASKS --no-daemon 2>&1 | tee -a "$RUNNER_TEMP/build.log"
 
       - name: Cek isi build (target SDK, izin, library native)
         run: |
@@ -103,10 +107,12 @@ jobs:
             "$BT/apksigner" sign --ks signing/release.p12 --ks-type PKCS12 --ks-key-alias antihologram \
               --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD --out "$APK" aligned.apk
             "$BT/apksigner" verify --print-certs "$APK"
-            cp android/app/build/outputs/bundle/release/app-release.aab "$AAB"
-            jarsigner -storetype PKCS12 -keystore signing/release.p12 \
-              -storepass:env KEYSTORE_PASSWORD -keypass:env KEYSTORE_PASSWORD "$AAB" antihologram
-            jarsigner -verify "$AAB" | tail -n 2
+            if [ "${{ steps.ver.outputs.apkonly }}" != "true" ]; then
+              cp android/app/build/outputs/bundle/release/app-release.aab "$AAB"
+              jarsigner -storetype PKCS12 -keystore signing/release.p12 \
+                -storepass:env KEYSTORE_PASSWORD -keypass:env KEYSTORE_PASSWORD "$AAB" antihologram
+              jarsigner -verify "$AAB" | tail -n 2
+            fi
           } 2>&1 | tee -a "$RUNNER_TEMP/build.log"
           echo "apk=$APK" >> "$GITHUB_OUTPUT"
           echo "aab=$AAB" >> "$GITHUB_OUTPUT"
@@ -115,6 +121,7 @@ jobs:
 
       - name: Buat aset Play Store (screenshot & feature graphic)
         id: store
+        if: steps.ver.outputs.apkonly != 'true'
         continue-on-error: true
         run: |
           {
@@ -133,16 +140,22 @@ jobs:
           APK: ${{ steps.sign.outputs.apk }}
           AAB: ${{ steps.sign.outputs.aab }}
           SHA: ${{ steps.sign.outputs.sha }}
+          APKONLY: ${{ steps.ver.outputs.apkonly }}
         run: |
+          if [ "$APKONLY" = "true" ]; then
+            FILELIST="- **${APK}**: rilis uji coba, hanya APK untuk dipasang langsung di HP (belum ada AAB dan aset Play Store)."
+          else
+            FILELIST="- **${APK}**: pasang langsung di HP untuk mencoba (bisa berdampingan dengan ANTI-HOLOGRAM).
+          - **${AAB}**: file untuk diunggah ke Google Play Console.
+          - **LIFE-OS-aset-play-store.zip**: 7 screenshot ponsel, feature graphic, dan ikon 512 px."
+          fi
           cat > notes.md <<EOF
           ## ✨ LIFE OS : ANTI MACET v${V}
 
-          Edisi untuk dijual di Google Play. Isinya bersih (hanya contoh umum), lima gaya premium (bawaan: Compact dengan beranda ringkas + Sorotan yang bisa dipilih dan diperbesar), kartu layar kunci + Layar Lite, layar sambutan, dan halaman Tentang & Privasi.
+          Edisi untuk dijual di Google Play. Isinya bersih (hanya contoh umum), lima gaya premium (bawaan: Compact dengan beranda 2 bagian: tugas berjalan di atas, AKSI SELANJUTNYA terang di bawah), kartu layar kunci + Layar Lite, layar sambutan, dan halaman Tentang & Privasi.
 
           ### File
-          - **${APK}**: pasang langsung di HP untuk mencoba (bisa berdampingan dengan ANTI-HOLOGRAM).
-          - **${AAB}**: file untuk diunggah ke Google Play Console.
-          - **LIFE-OS-aset-play-store.zip**: 7 screenshot ponsel, feature graphic, dan ikon 512 px.
+          ${FILELIST}
 
           ID aplikasi: \`id.lifeos.antimacet\` · target Android 16 (API 36) · versionCode ${{ github.run_number }}
 
@@ -150,8 +163,11 @@ jobs:
 
           _Build #${{ github.run_number }} dari commit ${GITHUB_SHA::7}._
           EOF
-          FILES=("$APK" "$AAB")
-          [ -f LIFE-OS-aset-play-store.zip ] && FILES+=(LIFE-OS-aset-play-store.zip)
+          FILES=("$APK")
+          if [ "$APKONLY" != "true" ]; then
+            FILES+=("$AAB")
+            [ -f LIFE-OS-aset-play-store.zip ] && FILES+=(LIFE-OS-aset-play-store.zip)
+          fi
           if gh release view "$T" >/dev/null 2>&1; then
             gh release upload "$T" "${FILES[@]}" --clobber
             gh release edit "$T" --notes-file notes.md
