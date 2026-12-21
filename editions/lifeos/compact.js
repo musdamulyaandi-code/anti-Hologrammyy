@@ -122,6 +122,7 @@
   P.car = p('M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2M9 17h6') + c(7, 17, 2) + c(17, 17, 2);
   P.phone = r(5, 2, 14, 20, 2) + p('M12 18h.01');
   P.maxi = p('M15 3h6v6') + p('M9 21H3v-6') + p('M21 3l-7 7') + p('M3 21l7-7');
+  P.send = p('M14.54 21.69a.5.5 0 0 0 .94-.03l6.5-19a.5.5 0 0 0-.64-.63l-19 6.5a.5.5 0 0 0-.02.93l7.93 3.18a2 2 0 0 1 1.11 1.11z') + p('m21.85 2.15-10.94 10.94');
   P.utensils = p('M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7');
   P.droplet = p('M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z');
   P.globe = c(12, 12, 10) + p('M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20');
@@ -337,6 +338,7 @@
     ['sd', 'Starting Day', 'sunrise', 'jejak', { fn: lo('LO_REFLEKSI', 'openSD') }],
     ['vomit', 'Jurnal VOMIT', 'bookopen', 'jejak', { fn: lo('LO_REFLEKSI', 'openVM') }],
     ['rekapref', 'Rekap refleksi', 'archive', 'jejak', { fn: lo('LO_REFLEKSI', 'openRekap') }],
+    ['bawaai', 'Bawa ke AI', 'send', 'jejak', { fn: lo('LO_JEMBATAN', 'open') }],
     ['laporan', 'Copy laporan hari ini', 'copy', 'sistem', { fn: fn('copyDailyReport') }],
     ['backup', 'Backup', 'save', 'sistem', { fn: function () { if (typeof window.openBackupPanel === 'function') openBackupPanel(); else fn('exportJsonBackup')(); } }],
     ['import', 'Import JSON', 'upload', 'sistem', { fn: function () { var i = $('heroRestore'); if (i) i.click(); } }],

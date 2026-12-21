@@ -681,6 +681,6 @@
     setInterval(paint, 30000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) paint(); });
   }
-  window.LO_REFLEKSI = { openSD, openVM, openRekap, paint, sdText, R, activity, _t: { keywords, words, finishSD, flushDump, bannerHtml, rekapSD, rekapVM, aiText, leftovers, weekStart } };
+  window.LO_REFLEKSI = { openSD, openVM, openRekap, paint, sdText, R, activity, _t: { keywords, words, finishSD, flushDump, bannerHtml, rekapSD, rekapVM, aiText, leftovers, weekStart, Q, VQ, ACT } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(start, 300)); else setTimeout(start, 300);
 })();
