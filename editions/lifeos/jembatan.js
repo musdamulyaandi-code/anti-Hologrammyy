@@ -93,7 +93,7 @@
   const CAPN = { idea: 'Ide', issue: 'Issue', yapping: 'Yapping', penting: 'Hal penting', deadline: 'Deadline', cashflow: 'Cashflow' };
 
   /* ------------------------------------------------------------------ pengaturan kecil */
-  function conf() { try { const c = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; return { words: Array.isArray(c.words) ? c.words.filter(w => typeof w === 'string' && w.trim()) : [], fmt: ['md', 'txt', 'json'].indexOf(c.fmt) >= 0 ? c.fmt : 'md', mode: c.mode === 'text' ? 'text' : 'file', range: RANGES.some(r => r[0] === c.range) ? c.range : '1' }; } catch (e) { return { words: [], fmt: 'md', mode: 'file', range: '1' }; } }
+  function conf() { try { const c = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; return { words: Array.isArray(c.words) ? c.words.filter(w => typeof w === 'string' && w.trim()) : [], fmt: ['md', 'txt', 'json'].indexOf(c.fmt) >= 0 ? c.fmt : 'md', mode: c.mode === 'text' ? 'text' : 'file', range: RANGES.some(r => r[0] === c.range) ? c.range : '1', harianC: c.harianC === true }; } catch (e) { return { words: [], fmt: 'md', mode: 'file', range: '1', harianC: false }; } }
   function saveConf(p) { try { localStorage.setItem(KEY, JSON.stringify(Object.assign(conf(), p))); } catch (e) { } }
 
   /* ------------------------------------------------------------------ mengumpulkan catatan (hanya membaca) */
@@ -164,10 +164,18 @@
         text: (x.start ? hm(x.start) + (x.end ? '–' + hm(x.end) : '') + ' ' : '') + (RN[x.type] || str(x.type || 'Rest')) + (x.mins ? ' (' + x.mins + ' menit)' : '') + (x.pos ? ' · posisi: ' + str(x.pos) : '') + (x.note ? ' — ' + str(x.note) : '') });
     });
     (s.projectsList || []).forEach(p => {
-      if (!p || !(p.steps || []).length) return;
-      const st = p.steps, dn = st.filter(x => x && x.done).length;
-      add({ ref: 'proyek:' + p.id, from: 'ops', type: 'proyek', title: 'Proyek: ' + str(p.name || 'Tanpa nama'),
-        text: lines([lab('Deskripsi', p.description), lab('Tujuan akhir', p.endGoal), 'Progres: ' + dn + '/' + st.length + ' langkah', st.map(x => '- [' + (x && x.done ? 'x' : ' ') + '] ' + str(x && x.text)).join('\n')]) });
+      if (!p) return;
+      const phs = Array.isArray(p.phases) && p.phases.length ? p.phases : (Array.isArray(p.steps) && p.steps.length ? [{ name: '', steps: p.steps }] : []);
+      const all = phs.reduce((a, ph) => a.concat((ph.steps || []).filter(x => x && x.st !== 'batal')), []);
+      const probs = (p.problems || []).filter(x => x && filled(x.problem)), ups = (p.updates || []).filter(x => x && filled(x.text)).slice(0, 3);
+      if (!all.length && !probs.length && !filled(p.description)) return;
+      const dn = all.filter(x => x.done).length, open = all.length - dn;
+      add({ ref: 'proyek:' + p.id, from: 'ops', type: 'proyek', title: 'Proyek: ' + str(p.name || 'Tanpa nama'), open: open > 0,
+        text: lines([lab('Deskripsi', p.description), lab('Tujuan akhir', p.endGoal), lab('Kriteria selesai', p.doneCriteria),
+          'Progres: ' + dn + '/' + all.length + ' langkah' + (all.length ? ' (' + Math.round(dn * 100 / all.length) + '%)' : ''),
+          phs.map(ph => (str(ph.name) ? str(ph.name) + ':\n' : '') + (ph.steps || []).filter(x => x && x.st !== 'batal').map(x => '- [' + (x.done ? 'x' : ' ') + '] ' + str(x.text)).join('\n')).join('\n'),
+          probs.length ? 'Masalah:\n' + probs.map(x => '- ' + (x.solved ? '[tertangani] ' : '[terbuka] ') + str(x.problem) + (filled(x.solution) ? ' → ' + str(x.solution) : '')).join('\n') : '',
+          ups.length ? 'Update terakhir:\n' + ups.map(x => '- ' + str(x.timestamp) + ': ' + str(x.text)).join('\n') : '']) });
     });
     (s.mightDos || []).forEach(x => { if (x && filled(x.text)) add({ ref: 'might:' + x.id, from: 'ops', type: 'might', line: true, title: 'Might-do', text: '- ' + str(x.text) }); });
     const ku = s.kunci; if (ku && filled(ku.pledge)) add({ ref: 'komit:kalimat', from: 'ops', type: 'komit', title: 'Kalimat komitmen', text: str(ku.pledge) + (ku.pledgeAt ? '\n(ditulis ' + dLong(ymd(new Date(ku.pledgeAt))) + ')' : '') });
@@ -233,16 +241,19 @@
 
   /* ------------------------------------------------------------------ draf kiriman (hanya di memori) */
   let D = null;
-  function fresh() {
-    const c = conf();
-    D = { step: 0, range: c.range, cats: { ops: true, raw: true, sens: false }, recs: [], sel: {}, edits: {}, editing: null, open: {}, intent: null, note: '', askSum: false,
-      red: { items: [], words: c.words.slice(), remember: c.words.length > 0 }, fmt: c.fmt, mode: c.mode, ack: false, final: null, finalEdited: false };
+  function fresh(opts) {
+    const c = conf(), pre = !!(opts && opts.preset === 'harian');
+    D = { step: 0, range: pre ? '1' : c.range, cats: { ops: true, raw: true, sens: !!(pre && c.harianC) }, recs: [], sel: {}, edits: {}, editing: null, open: {}, intent: null, note: '', askSum: false,
+      red: { items: [], words: c.words.slice(), remember: c.words.length > 0 }, fmt: pre ? 'json' : c.fmt, mode: pre ? 'file' : c.mode, ack: false, final: null, finalEdited: false, preset: pre ? 'harian' : '', harianC: c.harianC };
     load();
   }
   function load() {
     const R = rangeOf(D.range), keepE = D.edits;
     D.R = R; D.recs = collect(R); D.sel = {}; D.edits = {};
-    D.recs.forEach(o => { D.sel[o.ref] = o.cat !== 'sens' && (!o.und || R.id === 'all'); if (keepE[o.ref] != null) D.edits[o.ref] = keepE[o.ref]; });
+    D.recs.forEach(o => {
+      D.sel[o.ref] = o.cat === 'sens' ? !!(D.preset && D.harianC) : (!o.und || R.id === 'all' || (o.type === 'proyek' && o.open));
+      if (keepE[o.ref] != null) D.edits[o.ref] = keepE[o.ref];
+    });
   }
   const txtOf = o => D.edits[o.ref] != null ? D.edits[o.ref] : o.text;
   const chosen = () => D.recs.filter(o => D.cats[o.cat] && D.sel[o.ref]);
@@ -416,14 +427,17 @@
   const needAck = () => chosen().some(o => o.cat === 'sens');
   function pIsi() {
     const cnt = c => D.recs.filter(o => o.cat === c).length, sel = c => D.recs.filter(o => o.cat === c && D.sel[o.ref]).length;
-    return '<p class="jb-lead">Bawa catatanmu ke aplikasi AI pilihanmu (mis. Claude), termasuk yang masih berantakan. Tidak ada yang terkirim sebelum kamu menekan <b>Bagikan</b> di langkah terakhir.</p>' +
+    return (D.preset ? '<div class="jb-note"><b>Laporan harian</b>: hari ini, format JSON, dikirim sebagai file. Di langkah terakhir pilih <b>Drive</b> lalu folder <b>LIFE OS › 1 · Dari LIFE OS</b>.</div>' +
+        '<div class="jb-row">' + cb(D.harianC, 'data-jb="harianc"', 'Selalu sertakan catatan C di laporan harian') + '<span>Selalu sertakan catatan <b>C · Pribadi & sensitif</b> di laporan harian. Tetap ada persetujuan sebelum dibagikan.</span></div>' : '') +
+      '<p class="jb-lead">Bawa catatanmu ke aplikasi AI pilihanmu (mis. Claude), termasuk yang masih berantakan. Tidak ada yang terkirim sebelum kamu menekan <b>Bagikan</b> di langkah terakhir.</p>' +
       '<div class="jb-h">Rentang waktu</div><div class="jb-chips" role="radiogroup" aria-label="Rentang waktu">' +
       RANGES.map(r => '<button type="button" role="radio" aria-checked="' + (D.range === r[0]) + '" class="jb-chip' + (D.range === r[0] ? ' on' : '') + '" data-jb="range" data-v="' + r[0] + '">' + r[1] + '</button>').join('') + '</div>' +
       '<div class="jb-h">Kategori</div>' +
       CATS.map(([k, L, n, d]) => '<div class="jb-cat' + (D.cats[k] ? ' on' : '') + (k === 'sens' ? ' jb-cat-s' : '') + '"><div class="jb-cat-t"><span class="jb-L">' + L + '</span><b>' + n + '</b>' +
         '<button type="button" class="jb-sw' + (D.cats[k] ? ' on' : '') + '" role="switch" aria-checked="' + !!D.cats[k] + '" aria-label="Sertakan ' + n + '" data-jb="cat" data-v="' + k + '"><i></i></button></div>' +
         '<p>' + d + '</p><small>' + (k === 'sens' ? cnt(k) + ' catatan ditandai di rentang ini' + (D.cats.sens ? ' · semuanya belum dicentang, pilih sendiri di langkah berikutnya' : ' · tidak ikut') : sel(k) + ' dari ' + cnt(k) + ' catatan dipilih') + '</small></div>').join('') +
-      '<div class="jb-note">' + (catsUsedPreview() > 1 ? '<b>D · Konteks gabungan:</b> kategori yang aktif digabung jadi satu kiriman.' : 'Aktifkan lebih dari satu kategori untuk membuat <b>D · Konteks gabungan</b>.') + '</div>';
+      '<div class="jb-note">' + (catsUsedPreview() > 1 ? '<b>D · Konteks gabungan:</b> kategori yang aktif digabung jadi satu kiriman.' : 'Aktifkan lebih dari satu kategori untuk membuat <b>D · Konteks gabungan</b>.') + '</div>' +
+      '<button type="button" class="jb-lk" data-jb="terima">Sudah dapat hasil dari AI? Buka Terima dari AI</button>';
   }
   const catsUsedPreview = () => ['ops', 'raw', 'sens'].filter(k => D.cats[k]).length;
   function pPilih() {
@@ -532,6 +546,8 @@
       case 'next': if (!b.disabled) go(D.step + 1); break;
       case 'range': D.range = v; saveConf({ range: v }); load(); paint(); break;
       case 'cat': D.cats[v] = !D.cats[v]; paint(); break;
+      case 'harianc': D.harianC = !D.harianC; saveConf({ harianC: D.harianC }); D.cats.sens = D.harianC; D.recs.forEach(o => { if (o.cat === 'sens') D.sel[o.ref] = D.harianC; }); paint(); break;
+      case 'terima': close(); if (window.LO_TERIMA) LO_TERIMA.open(); break;
       case 'tog': D.sel[ref] = !D.sel[ref]; paint(); break;
       case 'gall': { const [c, gl] = b.getAttribute('data-k').split('|'); const L = D.recs.filter(o => o.cat === c && o.gl === gl), all = L.every(o => D.sel[o.ref]); L.forEach(o => { D.sel[o.ref] = !all; }); paint(); break; }
       case 'gopen': D.open[b.getAttribute('data-k')] = true; paint(); break;
@@ -576,7 +592,8 @@
         }
         if (!done) await navigator.share({ text: out.text, title: 'Konteks dari LIFE OS' });
       } else { await copy(true); toast('Menu Bagikan tidak tersedia di sini. Isinya sudah disalin.'); return; }
-      toast('Menu Bagikan dibuka. Pilih aplikasi AI-mu, misalnya Claude.');
+      try { localStorage.setItem('lo_jb_sent', today()); if (window.LO_INGAT) LO_INGAT.plan(true); } catch (x) { }
+      toast(D.preset ? 'Menu Bagikan dibuka. Pilih Drive, lalu folder LIFE OS › 1 · Dari LIFE OS.' : 'Menu Bagikan dibuka. Pilih aplikasi AI-mu, misalnya Claude.');
     } catch (err) {
       if (err && err.name === 'AbortError') return;
       toast('Gagal membuka menu Bagikan. Coba Salin atau Simpan file.');
@@ -602,7 +619,7 @@
   }
 
   /* ------------------------------------------------------------------ buka / tutup */
-  function open() { fresh(); paint(); setTimeout(() => { const x = document.querySelector('#jbSheet .jb-x'); if (x) x.focus(); }, 30); }
+  function open(opts) { fresh(opts); paint(); setTimeout(() => { const x = document.querySelector('#jbSheet .jb-x'); if (x) x.focus(); }, 30); }
   function isOpen() { const m = $('jbSheet'); return !!(m && m.classList.contains('open')); }
   function close() {
     const m = $('jbSheet'); if (m) { m.classList.remove('open'); $('jbBody').innerHTML = ''; }
