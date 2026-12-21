@@ -111,3 +111,11 @@ html.jb-on, html.jb-on body{overflow:hidden!important}
 .tr-sel select{height:44px}
 .tr-q{display:flex;flex-direction:column;gap:8px;padding:12px}
 .tr-q small{color:var(--text-muted,#5B6275);font-size:13px}
+/* 1.7.0 · Jurnal dari AI */
+.ja-e{display:flex;flex-direction:column;gap:6px;padding:12px}
+.ja-e .jb-gh{margin:0}
+.ja-t{font-size:15px;font-weight:800}
+.ja-del{align-self:flex-start;margin-top:4px}
+.ja-del.on{color:#B42318;text-decoration-color:#B42318}
+.jb-cb-ro{border-style:dashed;opacity:.45;cursor:default}
+#trSheet .jb-rv{word-break:normal;overflow-wrap:anywhere}

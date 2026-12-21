@@ -13,6 +13,10 @@
                  diganti placeholder ([NAMA-1], [TELEPON-1], ...). Teks aslinya benar-benar dibuang dari file.
    5) Kirim    : pratinjau lengkap (Markdown, teks, atau JSON), bisa diedit; lalu Bagikan (file/teks), Salin, atau
                  Simpan file. Catatan sensitif yang disertakan butuh centang persetujuan.
+   Sejak 1.7.0 semua isi LIFE OS ikut (catatan A dan B tercentang semua; C tetap ditinjau sendiri): Rutin per item, Revival Log,
+   jurnal dari AI, Sesi Bedah lengkap dengan judul pertanyaannya, rencana GRIND, SOS Buntu/Macet/Wasted dengan labelnya, Hectic,
+   Buka Hari & pemeriksaan Tutup Hari, Area & Journey, kontrak harian, aksi selanjutnya, pengingat, dan catatan project. Setiap
+   catatan membawa petunjuk area/proyek (kalau ada) supaya AI bisa mengelompokkannya.
    Teks asli tidak diringkas atau ditulis ulang. Yang disimpan di HP hanya pengaturan kecil di lo_jb_v1
    (kata yang ingin selalu disamarkan, format, cara kirim, rentang terakhir); maksud tidak diingat. */
 (function () {
@@ -42,9 +46,9 @@
   const ST = () => (typeof appState !== 'undefined' && appState) ? appState : {};
 
   const SCHEMA = 'lifeos.context-bridge/1', KEY = 'lo_jb_v1';
-  const CATS = [['ops', 'A', 'Operasional', 'To-do, jadwal & deadline, laporan sesi (time log), update posisi, rutin & Zona Rumah, Rest, proyek, kalimat komitmen.'],
-    ['raw', 'B', 'Pikiran mentah', 'Brain dump & Starting Day, capture (ide, issue, yapping, hal penting), SOS Macet/Wasted, Jurnal VOMIT, Tutup Hari, Sesi Bedah. Dikirim apa adanya.'],
-    ['sens', 'C', 'Pribadi & sensitif', 'Catatan yang menyebut emosi & kesehatan mental, kesehatan, ibadah & spiritual, keluarga, atau keuangan. Tidak pernah ikut kecuali kamu pilih sendiri.']];
+  const CATS = [['ops', 'A', 'Operasional', 'Aksi selanjutnya, to-do, jadwal & deadline, laporan sesi, update posisi, rutin & Zona Rumah, Rest, proyek & catatannya, Area & Journey, kontrak harian, might-do, kalimat komitmen, pengingat.'],
+    ['raw', 'B', 'Pikiran mentah', 'Starting Day, capture (ide, issue, yapping, hal penting), SOS Buntu/Macet/Wasted, Jurnal VOMIT, Revival Log, jurnal dari AI, Buka & Tutup Hari, Sesi Bedah, rencana GRIND, Hectic. Dikirim apa adanya.'],
+    ['sens', 'C', 'Pribadi & sensitif', 'Catatan yang menyangkut emosi, kesehatan, ibadah, keluarga, atau uang, termasuk capture Pribadi. Tidak pernah ikut kecuali kamu pilih dan tinjau sendiri.']];
   const CATN = { ops: 'A · Operasional', raw: 'B · Pikiran mentah', sens: 'C · Pribadi & sensitif' };
   const RANGES = [['1', 'Hari ini', 0], ['3', '3 hari', 2], ['7', '7 hari', 6], ['30', '30 hari', 29], ['all', 'Semua', null]];
   // Analysis Intent: apa yang diharapkan dari AI untuk kiriman ini.
@@ -84,13 +88,14 @@
 
   // [urutan, label grup]
   const TYPES = {
-    sesi: [10, 'Sesi sekarang'], todo: [20, 'To-do'], jadwal: [30, 'Jadwal & deadline'], log: [40, 'Laporan sesi (time log)'],
-    posisi: [50, 'Update posisi'], rutin: [60, 'Rutin & Zona Rumah'], rest: [70, 'Rest'], proyek: [80, 'Proyek & roadmap'],
-    might: [85, 'Might-do'], komit: [90, 'Kalimat komitmen'],
-    sd: [110, 'Starting Day'], cap: [120, 'Capture'], macet: [130, 'SOS · Macet'], wasted: [140, 'SOS · Wasted'],
-    vomit: [150, 'Jurnal VOMIT'], tutup: [160, 'Tutup Hari'], bedah: [170, 'Sesi Bedah'], uang: [200, 'Cashflow']
+    sesi: [10, 'Sesi sekarang'], aksi: [12, 'Aksi selanjutnya'], todo: [20, 'To-do'], jadwal: [30, 'Jadwal & deadline'], log: [40, 'Laporan sesi (time log)'],
+    posisi: [50, 'Update posisi'], rutin: [60, 'Rutin & Zona Rumah'], rest: [70, 'Rest'], proyek: [80, 'Proyek & roadmap'], area: [82, 'Area & Journey'],
+    might: [85, 'Might-do'], kontrak: [88, 'Kontrak harian'], komit: [90, 'Kalimat komitmen'], pengingat: [95, 'Pengingat'],
+    sd: [110, 'Starting Day'], cap: [120, 'Capture'], buntu: [125, 'SOS · Buntu'], macet: [130, 'SOS · Macet'], wasted: [140, 'SOS · Wasted'],
+    vomit: [150, 'Jurnal VOMIT'], revlog: [155, 'Revival Log'], refleksi: [158, 'Refleksi'], tutup: [160, 'Buka & Tutup Hari'], grind: [165, 'Rencana GRIND'],
+    bedah: [170, 'Sesi Bedah'], hectic: [175, 'Hectic'], uang: [200, 'Cashflow']
   };
-  const CAPN = { idea: 'Ide', issue: 'Issue', yapping: 'Yapping', penting: 'Hal penting', deadline: 'Deadline', cashflow: 'Cashflow' };
+  const CAPN = { idea: 'Ide', issue: 'Issue', yapping: 'Yapping', penting: 'Hal penting', deadline: 'Deadline', cashflow: 'Cashflow', pribadi: 'Pribadi' };
 
   /* ------------------------------------------------------------------ pengaturan kecil */
   function conf() { try { const c = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; return { words: Array.isArray(c.words) ? c.words.filter(w => typeof w === 'string' && w.trim()) : [], fmt: ['md', 'txt', 'json'].indexOf(c.fmt) >= 0 ? c.fmt : 'md', mode: c.mode === 'text' ? 'text' : 'file', range: RANGES.some(r => r[0] === c.range) ? c.range : '1', harianC: c.harianC === true }; } catch (e) { return { words: [], fmt: 'md', mode: 'file', range: '1', harianC: false }; } }
@@ -106,29 +111,58 @@
   const lab = (k, v) => filled(v) ? k + ': ' + (Array.isArray(v) ? v.map(str).join(', ') : str(v)) : '';
   const media = x => x && Array.isArray(x.media) && x.media.length ? ' (ada ' + x.media.length + ' lampiran foto/suara di LIFE OS, tidak ikut)' : '';
   function clLines(L) { return (L || []).map(c => '  '.repeat(Math.min(+c.lvl || 0, 3)) + '- [' + (c.done ? 'x' : ' ') + '] ' + str(c.text)); }
+  // scan 'eh' (catatan baru sejak 1.7.0: rutin, kontrak, area, Revival Log, jurnal dari AI, Sesi Bedah, GRIND, SOS, Hectic):
+  // hanya yang menyangkut emosi atau kesehatan yang pindah ke C. Catatan lain memakai semua penanda.
   function sensScan(o) {
-    const hay = o.title + '\n' + o.text, got = o.sens.slice();
-    SENS.forEach(([k, re]) => { if (got.indexOf(k) < 0 && re.test(hay)) got.push(k); });
+    const hay = o.hay != null ? o.hay : o.title + '\n' + o.text, got = o.sens.slice(); // hay: hanya tulisanmu, tanpa label/judul pertanyaan
+    SENS.forEach(([k, re]) => { if (o.scan === 'eh' && k !== 'emosi & mental' && k !== 'kesehatan') return; if (got.indexOf(k) < 0 && re.test(hay)) got.push(k); });
     o.sens = got; o.cat = got.length ? 'sens' : o.from;
   }
+  const durT = m => { m = Math.max(0, Math.round(+m || 0)); return m < 60 ? m + ' menit' : Math.floor(m / 60) + ' jam' + (m % 60 ? ' ' + (m % 60) + ' menit' : ''); };
+  let NOE; try { NOE = new RegExp('^[^\\p{L}\\p{N}(]+', 'u'); } catch (e) { NOE = /^[^A-Za-z0-9(]+/; }
+  const noEmo = t => str(t).replace(NOE, '').trim();
   function collect(R) {
-    const s = ST(), out = [], inR = d => !!d && (R.from == null || (d >= R.from && d <= R.to));
+    const s = ST(), out = [], t0 = today(), inR = d => !!d && (R.from == null || (d >= R.from && d <= R.to));
+    // Petunjuk pengelompokan untuk AI: area (Area & Journey) dan proyek tiap catatan, kalau bisa diketahui.
+    const P = Array.isArray(s.projectsList) ? s.projectsList.filter(p => p && typeof p === 'object') : [];
+    const AR = Array.isArray(s.areas) ? s.areas.filter(a => a && typeof a === 'object') : [];
+    const projName = id => { const p = id ? P.find(q => q.id === id) : null; return p ? str(p.name) : ''; };
+    const areaOfProj = {}, areaOfItem = {}, projOfStep = {};
+    AR.forEach(a => { (a.projectIds || []).forEach(id => { if (!areaOfProj[id]) areaOfProj[id] = str(a.name); }); (a.items || []).forEach(i => { if (i && i.id) areaOfItem[i.id] = str(a.name); }); });
+    P.forEach(p => (p.phases || []).forEach(ph => ((ph && ph.steps) || []).forEach(st => { if (st && st.id) projOfStep[st.id] = p.id; })));
+    const projByPrefix = text => { const m = /^\[([^\]]{1,80})\]\s/.exec(str(text)); if (!m) return null; const n = m[1].trim().toLowerCase(); return P.find(p => str(p.name).trim().toLowerCase() === n) || null; };
+    function hintTodo(x) {
+      const m = /^(step|area):(.+)$/.exec(str(x.src)); let pid = '';
+      if (m && m[1] === 'area') return [areaOfItem[m[2]] || '', ''];
+      if (m && m[1] === 'step') pid = projOfStep[m[2]] || '';
+      if (!pid) { const p = projByPrefix(x.text); if (p) pid = p.id; }
+      if (!pid && x.projectId) pid = x.projectId;
+      return pid ? [areaOfProj[pid] || '', projName(pid)] : ['', ''];
+    }
     const add = o => {
       o.sens = o.sens || []; o.fields = o.fields || null; o.time = o.time || ''; o.date = o.date || null; o.und = !o.date;
       o.title = str(o.title); o.text = str(o.text); o.gl = o.gl || TYPES[o.type][1]; o.ord = TYPES[o.type][0];
+      o.area = str(o.area); o.project = str(o.project);
       sensScan(o); out.push(o);
     };
+    const KO = s.kontrak && typeof s.kontrak === 'object' ? s.kontrak : null, KT = (window.LO_KONTRAK && LO_KONTRAK._t) || {};
+
     // A · Operasional
-    const T = s.activeTimer, P = s.pendingReport;
-    if (inR(today()) && ((T && T.endMs) || P)) {
-      const X = T || P;
-      add({ ref: 'sesi:sekarang', from: 'ops', type: 'sesi', title: T ? 'Sesi fokus berjalan' : 'Sesi selesai, laporan belum diisi', date: today(), time: T && T.endMs ? hm(T.endMs - (+T.durationSec || 0) * 1000) : '',
+    const T = s.activeTimer, PR = s.pendingReport;
+    if (inR(t0) && ((T && T.endMs) || PR)) {
+      const X = T || PR;
+      add({ ref: 'sesi:sekarang', from: 'ops', type: 'sesi', title: T ? 'Sesi fokus berjalan' : 'Sesi selesai, laporan belum diisi', date: t0, time: T && T.endMs ? hm(T.endMs - (+T.durationSec || 0) * 1000) : '',
+        project: projName(X.linkedProjectId), area: areaOfProj[X.linkedProjectId] || '',
         text: lines(['Tugas: ' + str(X.target || '-'), T && T.endMs ? 'Selesai pukul ' + hm(T.endMs) : 'Menunggu laporan', (X.checklist || []).length ? 'Checklist:\n' + clLines(X.checklist).join('\n') : '']) });
     }
+    // Aksi selanjutnya yang sedang disiapkan di Kokpit (belum jadi sesi).
+    const ax = str(s.abcDraft).trim(), dck = Array.isArray(s.draftChecklist) ? s.draftChecklist.filter(c => c && filled(c.text)) : [], src = s.abcSource && typeof s.abcSource === 'object' ? s.abcSource : null;
+    if (!T && (ax || dck.length)) add({ ref: 'aksi:sekarang', from: 'ops', type: 'aksi', title: 'Aksi selanjutnya', scan: 'eh', project: projName(s.linkedProjectId), area: areaOfProj[s.linkedProjectId] || '',
+      text: lines([ax ? 'Aksi selanjutnya: ' + ax : '', src && filled(src.text) ? 'Terhubung ke: ' + str(src.text) : '', projName(s.linkedProjectId) ? 'Proyek: ' + projName(s.linkedProjectId) : '', dck.length ? 'Checklist sesi berikutnya:\n' + clLines(dck).join('\n') : '']) });
     (s.todos || []).forEach(x => {
       if (!x || !inR(x.date)) return;
-      const steps = Array.isArray(x.steps) ? x.steps.map(st => '  - [' + (st && st.done ? 'x' : ' ') + '] ' + str(st && (st.text || st.t) || st)) : [];
-      add({ ref: 'todo:' + x.id, from: 'ops', type: 'todo', line: true, title: 'To-do', date: x.date,
+      const steps = Array.isArray(x.steps) ? x.steps.map(st => '  - [' + (st && st.done ? 'x' : ' ') + '] ' + str(st && (st.text || st.t) || st)) : [], h = hintTodo(x);
+      add({ ref: 'todo:' + x.id, from: 'ops', type: 'todo', line: true, title: 'To-do', date: x.date, area: h[0], project: h[1],
         text: (x.done ? '[x] ' : x.st === 'batal' ? '[batal] ' : '[ ] ') + str(x.text) + (x.st === 'proses' && !x.done ? ' (sedang dikerjakan)' : '') + (x.estMin ? ' · ' + x.estMin + ' menit' : '') + media(x) +
           (x.note ? '\n  catatan: ' + str(x.note) : '') + (steps.length ? '\n' + steps.join('\n') : '') });
     });
@@ -137,12 +171,11 @@
       add({ ref: 'jadwal:' + x.id, from: 'ops', type: 'jadwal', line: true, title: 'Jadwal', date: x.date, time: hmStr(x.time),
         text: (x.done ? '[x] ' : x.st === 'batal' ? '[batal] ' : '[ ] ') + (x.time ? hmStr(x.time) + ' ' : '') + str(x.title) });
     });
-    const projName = id => { const p = (s.projectsList || []).find(q => q && q.id === id); return p ? str(p.name) : ''; };
     (s.logs || []).forEach(x => {
       if (!x || !inR(x.date)) return;
       const g = x.grind && typeof x.grind === 'object' ? Object.keys(x.grind).filter(k => filled(x.grind[k]) && typeof x.grind[k] !== 'object').map(k => '  ' + k + ': ' + str(x.grind[k])) : [];
       const f = { target: x.target, startTime: x.startTime, endTime: x.endTime, durationMin: x.durationMin, status: x.status, result: x.result, reason: x.reason, nextStep: x.nextStep, rapidReview: x.rapidReview, project: projName(x.projectId) || null };
-      add({ ref: 'log:' + x.id, from: 'ops', type: 'log', title: 'Laporan sesi', date: x.date, time: hmStr(x.startTime), fields: f,
+      add({ ref: 'log:' + x.id, from: 'ops', type: 'log', title: 'Laporan sesi', date: x.date, time: hmStr(x.startTime), fields: f, project: f.project || '', area: areaOfProj[x.projectId] || '',
         text: lines([lab('Tugas', x.target), 'Waktu: ' + hmStr(x.startTime) + '–' + hmStr(x.endTime) + (x.durationMin ? ' (' + x.durationMin + ' menit)' : ''), lab('Proyek', f.project), lab('Status', x.status),
           lab('Hasil', x.result), lab('Alasan', x.reason), lab('Langkah berikutnya', x.nextStep), lab('Review cepat', x.rapidReview), g.length ? 'GRIND:\n' + g.join('\n') : '']) + media(x) });
     });
@@ -151,34 +184,104 @@
       add({ ref: 'posisi:' + x.id, from: 'ops', type: 'posisi', line: true, title: 'Update posisi', date: x.date, time: hmStr(x.time),
         text: (x.time ? hmStr(x.time) + ' · ' : '') + (x.label ? str(x.label) + ': ' : '') + str(x.note || '') + (x.hectic ? ' [hectic]' : '') + media(x) });
     });
-    const ru = s.rutin && s.rutin.days && typeof s.rutin.days === 'object' ? s.rutin.days : null;
-    if (ru && window.LO_RUTIN && typeof LO_RUTIN.dayText === 'function') Object.keys(ru).filter(inR).sort().forEach(d => {
-      let t = ''; try { t = str(LO_RUTIN.dayText(d)); } catch (e) { }
-      const mm = s.rutin.mm && s.rutin.mm[d]; const mmT = typeof mm === 'string' ? mm : mm && typeof mm === 'object' ? str(mm.text || mm.t || '') : '';
-      if (t.trim() || mmT.trim()) add({ ref: 'rutin:' + d, from: 'ops', type: 'rutin', title: 'Rutin & Zona Rumah', date: d, text: lines([t, lab('Matter Most', mmT)]) });
-    });
+    // Rutin & Zona Rumah: setiap item dengan status selesai/belum, izin naik, cek acak, dan Matter Most.
+    const RU = s.rutin && typeof s.rutin === 'object' ? s.rutin : null, LR = window.LO_RUTIN;
+    if (RU && LR && typeof LR.items === 'function' && typeof LR.status === 'function') {
+      const posL = (id, d) => { try { return LR._t && LR._t.posLabel ? LR._t.posLabel(id, d) : id; } catch (e) { return id; } };
+      const mmOf = k => { const m = (RU.mm || {})[k]; return typeof m === 'string' ? m : m && typeof m === 'object' ? str(m.text || m.t || '') : ''; };
+      const mmGo = k => { const m = (RU.mm || {})[k]; return m && typeof m === 'object' ? str(m.first || '') : ''; };
+      const rutinRec = d => {
+        const rec = (RU.days || {})[d] || {}, L = LR.items(d) || [], dt = typeof LR.dayText === 'function' ? (LR.dayText(d) || {}) : {};
+        const its = L.map(it => { let st = {}; try { st = LR.status(d, it) || {}; } catch (e) { } const o = { name: str(it.name), done: !!st.done, wajib: !!it.wajib, blok: it.blok }; if (st.done && st.at) o.time = hm(st.at); const n = st.late || st.wait || (st.done && st.auto ? 'otomatis' : ''); if (n) o.note = n; if (st.x && st.x.via === 'ai') o.via = 'AI'; return o; });
+        const permits = (RU.permits || []).filter(p => p && p.day === d).map(p => ({ label: str(p.label), self: !!p.self, start: p.start ? hm(p.start) : null, until: p.est ? hm(p.est) : null, down: p.down ? hm(p.down) : null, late: !!(p.down && !p.auto && !p.self && p.down > p.est + 60000) }));
+        const cek = (rec.cek || []).filter(c => c && (c.ans || c.sentA || c.pos)).map(c => ({ at: c.at ? hm(c.at) : null, pos: c.pos ? posL(c.pos, d) : null, note: str(c.note) || null, answered: c.ans ? hm(c.ans) : null }));
+        const mmT = mmOf(d), mmN = d === t0 ? mmOf(addDays(d, 1)) : '';
+        if (d !== t0 && !its.some(x => x.done) && !permits.length && !cek.length && !mmT) return;
+        if (dt.on === false && !its.some(x => x.done) && !permits.length && !cek.length && !mmT && !mmN) return;
+        if (!its.length && !permits.length && !cek.length && !mmT && !mmN) return;
+        add({ ref: 'rutin:' + d, from: 'ops', type: 'rutin', title: 'Rutin & Zona Rumah', date: d, scan: 'eh',
+          fields: { date: d, items: its.map(x => { const o = Object.assign({}, x); delete o.blok; return o; }), matterMost: mmT || null, matterMostTomorrow: mmN || null, summary: str(dt.bm) || null, zone: str(dt.zone) || null, permits, cek },
+          text: lines([filled(dt.bm) ? 'Bare Minimum: ' + dt.bm : '',
+            its.map(x => '- [' + (x.done ? 'x' : ' ') + '] ' + x.name + (x.wajib ? ' (wajib)' : '') + (x.time ? ' · ' + x.time : '') + (x.note ? ' · ' + x.note : '') + (x.via ? ' · dari AI' : '')).join('\n'),
+            filled(dt.zone) ? 'Zona Rumah: ' + dt.zone : '',
+            permits.length ? 'Izin naik:\n' + permits.map(p => '- ' + (p.self ? (p.start || '') + ' naik tanpa izin (diakui sendiri)' : (p.start || '') + '–' + (p.down || 'belum turun') + ' (batas ' + (p.until || '-') + ')' + (p.late ? ', telat' : '')) + ': ' + p.label).join('\n') : '',
+            cek.length ? 'Cek acak:\n' + cek.map(c => '- ' + (c.at || '') + (c.pos ? ' · ' + c.pos : '') + (c.note ? ' · ' + c.note : '') + (c.answered ? ' (dijawab ' + c.answered + ')' : ' (belum dijawab)')).join('\n') : '',
+            mmT ? 'Matter Most: ' + mmT + (mmGo(d) ? ' → mulai: ' + mmGo(d) : '') : '',
+            mmN ? 'Matter Most besok: ' + mmN + (mmGo(addDays(d, 1)) ? ' → mulai: ' + mmGo(addDays(d, 1)) : '') : '']) });
+      };
+      const ds = {}; Object.keys(RU.days || {}).forEach(d => { ds[d] = 1; }); Object.keys(RU.mm || {}).forEach(d => { if (d <= t0) ds[d] = 1; }); ds[t0] = 1;
+      Object.keys(ds).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= t0 && inR(d)).sort().forEach(d => { try { rutinRec(d); } catch (e) { } });
+    }
     const RN = { micro: 'Microsleep', quran: "Rest + Qur'an", yap: 'Baring + yapping', yapping: 'Baring + yapping' };
     ((s.rest && s.rest.log) || []).forEach(x => {
       const d = x && (x.day || (x.start ? ymd(new Date(x.start)) : null)); if (!d || !inR(d)) return;
       add({ ref: 'rest:' + (x.id || x.start), from: 'ops', type: 'rest', line: true, title: 'Rest', date: d, time: x.start ? hm(x.start) : '', sens: x.type === 'quran' ? ['ibadah & spiritual'] : [],
         text: (x.start ? hm(x.start) + (x.end ? '–' + hm(x.end) : '') + ' ' : '') + (RN[x.type] || str(x.type || 'Rest')) + (x.mins ? ' (' + x.mins + ' menit)' : '') + (x.pos ? ' · posisi: ' + str(x.pos) : '') + (x.note ? ' — ' + str(x.note) : '') });
     });
-    (s.projectsList || []).forEach(p => {
-      if (!p) return;
+    P.forEach(p => {
       const phs = Array.isArray(p.phases) && p.phases.length ? p.phases : (Array.isArray(p.steps) && p.steps.length ? [{ name: '', steps: p.steps }] : []);
       const all = phs.reduce((a, ph) => a.concat((ph.steps || []).filter(x => x && x.st !== 'batal')), []);
       const probs = (p.problems || []).filter(x => x && filled(x.problem)), ups = (p.updates || []).filter(x => x && filled(x.text)).slice(0, 3);
-      if (!all.length && !probs.length && !filled(p.description)) return;
+      const caps = (p.captures || []).filter(x => x && filled(x.text));
+      if (!all.length && !probs.length && !filled(p.description) && !caps.length) return;
       const dn = all.filter(x => x.done).length, open = all.length - dn;
-      add({ ref: 'proyek:' + p.id, from: 'ops', type: 'proyek', title: 'Proyek: ' + str(p.name || 'Tanpa nama'), open: open > 0,
+      add({ ref: 'proyek:' + p.id, from: 'ops', type: 'proyek', title: 'Proyek: ' + str(p.name || 'Tanpa nama'), open: open > 0, project: str(p.name), area: areaOfProj[p.id] || '',
         text: lines([lab('Deskripsi', p.description), lab('Tujuan akhir', p.endGoal), lab('Kriteria selesai', p.doneCriteria),
           'Progres: ' + dn + '/' + all.length + ' langkah' + (all.length ? ' (' + Math.round(dn * 100 / all.length) + '%)' : ''),
           phs.map(ph => (str(ph.name) ? str(ph.name) + ':\n' : '') + (ph.steps || []).filter(x => x && x.st !== 'batal').map(x => '- [' + (x.done ? 'x' : ' ') + '] ' + str(x.text)).join('\n')).join('\n'),
           probs.length ? 'Masalah:\n' + probs.map(x => '- ' + (x.solved ? '[tertangani] ' : '[terbuka] ') + str(x.problem) + (filled(x.solution) ? ' → ' + str(x.solution) : '')).join('\n') : '',
-          ups.length ? 'Update terakhir:\n' + ups.map(x => '- ' + str(x.timestamp) + ': ' + str(x.text)).join('\n') : '']) });
+          ups.length ? 'Update terakhir:\n' + ups.map(x => '- ' + str(x.timestamp) + ': ' + str(x.text)).join('\n') : '',
+          caps.length ? 'Catatan project:\n' + caps.slice(0, 40).map(x => '- ' + (x.stamp ? str(x.stamp) + ' ' : '') + '[' + str(x.cat || 'catatan') + '] ' + str(x.text) + media(x)).join('\n') + (caps.length > 40 ? '\n(+' + (caps.length - 40) + ' catatan lebih lama di LIFE OS)' : '') : '']) });
     });
+    // Area & Journey: item (status, tenggat, langkah berikutnya), kebiasaan, dan proyek yang ada di area itu.
+    const HST = { belum: 'Belum', jalan: 'Jalan', tunggu: 'Menunggu', selesai: 'Selesai', batal: 'Batal' };
+    const habDays = (() => { if (R.from == null) { const L = []; for (let k = 6; k >= 0; k--) L.push(addDays(t0, -k)); return L; } const L = []; for (let d = R.from, n = 0; d <= R.to && n < 62; d = addDays(d, 1), n++) L.push(d); return L; })();
+    AR.forEach(a => {
+      const items = (a.items || []).filter(i => i && filled(i.title)), habits = (a.habits || []).filter(h => h && filled(h.name)), projs = (a.projectIds || []).map(projName).filter(Boolean);
+      if (!items.length && !habits.length && !projs.length) return;
+      const hb = habits.map(h => { const dn = habDays.filter(d => h.log && h.log[d]); return { name: str(h.name), min: str(h.min) || null, focus: !!h.focus, done: dn.length, of: habDays.length, dates: dn }; });
+      add({ ref: 'area:' + a.id, from: 'ops', type: 'area', title: 'Area: ' + str(a.name || 'Tanpa nama'), area: str(a.name), scan: 'eh',
+        fields: { name: str(a.name), projects: projs, items: items.map(i => ({ title: str(i.title), status: i.status || 'belum', due: i.due || null, next: str(i.next) || null, note: str(i.note) || null, focus: !!i.focus, project: projName(i.projectId) || null })), habits: hb },
+        text: lines([projs.length ? 'Proyek: ' + projs.join(', ') : '',
+          items.length ? 'Item:\n' + items.map(i => '- [' + (HST[i.status] || 'Belum') + '] ' + str(i.title) + (i.due ? ' · tenggat ' + i.due : '') + (i.focus ? ' · fokus minggu ini' : '') + (projName(i.projectId) ? ' · proyek ' + projName(i.projectId) : '') +
+            (filled(i.next) ? '\n  langkah berikutnya: ' + str(i.next) : '') + (filled(i.note) ? '\n  catatan: ' + str(i.note) : '')).join('\n') : '',
+          hb.length ? 'Kebiasaan (' + (R.from == null ? '7 hari terakhir' : R.label.toLowerCase()) + '):\n' + hb.map(h => '- ' + h.name + ' · ' + h.done + '/' + h.of + ' hari' + (h.focus ? ' · fokus minggu ini' : '') + (h.min ? ' · versi terkecil: ' + h.min : '')).join('\n') : '']) });
+    });
+    // Kontrak harian: buka/tutup, sesi, jeda, hectic, Revival Log, pelanggaran. Uangnya (denda, deposit) terpisah di C.
+    if (KO && KO.since && typeof KT.dayStats === 'function') {
+      const RL = KT.RULE || {}, SC = KT.STC || {}, c = (() => { try { return KT.rules ? KT.rules() : {}; } catch (e) { return {}; } })();
+      const sl = x => { try { const L = KT.sessLabel ? KT.sessLabel(x) : null; return L && L[1] ? L[1] : str(x.label || x.type || 'Sesi'); } catch (e) { return str(x.label || x.type || 'Sesi'); } };
+      const kRec = d => {
+        const st = KT.dayStats(d); if (!st) return;
+        const vio = (st.vio || []).filter(Boolean), sess = (KO.sessLog || []).filter(x => x && x.day === d), sys = (st.sys || []).filter(Boolean), bad = vio.filter(v => v.st !== 'dimaafkan' && v.st !== 'gabung').length;
+        if (!st.open && !st.close && !st.focus && !st.pos && !vio.length && !sess.length && !sys.length && !st.hx && !st.rev && !st.rec) return;
+        add({ ref: 'kontrak:' + d, from: 'ops', type: 'kontrak', title: 'Kontrak harian', date: d, scan: 'eh',
+          fields: { date: d, violations: bad, open: st.open ? hm(st.open) : null, close: st.close ? hm(st.close) : null, focusSessions: st.focus, focusMin: st.focusMin, checkins: st.pos, longestGapMin: Math.round(st.longest || 0), hectic: st.hx, revivalLog: st.rev, habits: st.hab || null },
+          text: lines(['Status: ' + (bad ? bad + ' pelanggaran' : 'aman'),
+            'Buka / Tutup Hari: ' + (st.open ? hm(st.open) : '-') + ' / ' + (st.close ? hm(st.close) : '-'),
+            'Sesi fokus: ' + (st.focus || 0) + ' sesi, ' + durT(st.focusMin), 'Lapor posisi: ' + (st.pos || 0) + '×',
+            st.longest ? 'Jeda terpanjang: ' + durT(st.longest) : '',
+            'Hectic: ' + (st.hx || 0) + (c.hectic && c.hectic.perDay ? ' dari ' + c.hectic.perDay : ''), 'Revival Log: ' + (st.rev || 0) + ' dari 3',
+            st.hab && st.hab !== '0/0' ? 'Kebiasaan: ' + st.hab : '',
+            sess.length ? 'Sesi ringan / tanpa HP:\n' + sess.map(x => '- ' + (x.start ? hm(x.start) : '') + (x.end ? '–' + hm(x.end) : '') + ' ' + sl(x) + (filled(x.label) && str(x.label) !== sl(x) ? ': ' + str(x.label) : '')).join('\n') : '',
+            sys.length ? 'Sesi Sistem:\n' + sys.map(x => '- ' + (x.start ? hm(x.start) : '') + (x.end ? '–' + hm(x.end) : '') + (filled(x.topic) ? ': ' + str(x.topic) : '') + (x.early ? ' (selesai lebih awal)' : '')).join('\n') : '',
+            st.rec ? 'Hari Pemulihan: hari ke-' + (st.rec.no || 1) + ', ' + str(st.rec.st) : '',
+            vio.length ? 'Pelanggaran:\n' + vio.map(v => '- ' + (v.at ? hm(v.at) + ' ' : '') + (RL[v.rule] || str(v.rule)) + ' (' + ((SC[v.st] || [str(v.st)])[0]) + ')' + (filled(v.text) ? ': ' + str(v.text) : '')).join('\n') : '']) });
+        if (+st.fines > 0) add({ ref: 'kontrak-uang:' + d, from: 'ops', type: 'uang', gl: 'Deposit & denda kontrak', title: 'Denda kontrak', date: d, sens: ['keuangan'], text: 'Denda hari ini: Rp' + Number(st.fines).toLocaleString('id-ID') });
+      };
+      const lo = R.from == null ? addDays(t0, -120) : R.from, from = lo < KO.since ? KO.since : lo, to = R.to == null || R.to > t0 ? t0 : R.to;
+      for (let d = from, n = 0; d <= to && n < 125; d = addDays(d, 1), n++) { try { kRec(d); } catch (e) { } }
+      try { if (LO_KONTRAK.api && LO_KONTRAK.api.hasMoney && LO_KONTRAK.api.hasMoney() && typeof KT.balance === 'function') add({ ref: 'kontrak-uang:saldo', from: 'ops', type: 'uang', gl: 'Deposit & denda kontrak', title: 'Sisa deposit kontrak', sens: ['keuangan'], text: 'Sisa deposit: Rp' + Number(KT.balance()).toLocaleString('id-ID') }); } catch (e) { }
+    }
     (s.mightDos || []).forEach(x => { if (x && filled(x.text)) add({ ref: 'might:' + x.id, from: 'ops', type: 'might', line: true, title: 'Might-do', text: '- ' + str(x.text) }); });
     const ku = s.kunci; if (ku && filled(ku.pledge)) add({ ref: 'komit:kalimat', from: 'ops', type: 'komit', title: 'Kalimat komitmen', text: str(ku.pledge) + (ku.pledgeAt ? '\n(ditulis ' + dLong(ymd(new Date(ku.pledgeAt))) + ')' : '') });
+    try {
+      const IC = window.LO_INGAT && typeof LO_INGAT.conf === 'function' ? LO_INGAT.conf() : null, L = IC && Array.isArray(IC.custom) ? IC.custom.filter(r => r && filled(r.text)) : [];
+      const RPN = { sekali: 'sekali', harian: 'setiap hari', kerja: 'hari kerja', hari: 'hari tertentu' };
+      if (L.length) add({ ref: 'pengingat:daftar', from: 'ops', type: 'pengingat', title: 'Pengingat buatanku', scan: 'eh',
+        fields: { reminders: L.map(r => ({ text: str(r.text), time: str(r.time), repeat: r.rep, date: r.date || null, days: Array.isArray(r.days) ? r.days.map(x => DAYS[x]) : null, on: r.on !== false })) },
+        text: L.map(r => '- ' + hmStr(r.time) + ' · ' + (r.rep === 'sekali' ? 'sekali ' + str(r.date) : r.rep === 'hari' ? (r.days || []).map(x => DAYS[x]).join(', ') : (RPN[r.rep] || str(r.rep))) + ': ' + str(r.text) + (r.on === false ? ' (dimatikan)' : '') + (filled(r.note) ? ' — ' + str(r.note) : '')).join('\n') });
+    } catch (e) { }
 
     // B · Pikiran mentah
     const rf = s.refleksi || {}, RT = (window.LO_REFLEKSI && LO_REFLEKSI._t) || {}, Q = RT.Q || [], ACT = RT.ACT || {};
@@ -190,10 +293,19 @@
       const t = lines([lab('START HERE', x.start), items.length ? 'Brain dump:\n' + items.join('\n') : '', lev.length ? 'Leverage:\n' + lev.join('\n') : '', qa.length ? 'Reflection:\n' + qa.join('\n\n') : '']);
       if (t.trim()) add({ ref: 'sd:' + d, from: 'raw', type: 'sd', title: 'Starting Day' + (x.done ? '' : ' (belum selesai)'), date: d, time: x.at ? hm(x.at) : '', text: t });
     });
-    const days = s.days || {}, STAT = { hijau: 'Berjalan', kuning: 'Tersendat', merah: 'Terhenti' };
+    const inbox = Array.isArray(rf.inbox) ? rf.inbox.filter(x => x && (typeof x === 'string' ? x.trim() : filled(x.text))) : [];
+    if (inbox.length) add({ ref: 'sd:antrean', from: 'raw', type: 'sd', title: 'Antrean untuk Starting Day berikutnya', text: inbox.map(x => '- ' + (typeof x === 'string' ? x : str(x.text) + (x.from ? ' (dari ' + x.from + ')' : ''))).join('\n') });
+    // Buka & Tutup Hari, termasuk jawaban pemeriksaan Tutup Hari kontrak.
+    const days = s.days || {}, STAT = { hijau: 'Berjalan', kuning: 'Tersendat', merah: 'Terhenti' }, YN = (v, y, n) => v === true ? y : v === false ? n : '-';
     Object.keys(days).filter(inR).sort().forEach(d => {
-      const c = days[d] && days[d].close; if (!c) return;
-      add({ ref: 'tutup:' + d, from: 'raw', type: 'tutup', title: 'Tutup Hari', date: d, time: hmStr(c.at), text: lines([lab('Status hari', STAT[c.status] || c.status), lab('Yang mengganggu', c.bug), lab('Selanjutnya', c.next)]) });
+      const x = days[d] || {}, c = x.close, o = x.open, au = KO && KO.audit && typeof KO.audit === 'object' ? KO.audit[d] : null;
+      if (!c && !o) return;
+      add({ ref: (c ? 'tutup:' : 'buka:') + d, from: 'raw', type: 'tutup', title: c ? 'Tutup Hari' : 'Buka Hari', date: d, time: hmStr((c || o).at),
+        text: lines([o ? 'Buka Hari: ' + hmStr(o.at) + (o.mode ? ' · mode ' + str(o.mode) : '') + (filled(o.first) ? '\nLangkah pertama: ' + str(o.first) : '') : '',
+          c ? lines([lab('Status hari', STAT[c.status] || c.status), lab('Yang mengganggu', c.bug), lab('Selanjutnya', c.next)]) : '',
+          au && au.done ? 'Pemeriksaan Tutup Hari:' + (au.hx ? '\n- Benar-benar hectic? ' + YN(au.hx.ok, 'Ya', 'Tidak') + (filled(au.hx.why) ? ' — ' + str(au.hx.why) : '') : '') +
+            (au.waste ? '\n- Jam wajib aksi tidak macet dan tidak wasted? ' + YN(au.waste.ok, 'Ya', 'Tidak, ada yang terbuang') + (filled(au.waste.why) ? ' — ' + str(au.waste.why) : '') : '') +
+            (au.sys ? '\n- Bahas sistem di luar Sesi Sistem? ' + YN(au.sys.ok, 'Tidak ada', 'Ya, ada') : '') : '']) });
     });
     const VL = [['prob', 'Masalah'], ['dump', 'Vent (yang mengganggu)'], ['oItems', 'Kewajiban'], ['bm', 'Bare minimum'], ['ki', 'Killing it'], ['mThought', 'Pikiran awal'], ['mFact', 'Fakta'], ['mAssume', 'Asumsi'],
       ['mOther', 'Perspektif lain'], ['mReframe', 'Reframe'], ['mBecause', 'Karena'], ['mInvert', 'Kalau dibalik'], ['mFriend', 'Kalau teman yang mengalami'], ['mBelief', 'Keyakinan realistis'], ['mFix', 'Perilaku yang diperbaiki'],
@@ -214,26 +326,84 @@
       const t = lines(parts); if (!t.trim()) return;
       add({ ref: 'vomit:' + d, from: 'raw', type: 'vomit', title: 'Jurnal VOMIT' + (v.mode === 'ps' ? ' (Problem-Solving)' : '') + (v.draft ? ' (draf)' : ''), date: d, text: t });
     });
-    const ML = [['kinds', 'Jenis'], ['what', 'Yang terjadi'], ['ideal', 'Idealnya'], ['real', 'Realitanya'], ['core', 'Intinya'], ['can', 'Yang bisa kukendalikan'], ['cant', 'Yang tidak bisa'], ['stance', 'Sikapku'], ['when', 'Kapan'], ['who', 'Siapa'], ['next', 'Langkah berikutnya']];
-    const WL = [['what', 'Yang terjadi'], ['other', 'Lainnya'], ['mins', 'Kira-kira menit terbuang'], ['lost', 'Yang hilang'], ['trig', 'Pemicu'], ['avoid', 'Yang sedang kuhindari'], ['reset', 'Reset'], ['next', 'Langkah berikutnya'], ['sprint', 'Sprint (menit)']];
+    // Revival Log (isian kontrak): satu catatan per isian, lengkap dengan bagian-bagiannya.
+    const WIN = ['', 'Subuh', 'Zuhur–Asar', 'Magrib–Isya'];
+    ((KO && Array.isArray(KO.rlog)) ? KO.rlog : []).forEach(r => {
+      if (!r || !inR(r.day)) return;
+      const f = (r.f || []).filter(x => x && filled(x.v)); if (!f.length) return;
+      add({ ref: 'revlog:' + (r.id || r.at), from: 'raw', type: 'revlog', title: 'Revival Log #' + (r.n || '?') + (WIN[r.win] ? ' · jendela ' + WIN[r.win] : ' · di luar jendela'), date: r.day, time: r.at ? hm(r.at) : '', scan: 'eh', hay: f.map(x => str(x.v)).join('\n'),
+        fields: { n: r.n || null, window: WIN[r.win] || null, items: f.map(x => ({ label: str(x.k), text: str(x.v) })) },
+        text: f.map(x => str(x.k) + ':\n' + str(x.v)).join('\n\n') + media(r) });
+    });
+    // Entri jurnal dari AI (Terima dari AI, jenis jurnal): disimpan terpisah, ditandai "dari AI".
+    const JKN = { vomit: 'Jurnal VOMIT', refleksi: 'Refleksi', revlog: 'Revival Log' };
+    (Array.isArray(s.jurnalAi) ? s.jurnalAi : []).forEach(j => {
+      if (!j || !inR(j.date) || !filled(j.text)) return;
+      const k = JKN[j.kind] ? j.kind : 'refleksi';
+      add({ ref: k + ':' + j.id, from: 'raw', type: k, title: JKN[k] + ' · dari AI' + (filled(j.title) ? ': ' + str(j.title) : ''), date: j.date, scan: 'eh',
+        fields: { kind: k, title: str(j.title) || null, source: str(j.source) || null, from: 'AI', importedAt: j.at ? isoLocal(j.at) : null },
+        text: str(j.text) + '\n(dari AI' + (filled(j.source) ? ' · sumber: ' + str(j.source) : '') + ')' });
+    });
+    // Tombol SOS: Buntu, Macet, Wasted beserta label pilihannya.
+    const SO = (window.LO_SOS && LO_SOS._t) || {}, Lb = (list, k) => ((list || []).find(x => x[0] === k) || [k, k])[1], LL = (list, v) => (Array.isArray(v) ? v : v != null && v !== '' ? [v] : []).map(k => noEmo(Lb(list, k))).join(', ');
+    const SDEF = SO.TYPES || { buntu: { name: 'Buntu' }, macet: { name: 'Macet' }, wasted: { name: 'Wasted' } }, STN = SO.M_STANCE || {};
     ((s.sos && s.sos.log) || []).forEach(e => {
-      if (!e || (e.type !== 'macet' && e.type !== 'wasted')) return;
+      if (!e || ['buntu', 'macet', 'wasted'].indexOf(e.type) < 0) return;
       const d = e.day || (e.at ? ymd(new Date(e.at)) : null); if (!inR(d)) return;
-      const L = e.type === 'macet' ? ML : WL, f = {};
-      const t = lines(L.map(([k, l]) => { if (!filled(e[k])) return ''; f[k] = e[k]; return l + ':\n' + (Array.isArray(e[k]) ? e[k].map(str).join(', ') : str(e[k])); }));
-      if (t.trim()) add({ ref: 'sos:' + (e.id || e.at), from: 'raw', type: e.type, title: e.type === 'macet' ? 'SOS Macet' : 'SOS Wasted', date: d, time: e.at ? hm(e.at) : '', text: t });
+      let rows = [];
+      if (e.type === 'buntu') rows = [['Kondisi', str((SDEF.buntu || {}).def) || 'Tahu yang perlu dikerjakan, tapi belum tahu caranya'], ['Lanjut ke', 'Pemecah Kebuntuan']];
+      if (e.type === 'macet') rows = [['Yang mengganggu', LL(SO.M_KIND, e.kinds)], ['Yang terjadi', e.what], ['Idealnya', e.ideal], ['Realitanya', e.real], ['Intinya', e.core], ['Yang bisa kukendalikan', e.can], ['Yang di luar kendaliku', e.cant],
+        ['Sikapku', e.stance ? (STN[e.stance] ? STN[e.stance][1] : e.stance) : ''], ['Kapan', e.when], ['Dengan siapa', e.who], ['Langkah berikutnya', e.next]];
+      if (e.type === 'wasted') rows = [['Yang terjadi', LL(SO.W_WHAT, e.what) + (filled(e.other) ? ' (' + str(e.other) + ')' : '')], ['Kira-kira terbuang', e.mins ? '±' + durT(+e.mins) : ''], ['Yang terbuang', LL(SO.W_LOST, e.lost)],
+        ['Pemicu', LL(SO.W_TRIG, e.trig)], ['Yang sedang kuhindari', e.avoid], ['Reset', LL(SO.W_RESET, e.reset)], ['Langkah berikutnya', e.next], ['Sprint', e.sprint ? e.sprint + ' menit' : '']];
+      const f = {}; rows.forEach(([k, v]) => { if (filled(v)) f[k] = str(v); });
+      const emo = e.type === 'macet' && (e.kinds || []).some(k => k === 'resah' || k === 'rasa');
+      add({ ref: 'sos:' + (e.id || e.at), from: 'raw', type: e.type, title: 'SOS ' + str((SDEF[e.type] || {}).name || e.type), date: d, time: e.at ? hm(e.at) : '', scan: 'eh', sens: emo ? ['emosi & mental'] : [],
+        fields: Object.assign({ kind: e.type }, f), text: rows.filter(([, v]) => filled(v)).map(([k, v]) => k + ':\n' + str(v)).join('\n') });
     });
+    // Sesi Bedah: judul dan semua jawaban q1–q23 yang terisi, berurutan dengan judul pertanyaannya.
+    const DQ = (() => { try { return typeof DEADLOCK_QUESTIONS !== 'undefined' && Array.isArray(DEADLOCK_QUESTIONS) ? DEADLOCK_QUESTIONS : []; } catch (e) { return []; } })();
+    const qIdx = {}, qTitle = {}; DQ.forEach((q, i) => { if (q && q.id) { qIdx[q.id] = i; qTitle[q.id] = str(q.title).replace(/^\d+\.\s*/, ''); } });
     (s.dbSessions || []).forEach(b => {
-      const A = b && b.answers && typeof b.answers === 'object' ? b.answers : {}, ks = Object.keys(A).filter(k => typeof A[k] === 'string' && A[k].trim());
-      if (ks.length) add({ ref: 'bedah:' + b.id, from: 'raw', type: 'bedah', title: 'Sesi Bedah: ' + str(b.title || ''), text: ks.map(k => k + ':\n' + A[k]).join('\n\n') });
+      const A = b && b.answers && typeof b.answers === 'object' ? b.answers : {};
+      const ks = Object.keys(A).filter(k => typeof A[k] === 'string' && A[k].trim()).sort((x, y) => (qIdx[x] != null ? qIdx[x] : 99) - (qIdx[y] != null ? qIdx[y] : 99) || x.localeCompare(y));
+      if (!ks.length) return;
+      const act = b.id === s.activeDbSessionId;
+      add({ ref: 'bedah:' + b.id, from: 'raw', type: 'bedah', title: 'Sesi Bedah: ' + str(b.title || 'Tanpa judul') + (act ? ' (aktif)' : ''), scan: 'eh', hay: str(b.title) + '\n' + ks.map(k => A[k]).join('\n'),
+        fields: { title: str(b.title), active: act, answered: ks.length, total: DQ.length || 23, answers: ks.reduce((o, k) => { o[k] = A[k]; return o; }, {}) },
+        text: ks.map(k => k + (qTitle[k] ? ' · ' + qTitle[k] : '') + ':\n' + A[k]).join('\n\n') + (b.via === 'ai' ? '\n\n(sesi ini dibuat dari paket AI)' : '') });
     });
+    // Rencana GRIND: untuk sesi berikutnya, di Pemecah Kebuntuan (draf), dan sesi yang sedang berjalan.
+    const GL = [['task', 'Tugas'], ['win', 'WIN'], ['pareto', 'PARETO'], ['route', 'ROUTE'], ['friction', 'FRICTION'], ['e1', 'MAKE IT EASY 1'], ['e2', 'MAKE IT EASY 2'], ['e3', 'MAKE IT EASY 3'], ['baby', 'BABY MAMA']];
+    const grind = (g, ref, title) => {
+      if (!g || typeof g !== 'object') return;
+      const ks = GL.filter(([k]) => filled(g[k])); if (!ks.length) return;
+      add({ ref, from: 'raw', type: 'grind', title, scan: 'eh', fields: { task: str(g.task) || null, win: str(g.win) || null, pareto: str(g.pareto) || null, route: str(g.route) || null, friction: str(g.friction) || null, easy: ['e1', 'e2', 'e3'].map(k => str(g[k])).filter(Boolean), baby: str(g.baby).split('\n').map(x => x.trim()).filter(Boolean) },
+        text: ks.map(([k, l]) => l + ':\n' + str(g[k])).join('\n') });
+    };
+    grind(s.grindDraft, 'grind:rencana', 'Rencana GRIND untuk sesi berikutnya');
+    grind(s.grindStuck, 'grind:buntu', 'Rencana GRIND di Pemecah Kebuntuan (draf)');
+    if (T) grind(T.grind, 'grind:sesi', 'Rencana GRIND sesi yang sedang berjalan');
+    // Hectic: log mode hectic, alasan dari kontrak, dan rekap saat selesai.
+    const hxWhy = (d, start) => (KO && Array.isArray(KO.hx) ? KO.hx : []).find(h => h && h.day === d && h.at && hm(h.at) === hmStr(start));
+    (Array.isArray(s.hecticLog) ? s.hecticLog : []).forEach(h => {
+      if (!h || !inR(h.date)) return;
+      const w = hxWhy(h.date, h.start), mins = (() => { const a = /^(\d{1,2})[:.](\d{2})/.exec(str(h.start)), b = /^(\d{1,2})[:.](\d{2})/.exec(str(h.end)); return a && b ? Math.max(0, (+b[1] * 60 + +b[2]) - (+a[1] * 60 + +a[2])) : 0; })();
+      add({ ref: 'hectic:' + (h.id || h.date + '-' + str(h.start)), from: 'raw', type: 'hectic', title: 'Hectic' + (h.batal ? ' (dibatalkan)' : ''), date: h.date, time: hmStr(h.start), scan: 'eh',
+        fields: { start: hmStr(h.start), end: hmStr(h.end), minutes: mins, checkins: +h.n || 0, why: w ? str(w.why) : null, happened: str(h.terjadi) || null, done: str(h.beres) || null, next: str(h.lanjut) || null },
+        text: lines(['Waktu: ' + hmStr(h.start) + '–' + hmStr(h.end) + (mins ? ' (' + durT(mins) + ')' : ''), h.n ? 'Laporan posisi selama hectic: ' + h.n + '×' : '', lab('Alasan', w && w.why), lab('Yang terjadi', h.terjadi), lab('Yang beres', h.beres), lab('Lanjut', h.lanjut),
+          h.viaClose ? 'Selesai lewat Tutup Hari.' : '', h.auto ? 'Berakhir otomatis di akhir hari.' : '']) });
+    });
+    const HX = s.hectic;
+    if (HX && HX.on && inR(HX.date)) { const w = hxWhy(HX.date, HX.since); add({ ref: 'hectic:sekarang', from: 'raw', type: 'hectic', title: 'Hectic sedang berjalan', date: HX.date, time: hmStr(HX.since), scan: 'eh', text: lines(['Sejak ' + hmStr(HX.since), lab('Alasan', w && w.why)]) }); }
     (s.quickCaptures || []).forEach(x => {
       if (!x || !inR(x.date)) return;
       const c = x.cat || 'idea';
       if (c === 'deadline') return add({ ref: 'cap:' + x.id, from: 'ops', type: 'jadwal', line: true, title: 'Deadline', date: x.deadlineDate || x.date, time: hmStr(x.deadlineTime || x.time), text: 'Deadline ' + hmStr(x.deadlineTime || x.time) + ': ' + str(x.text) + media(x) });
       if (c === 'cashflow') return add({ ref: 'cap:' + x.id, from: 'ops', type: 'uang', line: true, title: 'Cashflow', date: x.date, time: hmStr(x.time), sens: ['keuangan'],
         text: (x.time ? hmStr(x.time) + ' · ' : '') + ({ in: 'Masuk', out: 'Keluar', note: 'Catatan saldo' }[x.cashType] || str(x.cashType || '')) + (x.amount ? ' Rp' + Number(x.amount).toLocaleString('id-ID') : '') + ' · ' + str(x.text) });
-      add({ ref: 'cap:' + x.id, from: 'raw', type: 'cap', gl: 'Capture · ' + (CAPN[c] || c), title: 'Capture · ' + (CAPN[c] || c), date: x.date, time: hmStr(x.time), text: str(x.text) + media(x) });
+      // Capture "pribadi" selalu masuk C · Pribadi & sensitif.
+      add({ ref: 'cap:' + x.id, from: 'raw', type: 'cap', gl: 'Capture · ' + (CAPN[c] || c), title: 'Capture · ' + (CAPN[c] || c), date: x.date, time: hmStr(x.time), sens: c === 'pribadi' ? ['catatan pribadi'] : [], text: str(x.text) + media(x) });
     });
     out.sort((a, b) => a.ord - b.ord || (a.gl < b.gl ? -1 : a.gl > b.gl ? 1 : 0) || (a.und - b.und) || str(a.date).localeCompare(str(b.date)) || str(a.time).localeCompare(str(b.time)));
     return out;
@@ -251,7 +421,8 @@
     const R = rangeOf(D.range), keepE = D.edits;
     D.R = R; D.recs = collect(R); D.sel = {}; D.edits = {};
     D.recs.forEach(o => {
-      D.sel[o.ref] = o.cat === 'sens' ? !!(D.preset && D.harianC) : (!o.und || R.id === 'all' || (o.type === 'proyek' && o.open));
+      // Sejak 1.7.0 semua catatan A dan B ikut (AI yang menilai mana yang penting). Catatan C tetap ditinjau dan dipilih sendiri.
+      D.sel[o.ref] = o.cat === 'sens' ? !!(D.preset && D.harianC) : true;
       if (keepE[o.ref] != null) D.edits[o.ref] = keepE[o.ref];
     });
   }
@@ -300,6 +471,13 @@
     const t = now(), R = D.R, used = catsUsed(), I = INT[D.intent] || null;
     return { t, R, used, I, rangeText: R.from == null ? 'Semua catatan' : (R.from === R.to ? dLong(R.to) + ' (hari ini)' : dLong(R.from) + ' – ' + dLong(R.to) + ' (' + R.label + ')') };
   }
+  // Petunjuk area/proyek untuk pengelompokan (proyek tidak diulang di catatan proyek itu sendiri).
+  const hintOf = o => [o.area ? 'area ' + o.area : '', o.project && o.type !== 'proyek' ? 'proyek ' + o.project : ''].filter(Boolean).join(' · ');
+  // Daftar area di LIFE OS beserta proyeknya, supaya AI bisa memetakan catatan ke salurannya sendiri.
+  function areaList() {
+    const s = ST(), P = Array.isArray(s.projectsList) ? s.projectsList : [];
+    return (Array.isArray(s.areas) ? s.areas : []).filter(a => a && filled(a.name)).map(a => ({ name: str(a.name), projects: (a.projectIds || []).map(id => { const p = P.find(q => q && q.id === id); return p ? str(p.name) : ''; }).filter(Boolean) }));
+  }
   function buildMd() {
     const m = meta(), recs = chosen(), cnt = { n: 0 }, out = [];
     const body = [];
@@ -312,13 +490,13 @@
         if (o.line) {
           const grp = []; while (i < L.length && L[i].line && L[i].gl === o.gl && L[i].date === o.date) grp.push(L[i++]);
           body.push('', '### ' + o.gl + (o.date ? ' · ' + dLong(o.date) : ''));
-          grp.forEach(g => { const t = redact(txtOf(g), cnt); body.push((/^\s*[-[]/.test(t) ? '' : '- ') + t.replace(/^(\[[ x]\]|\[batal\])/, '- $1').replace(/^- - /, '- ') + (D.edits[g.ref] != null ? ' _(diubah)_' : '')); });
+          grp.forEach(g => { const t = redact(txtOf(g), cnt), hint = hintOf(g); body.push((/^\s*[-[]/.test(t) ? '' : '- ') + t.replace(/^(\[[ x]\]|\[batal\])/, '- $1').replace(/^- - /, '- ') + (hint ? ' _(' + redact(hint, cnt) + ')_' : '') + (D.edits[g.ref] != null ? ' _(diubah)_' : '')); });
           body.push('_Sumber: ' + o.gl + ' · ' + grp.map(g => g.ref).join(', ') + '_');
           continue;
         }
         body.push('', '### ' + redact(o.title, cnt) + (o.date ? ' · ' + dLong(o.date) : '') + (o.time ? ' ' + o.time : ''));
         body.push(redact(txtOf(o), cnt));
-        body.push('_Sumber: ' + o.gl + ' · ref ' + o.ref + (o.cat === 'sens' ? ' · ditandai: ' + o.sens.join(', ') : '') + (D.edits[o.ref] != null ? ' · diubah sebelum dibagikan' : '') + '_');
+        body.push('_Sumber: ' + o.gl + ' · ref ' + o.ref + (hintOf(o) ? ' · ' + redact(hintOf(o), cnt) : '') + (o.cat === 'sens' ? ' · ditandai: ' + o.sens.join(', ') : '') + (D.edits[o.ref] != null ? ' · diubah sebelum dibagikan' : '') + '_');
         i++;
       }
     });
@@ -328,7 +506,8 @@
       '- Skema: ' + SCHEMA + ' · LIFE OS ' + ver(),
       '- Rentang: ' + m.rangeText,
       '- Kategori: ' + (m.used.map(c => CATN[c]).join(', ') || '-') + (m.used.length > 1 ? ' (konteks gabungan)' : ''),
-      '- Isi: ' + recs.length + ' catatan' + (cnt.n ? ' · ' + cnt.n + ' bagian disamarkan' : ''), '',
+      '- Isi: ' + recs.length + ' catatan' + (cnt.n ? ' · ' + cnt.n + ' bagian disamarkan' : ''),
+      '- Area di LIFE OS: ' + (areaList().map(a => a.name + (a.projects.length ? ' (' + a.projects.join(', ') + ')' : '')).map(x => redact(x, cnt)).join('; ') || '-') + '. Catatan tanpa area/proyek belum berkategori.', '',
       '## Yang kuharapkan dari AI' + (m.I ? ' · ' + m.I[1] + (m.I[0] !== 'none' ? ' — ' + m.I[2] : '') : ''),
       m.I ? m.I[3] : '');
     if (note) out.push('', 'Catatan tambahan: ' + note);
@@ -350,7 +529,7 @@
     const m = meta(), cnt = { n: 0 }, recs = chosen();
     const records = recs.map(o => {
       const ed = D.edits[o.ref] != null;
-      const r = { ref: o.ref, category: o.cat, origin: o.from, type: o.type, group: o.gl, title: o.title, date: o.date, time: o.time || null, text: txtOf(o), edited: ed, sensitive: o.sens.slice(), source: o.gl + ' · ' + o.ref };
+      const r = { ref: o.ref, category: o.cat, origin: o.from, type: o.type, group: o.gl, title: o.title, date: o.date, time: o.time || null, area: o.area || null, project: o.project || null, text: txtOf(o), edited: ed, sensitive: o.sens.slice(), source: o.gl + ' · ' + o.ref };
       if (o.fields && !ed) r.fields = o.fields;
       return redactDeep(r, cnt);
     });
@@ -359,6 +538,7 @@
       schema: SCHEMA, exportedAt: isoLocal(m.t), timezone: tzLabel(m.t), app: { name: 'LIFE OS : ANTI MACET', version: ver() },
       range: { id: m.R.id, label: m.R.label, from: m.R.from, to: m.R.to },
       categories: m.used, combined: m.used.length > 1,
+      areas: redactDeep(areaList(), cnt),
       intent: m.I ? { id: m.I[0], label: m.I[1], description: m.I[2], instruction: m.I[3] } : null,
       note: D.note.trim() ? redact(D.note.trim(), cnt) : null,
       summaryRequest: D.askSum ? SUMQ : null,

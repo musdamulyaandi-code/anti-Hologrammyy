@@ -340,6 +340,7 @@
     ['rekapref', 'Rekap refleksi', 'archive', 'jejak', { fn: lo('LO_REFLEKSI', 'openRekap') }],
     ['bawaai', 'Bawa ke AI', 'send', 'jejak', { fn: lo('LO_JEMBATAN', 'open') }],
     ['terimaai', 'Terima dari AI', 'download', 'jejak', { fn: lo('LO_TERIMA', 'open') }],
+    ['jurnalai', 'Jurnal dari AI', 'book', 'jejak', { fn: lo('LO_TERIMA', 'openJurnal') }],
     ['laporan', 'Copy laporan hari ini', 'copy', 'sistem', { fn: fn('copyDailyReport') }],
     ['backup', 'Backup', 'save', 'sistem', { fn: function () { if (typeof window.openBackupPanel === 'function') openBackupPanel(); else fn('exportJsonBackup')(); } }],
     ['import', 'Import JSON', 'upload', 'sistem', { fn: function () { var i = $('heroRestore'); if (i) i.click(); } }],

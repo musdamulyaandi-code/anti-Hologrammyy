@@ -278,6 +278,6 @@
     try { S(); patch(); } catch (e) { console.error('[sos]', e); }
     setInterval(() => { try { patch(); } catch (e) { } }, 5000);
   }
-  window.LO_SOS = { open: openPick, go, buntu: () => go('buntu'), macet: openMacet, wasted: openWasted, activity, dayCounts, weekCounts: d => counts(weekList(d)), _t: { S, counts, startFocus } };
+  window.LO_SOS = { open: openPick, go, buntu: () => go('buntu'), macet: openMacet, wasted: openWasted, activity, dayCounts, weekCounts: d => counts(weekList(d)), _t: { S, counts, startFocus, TYPES, M_KIND, M_STANCE, W_WHAT, W_LOST, W_TRIG, W_RESET } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

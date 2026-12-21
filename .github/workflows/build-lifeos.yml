@@ -149,8 +149,16 @@ jobs:
           - **${AAB}**: file untuk diunggah ke Google Play Console.
           - **LIFE-OS-aset-play-store.zip**: 7 screenshot ponsel, feature graphic, dan ikon 512 px."
           fi
+          # Catatan rilis versi ini dari editions/lifeos/CATATAN-RILIS.md (bagian "## <versi> ...").
+          NEWS=""
+          if [ -f editions/lifeos/CATATAN-RILIS.md ]; then
+            CHG=$(awk -v v="$V" '/^## /{ if (p) exit; if ($2 == v) { p = 1; next } } p' editions/lifeos/CATATAN-RILIS.md)
+            if [ -n "$(echo "$CHG" | tr -d '[:space:]')" ]; then NEWS=$(printf '### Yang baru di v%s\n%s\n' "$V" "$CHG"); fi
+          fi
           cat > notes.md <<EOF
           ## ✨ LIFE OS : ANTI MACET v${V}
+
+          ${NEWS}
 
           Edisi untuk dijual di Google Play. Isinya bersih (hanya contoh umum), lima gaya premium (bawaan: Compact dengan beranda 2 bagian: tugas berjalan di atas, AKSI SELANJUTNYA terang di bawah), kartu layar kunci + Layar Lite, layar sambutan, dan halaman Tentang & Privasi.
 

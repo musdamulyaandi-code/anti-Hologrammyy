@@ -1568,7 +1568,7 @@
         return { pkg: app[1], jid: num ? num + '@s.whatsapp.net' : null };
       }
     },
-    _t: { sysLeft, sysWeek, startSys, endSys, sysOn, fineSum, weekOf, share, evaluate, gapInfo, intervals, windows, prayer, splitChange, rules, K, addVio, forfeit, balance, fineDay, sumText, dayStats, startSess, endSess, want, decideAppeal, decideRecovery, active, tick, openAudit, openViolation, openRevival, openSummary, cardImage, tplCfg, usageScan }
+    _t: { RULE, STC, sessLabel, sysLeft, sysWeek, startSys, endSys, sysOn, fineSum, weekOf, share, evaluate, gapInfo, intervals, windows, prayer, splitChange, rules, K, addVio, forfeit, balance, fineDay, sumText, dayStats, startSess, endSess, want, decideAppeal, decideRecovery, active, tick, openAudit, openViolation, openRevival, openSummary, cardImage, tplCfg, usageScan }
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

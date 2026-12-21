@@ -158,6 +158,12 @@ export function transformHtml(html) {
     'html[data-nav="tabs"][data-tab="rutin"] [data-tg]:not([data-tg="rutin"]),\nhtml[data-nav="tabs"][data-tab="fokus"] [data-tg]:not([data-tg="fokus"]),');
   html = rep(html, '[data-tg="fokus"]{order:10}', '[data-tg="rutin"]{order:5}[data-tg="fokus"]{order:10}');
 
+  // ---------- 5) kategori capture "pribadi" (sejak 1.7.0, masuk lewat Terima dari AI): ikon + filter ----------
+  html = rep(html, "const catIcons = { cashflow: '💰', penting: '⭐', issue: '⚠️', idea: '💡', deadline: '📅', yapping: '👻' };",
+    "const catIcons = { cashflow: '💰', penting: '⭐', issue: '⚠️', idea: '💡', deadline: '📅', yapping: '👻', pribadi: '🔒' };");
+  html = rep(html, `<button type="button" class="btn btn-xs" data-fcat="yapping" onclick="setQcFilterCat('yapping')">👻 Yapping</button>`,
+    `<button type="button" class="btn btn-xs" data-fcat="yapping" onclick="setQcFilterCat('yapping')">👻 Yapping</button>\n        <button type="button" class="btn btn-xs" data-fcat="pribadi" onclick="setQcFilterCat('pribadi')">🔒 Pribadi</button>`);
+
   // Sisa nama lama yang tampil ke pengguna (judul notifikasi, media, toast, petunjuk izin).
   html = html.split('ANTI-HOLOGRAM').join(BRAND.short);
 

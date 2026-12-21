@@ -1,6 +1,6 @@
 # Protokol LIFE OS ⇄ AI (Claude Duet, cadangan Gemini)
 
-Versi 2 · 21 Desember 2026 (untuk LIFE OS 1.6.0)
+Versi 3 · 21 Desember 2026 (untuk LIFE OS 1.7.0)
 
 ## 1. Gambaran singkat
 
@@ -56,25 +56,33 @@ File JSON memakai skema `lifeos.context-bridge/1`:
 - `intent`: maksud dan instruksiku untuk kiriman ini. Ini **lebih penting** daripada aturan umum di dokumen ini.
 - `note`: catatan tambahan dariku.
 - `summaryRequest`: kalau terisi, buat ringkasan terpisah. Ringkasan itu tidak menggantikan teks asli.
+- `areas`: daftar area di LIFE OS beserta proyeknya.
 - `records[]`: satu catatan per item. Isinya:
-  - `ref`: referensi sumber, misalnya `todo:td_…`, `log:log_…`, `cap:qc_…`, `sd:2026-12-21`, `vomit:…`, `sos:…`, `proyek:…`;
+  - `ref`: referensi sumber. Contohnya:
+    - operasional: `aksi:sekarang`, `todo:td_…`, `jadwal:…`, `log:log_…`, `posisi:…`, `rutin:2026-12-21`, `rest:…`, `proyek:…`, `area:…`, `kontrak:2026-12-21`, `might:…`, `pengingat:daftar`;
+    - pikiran mentah: `sd:2026-12-21`, `cap:qc_…`, `sos:…` (Buntu, Macet, Wasted), `vomit:2026-12-21`, `revlog:…`, `tutup:2026-12-21` atau `buka:…`, `bedah:…`, `grind:rencana`, `hectic:…`;
+    - jurnal dari AI: `vomit:jr_…`, `refleksi:jr_…`, `revlog:jr_…`.
   - `category`: `ops` (A · operasional), `raw` (B · pikiran mentah), atau `sens` (C · pribadi & sensitif, hanya ada kalau sengaja kusertakan);
   - `type`, `date`, `time`, `title`;
+  - `area` dan `project`: petunjuk pengelompokan, kalau ada;
   - `text`: **teks asli, apa adanya**;
-  - `fields`: data terstruktur, ada di laporan sesi.
+  - `fields`: data terstruktur. Contohnya rutin (`items[].name`, `done`, `matterMost`), Revival Log, Sesi Bedah, GRIND, SOS, Hectic, area, dan kontrak harian.
 
 File `.md` dan `.txt` berisi hal yang sama dalam bentuk bacaan.
 
 Aturan membaca:
 
+- Semua isi LIFE OS ikut terkirim, karena aku sendiri belum tahu mana yang penting. Kamu yang menilai, jangan anggap semuanya mendesak.
+- **Kelompokkan catatan ke saluran (workspace) Personal OS-ku.** Petunjuknya `area` dan `project`; kalau kosong, nilai dari isinya. Catatan yang tidak jelas salurannya (uncategorized) masuk **saluran 06**.
 - Pikiran mentah sengaja tidak kurapikan. Kalau berantakan, kontradiktif, atau emosional, itu bahan, bukan kesalahan. Jangan anggap setiap curhatan sebagai masalah produktivitas.
+- Catatan bertanda **"dari AI"** adalah olahanmu sebelumnya yang sudah kusetujui, bukan tulisanku sendiri.
 - Placeholder seperti `[NAMA-1]`, `[TELEPON-1]`, dan `[ALAMAT-1]` sengaja kusamarkan. Jangan menebak isinya. Pakai placeholder yang sama kalau perlu menyebutnya.
-- Catatan kategori **C** (ibadah, kesehatan mental, emosi, keluarga, keuangan) dibahas **terpisah** dan tidak dicampur ke daftar kerja, kecuali aku memintanya.
+- Catatan kategori **C** (emosi, kesehatan, ibadah, keluarga, keuangan) dibahas **terpisah** dan tidak dicampur ke daftar kerja, kecuali aku memintanya.
 - Jangan mengarang data. Kalau kamu menebak atau berasumsi, tulis "(asumsi)".
 
 ## 6. Laporan asisten (`lifeos-update-YYYYMMDD.md`)
 
-Pendek dan bisa dibaca dengan energi rendah. Urutannya:
+Pendek dan bisa dibaca dengan energi rendah. Kalau isinya banyak, kelompokkan per saluran Personal OS (yang tidak jelas salurannya masuk saluran 06). Urutannya:
 
 1. **Gambaran hari ini**: 2–4 kalimat. Apa yang jalan, apa yang macet.
 2. **Proyek**: untuk setiap proyek yang bergerak atau macet, tulis progres (%), langkah berikutnya, dan pecahan to-do kecilnya.
@@ -87,7 +95,7 @@ Pendek dan bisa dibaca dengan energi rendah. Urutannya:
 
 ## 7. Paket update (`lifeos-update-YYYYMMDD.json`)
 
-Skema `lifeos.update/1`. Fitur **Terima dari AI** di LIFE OS (sejak 1.6.0) membaca file ini, atau jawabanmu yang kutempel kalau ada satu blok JSON di dalamnya. Aku menyetujui setiap usulan satu per satu, jadi tidak ada yang masuk tanpa persetujuanku.
+Skema `lifeos.update/1`. Fitur **Terima dari AI** di LIFE OS (sejak 1.6.0, jenis `rutin` dan `jurnal` sejak 1.7.0) membaca file ini, atau jawabanmu yang kutempel kalau ada satu blok JSON di dalamnya. Aku menyetujui setiap usulan satu per satu, jadi tidak ada yang masuk tanpa persetujuanku.
 
 ```json
 {
@@ -105,8 +113,13 @@ Skema `lifeos.update/1`. Fitur **Terima dari AI** di LIFE OS (sejak 1.6.0) memba
     { "type": "masalah", "project": "Nama proyek", "problem": "Data belum lengkap", "solution": "Minta data ke tim", "solved": true },
     { "type": "grind", "task": "Tugas berat", "win": "…", "pareto": "…", "route": "Langkah 1 → Langkah 2 → Selesai", "friction": "…", "easy": ["Cara paling mudah 1", "2", "3"], "baby": ["Bukti kecil 1", "Bukti kecil 2"] },
     { "type": "bedah", "title": "Judul sesi bedah", "answers": { "q1_triage": "…", "q2_snapshot": "…", "q7_15min": "…" } },
-    { "type": "capture", "cat": "idea", "text": "Ide atau catatan penting" },
+    { "type": "capture", "cat": "yapping", "text": "Catatan, ide, atau curhat singkat" },
     { "type": "might", "text": "Hal yang mungkin dikerjakan nanti" },
+    { "type": "rutin", "date": "2026-12-22", "source": "HCC", "items": [
+      { "name": "Tidur cukup", "done": true },
+      { "name": "Quick clean 10 menit", "done": false }
+    ] },
+    { "type": "jurnal", "kind": "vomit", "date": "2026-12-22", "title": "Ringkasan curhat", "text": "…", "source": "Flow Desk" },
     { "type": "selesai", "ref": "todo:td_123", "note": "Sudah dikerjakan karena …" },
     { "type": "pengingat", "time": "19:00", "text": "Update catatan keuangan", "repeat": "harian" }
   ],
@@ -117,17 +130,42 @@ Skema `lifeos.update/1`. Fitur **Terima dari AI** di LIFE OS (sejak 1.6.0) memba
 }
 ```
 
+Jenis usulan (`type`):
+
+| Jenis | Isinya | Masuk ke LIFE OS sebagai |
+|---|---|---|
+| `aksi` | `text` | Aksi selanjutnya di Kokpit. Kalau kolomnya sudah berisi hal lain, baru diganti setelah kucentang sendiri. |
+| `todo` | `date`, `text`, `estMin`, `steps` | To-do pada tanggalnya. |
+| `jadwal` | `date`, `time`, `title` | Kalender LIFE OS (dengan pengingat). |
+| `deadline` | `date`, `time`, `text` | Capture deadline dan kalender. |
+| `proyek` | `project`, `progress`, `nextStep`, `addSteps`, `doneSteps` | Langkah dan update proyek. |
+| `masalah` | `project`, `problem`, `solution`, `solved` | Masalah proyek. Solusi baru ditambahkan di belakang solusi lama. |
+| `grind` | `task`, `win`, `pareto`, `route`, `friction`, `easy`, `baby` | Rencana GRIND. Kalau sudah ada rencana lain, baru diganti setelah kucentang sendiri. |
+| `bedah` | `title`, `answers` (`q1_triage` … `q23_polish`) | Sesi Bedah baru. |
+| `capture` | `cat`, `text` | Capture. `cat`: `idea`, `issue`, `penting`, `yapping`, atau `pribadi`. |
+| `might` | `text` | Might-do. |
+| `rutin` | `date`, `source`, `items[]` (`name`, `done`) | Centang Rutin & Zona Rumah. |
+| `jurnal` | `kind`, `date`, `title`, `text`, `source` | Entri baru di Jurnal dari AI. |
+| `selesai` | `ref`, `note` | Menandai to-do atau jadwal selesai. Ref lain dicatat sebagai "Tertangani". |
+| `pengingat` | `time`, `text`, `repeat` | Pengingat: `sekali` (dengan `date`), `harian`, atau `hari-kerja`. |
+
 Aturan isi paket:
 
-- Pakai hanya `type` di atas:
-  - `aksi`, `todo`, `jadwal`, `deadline`, `proyek`, `masalah`, `grind`, `bedah`, `capture` (`cat`: `idea`, `issue`, `penting`), `might`, `selesai`, `pengingat` (`repeat`: `sekali` + `date`, `harian`, atau `hari-kerja`).
+- Pakai hanya `type` di atas. Jenis lain tidak menggagalkan paket, tetapi dilewati dan tampil sebagai "jenis tidak dikenal: …".
+- **`rutin`** mencentang Rutin & Zona Rumah **hari ini**:
+  - `name` harus sama dengan nama rutin di LIFE OS. Lihat `fields.items[].name` di catatan `rutin:YYYY-MM-DD` pada file dari LIFE OS. Huruf besar/kecil dan emoji tidak berpengaruh.
+  - `done: true` mencentang. `done: false` hanya informasi dan tidak pernah melepas centang.
+  - Nama yang belum ada tampil sebagai usulan "tambah rutin baru?" dan tidak ditambahkan kecuali kusetujui.
+  - Tanggal yang sudah lewat tidak bisa dicentang. Item yang butuh foto bukti, tombol Berangkat, Tutup Hari, atau tombol Tidur tetap kucentang sendiri di LIFE OS.
+  - Isi `source` dengan asal datanya, misalnya nama aplikasi lain.
+- **`jurnal`**: `kind` diisi `vomit` (Jurnal VOMIT), `refleksi`, atau `revlog` (Revival Log). Setiap usulan menjadi entri **baru** bertanda "dari AI" di menu Jurnal dari AI. Entri itu tidak menimpa jurnalku dan tidak dihitung sebagai isian Revival Log kontrak. Isi `source` dengan asal catatannya.
+- **`capture`**: pakai `pribadi` untuk catatan yang menyangkut emosi, kesehatan, ibadah, keluarga, atau uang. `yapping` untuk curhat atau pikiran bebas.
 - `proyek`: `doneSteps` menandai langkah yang sudah ada sebagai selesai, `nextStep` diletakkan sebagai langkah terbuka paling depan, `addSteps` ditambahkan di akhir fase yang sedang berjalan, dan `progress` dicatat sebagai update proyek.
-- `masalah`: memperbarui masalah proyek yang sama (atau menambah yang baru). `solved: true` artinya sudah tertangani.
-- `selesai.ref` untuk `todo:…` atau `jadwal:…` menandai item itu selesai. Ref lain dicatat sebagai catatan "Tertangani".
+- `masalah`: memperbarui masalah proyek yang sama, atau menambah yang baru. `solved: true` artinya sudah tertangani.
+- `selesai.ref` memakai `ref` dari file LIFE OS. Ref `todo:…` atau `jadwal:…` menandai item itu selesai.
 - `grind.easy` boleh berupa teks atau daftar sampai 3 cara; `baby` adalah daftar bukti kecil.
 - Tanggal ditulis `YYYY-MM-DD`, jam `HH:MM` (24 jam, WITA).
 - `project` harus sama dengan nama proyek di data LIFE OS. Kalau proyeknya baru, beri tanda `"new": true`.
-- `selesai.ref` memakai `ref` dari file LIFE OS.
 - JSON harus valid: tanpa komentar dan tanpa koma di akhir.
 
 ## 8. Sesi Bedah (23 pertanyaan LIFE OS)
