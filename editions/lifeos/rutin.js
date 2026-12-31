@@ -203,6 +203,7 @@
   };
   const cekOn = d => { const r = S(); return !!(r.cekSince && d >= r.cekSince); }; // hari pertama fitur ini: masa coba tanpa akibat
   function genCek(d) {
+    try { if (window.LO_DASAR && LO_DASAR.on()) return; } catch (e) { } // Mode Dasar: tidak ada cek acak baru
     const rec = dayRec(d); if (rec.cekN != null && (rec.cek || []).length >= rec.cekN) return;
     const z = zone(d), cc = cekCfg(d); if (!z || !cc.max) return;
     const R = dayRec(d, true); if (!Array.isArray(R.cek)) R.cek = [];

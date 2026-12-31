@@ -358,7 +358,8 @@
   async function planNotifs() {
     const L = plug('LocalNotifications'); if (!L || !native()) return;
     const out = [], t = now();
-    if (clauseOn() && kActive()) {
+    const dasar = (() => { try { return !!(window.LO_DASAR && LO_DASAR.on()); } catch (e) { return false; } })(); // Mode Dasar: pasal Hilang berhenti
+    if (clauseOn() && kActive() && !dasar) {
       const dl = deadline();
       if (dl - 2 * H > t + 5000) out.push({ id: NID.h2, at: dl - 2 * H, title: '⏳ 2 jam lagi batas laporan ke LF', body: 'Kirim Revival Log atau ringkasan sebelum ' + fmt(dl) + '.' });
       if (dl - 15 * 60000 > t + 5000) out.push({ id: NID.h0, at: dl - 15 * 60000, title: '🚨 15 menit lagi batas laporan ke LF', body: 'Lewat ' + fmt(dl) + ' tanpa laporan = sisa deposit hangus.', loud: true });

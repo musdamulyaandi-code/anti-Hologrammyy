@@ -89,6 +89,7 @@
     if (!k || !k.active) return { st: 'off' };
     if (!k.opened) return { st: 'buka' };
     if (k.closed) return { st: 'tutup' };
+    if (k.dasar) return { st: 'dasar' };
     if (!k.last) return { st: 'off' };
     const lim = k.lim || 30, m = Math.max(0, Math.floor((Date.now() - k.last) / 60000));
     return { st: 'on', last: k.last, lim, m, lvl: m > lim ? 'lewat' : (m >= lim - 10 ? 'waspada' : 'aman') };
@@ -199,6 +200,7 @@
       case 'pos': try { AH19.posisi(); } catch (e) { } break;
       case 'buka': try { AH19.bukaHari(); } catch (e) { } break;
       case 'kontrak': openRow('kontrak'); break;
+      case 'dasar': closeFull(); try { LO_DASAR.open(); } catch (e) { } break;
       case 'rtick': {
         const id = el && el.getAttribute('data-id');
         if (id && window.LO_RUTIN && LO_RUTIN.liteTick && LO_RUTIN.liteTick(id, true, Date.now())) { toast('✅ Rutin dicentang'); render(); }
@@ -286,6 +288,7 @@
       }
       const msg = g.st === 'buka' ? ['Hari belum dibuka', 'Buka hari dulu supaya jeda mulai dihitung.', btn('buka', 'Buka hari', 'sun', 'lm-go')]
         : g.st === 'tutup' ? ['Hari sudah ditutup', 'Jeda tidak dihitung lagi sampai besok.', '']
+          : g.st === 'dasar' ? ['Mode Dasar', 'Jeda tidak dihitung. Cukup satu aksi kecil hari ini.', btn('dasar', 'Buka Mode Dasar', 'sprout', 'lm-go')]
           : ['Kontrak belum aktif', 'Jeda dihitung setelah kontrak aktif dan hari dibuka.', btn('kontrak', 'Lihat Kontrak', 'shield', 'lm-go')];
       return { dark: false, html: '<div class="lm-k">Jeda kontrak</div><h1 class="lm-big">' + msg[0] + '</h1><div class="lm-sub">' + msg[1] + '</div><div class="lm-acts">' + msg[2] + '</div>' };
     }

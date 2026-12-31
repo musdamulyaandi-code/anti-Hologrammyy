@@ -142,6 +142,13 @@
     return k.cfg;
   }
   const active = () => { const k = K(); return !!(k.on && k.since && today() >= k.since); };
+  // Mode Dasar (dasar.js, 1.8.0) = kontrak turun gigi: selama menyala hanya Buka/Tutup Hari dan perlindungan hapus
+  // yang tetap jadi pelanggaran. Jeda, Revival Log, audit Tutup Hari, Zona Rumah, cek acak, aplikasi terkunci, pasal Hilang,
+  // dan denda kebiasaan/Bare Minimum berhenti tanpa denda. Waktu nyalanya tersimpan, jadi tetap berlaku untuk hitungan mundur.
+  const DASAR_KEEP = { buka: 1, tutup: 1, kabur: 1 };
+  const dasarOn = () => { try { return !!(window.LO_DASAR && LO_DASAR.on()); } catch (e) { return false; } };
+  const dasarAt = t => { try { return !!(window.LO_DASAR && LO_DASAR.activeAt(t)); } catch (e) { return false; } };
+  const dasarDay = d => { try { return !!(window.LO_DASAR && LO_DASAR.dayActive(d)); } catch (e) { return false; } };
   const wName = () => (K().people.witness.name || 'saksi');
   const pName = () => (K().people.partner.name || 'partner');
   const hasMoney = () => (+rules().money.per || 0) > 0;
@@ -279,6 +286,7 @@
     const k = K();
     if (hasVio(key)) return null;
     if (k.actAt && at < k.actAt) return null;
+    if (!DASAR_KEEP[rule] && dasarAt(at)) return null;
     const v = Object.assign({ id: uid('vio'), key, rule, at, day: ymd(new Date(at)), text, st: 'open', seen: 0, ev: evidence(at - 3600000, at), media: [] }, extra || {});
     k.vio.push(v); save(); planSoon();
     return v;
@@ -393,6 +401,7 @@
   const shortD = d => { const t = new Date(d + 'T12:00:00'); return t.getDate() + ' ' + MON[t.getMonth()]; };
   function fineDay(d) {
     const k = K(); if (k.fineDone[d]) return 0;
+    if (dasarDay(d)) { k.fineDone[d] = true; save(); return 0; } // Mode Dasar: tanpa denda kebiasaan dan Bare Minimum
     let n = 0; const dep = hasMoney(), end = midnight(addDays(d, 1));
     allHabits().forEach(({ h }) => {
       const amt = +h.fine || 0; if (!amt || (h.log && h.log[d])) return;
@@ -468,6 +477,7 @@
       const g = gapInfo(d, t), T = appState.activeTimer;
       const base = Math.max(k.sess ? k.sess.end : 0, T && T.endMs ? T.endMs : 0, g ? g.last : t);
       const lim = limitAt(d, base, null);
+      if (!dasarOn()) {
       if (lim === c.gap) {
         const w1 = Math.max(1, lim - 10), w2 = Math.max(1, lim - 5);
         add(NID.w1, base + w1 * 60000, '⏳ Jeda ' + w1 + ' menit', 'Mulai sesi atau lapor posisi. ' + (lim - w1) + ' menit lagi dihitung pelanggaran.', { pos: true });
@@ -479,6 +489,7 @@
         add(NID.r + w.n, w.a, '📝 Revival Log ' + NUM[w.n - 1] + ' dibuka', w.name + ': ' + fmt(w.a) + '–' + fmt(w.b) + '.');
         add(NID.re + w.n, w.b - 30 * 60000, '⏰ Revival Log ' + NUM[w.n - 1] + ' tinggal 30 menit', 'Isi sebelum ' + fmt(w.b) + '.', { loud: true });
       });
+      }
       add(NID.c1, atHM(d, c.closeBy) - 30 * 60000, '🌙 30 menit lagi batas Tutup Hari', 'Tutup hari sebelum ' + dot(c.closeBy) + '.');
       add(NID.c2, atHM(d, c.closeBy), '🚨 Batas Tutup Hari', 'Tutup hari sekarang; lewat dari ini dihitung pelanggaran.', { loud: true });
     }
@@ -488,7 +499,7 @@
       add(NID.sy1, k.sys.end - 5 * 60000, '🔧 Sesi Sistem tinggal 5 menit', 'Simpan catatanmu. Setelah itu kembali ke aksi nyata.');
       add(NID.sy2, k.sys.end, '🔧 Sesi Sistem selesai', 'Ngoprek sistem dikunci lagi sampai ' + dot(c.work.to) + '. Kembali ke aksi nyata.', { loud: true });
     }
-    const h = appState.hectic; if (h && h.on) add(NID.hx, h.sinceMs + (c.hectic.max - 10) * 60000, '🌪️ Hectic berakhir 10 menit lagi', 'Batas ' + durTxt(c.hectic.max) + ' per hectic.');
+    const h = appState.hectic; if (h && h.on && !dasarOn()) add(NID.hx, h.sinceMs + (c.hectic.max - 10) * 60000, '🌪️ Hectic berakhir 10 menit lagi', 'Batas ' + durTxt(c.hectic.max) + ' per hectic.');
     const v = k.vio.find(x => x.st === 'open' && x.seen); if (v) add(NID.ap, v.seen + (c.appeal.min - 2) * 60000, '⏳ 2 menit lagi waktu memilih habis', (RULE[v.rule] || '') + '. Pilih terima atau kirim alasan.', { loud: true });
     return out;
   }
@@ -525,7 +536,7 @@
   // Untuk layar kunci (lite.js): pengingat jeda yang dijadwalkan ulang oleh Android setelah lapor dari layar kunci.
   function gapPlan() {
     const d = today(), t = now(), c = rules();
-    if (!active() || !opened(d) || closed(d)) return null;
+    if (!active() || !opened(d) || closed(d) || dasarOn()) return null;
     const lim = limitAt(d, t, null), T = appState.activeTimer, k = K(), rem = [];
     if (lim === c.gap) {
       const w1 = Math.max(1, lim - 10), w2 = Math.max(1, lim - 5);
@@ -679,6 +690,7 @@
     let gapRow;
     if (!opened(d)) gapRow = '<div class="lok-line">☀️ Hari belum dibuka. Batas ' + dot(c.openBy) + '. <button type="button" class="btn btn-xs" data-k="buka">Buka hari</button></div>';
     else if (closed(d)) gapRow = '<div class="lok-line">🌙 Hari ditutup ' + fmt(closed(d)) + '.</div>';
+    else if (dasarOn()) gapRow = '<div class="lok-line">🌱 Mode Dasar: jeda tidak dihitung, yang dihitung hanya Buka/Tutup Hari. <button type="button" class="btn btn-xs" data-k="dasar">Buka</button></div>';
     else if (k.sess) gapRow = '';
     else if (appState.activeTimer) gapRow = '<div class="lok-gap run"><div class="lok-gap-t">▶️ Sesi fokus berjalan, jeda tidak dihitung</div><i style="--p:0"></i></div>';
     else {
@@ -686,7 +698,7 @@
       const gt = document.documentElement.classList.contains('lc') ? '<b>' + Math.floor(gm) + '</b><span>/' + lim + ' m</span><em>jeda tanpa laporan</em>' : '⏳ Jeda <b>' + Math.floor(gm) + '</b> dari ' + lim + ' menit';
       gapRow = '<div class="lok-gap ' + (p >= 0.83 ? 'bad' : p >= 0.66 ? 'warn' : '') + '"><div class="lok-gap-t">' + gt + '</div><i style="--p:' + p.toFixed(3) + '"></i></div>';
     }
-    const ws = windows(d), rev = '<div class="lok-rev">' + ws.map(w => {
+    const ws = dasarOn() ? [] : windows(d), rev = !ws.length ? '' : '<div class="lok-rev">' + ws.map(w => {
       const r = revIn(d, w)[0], live = t >= w.a && t <= w.b;
       return '<span class="lok-rv ' + (r ? 'ok' : live ? 'live' : t > w.b ? 'bad' : '') + '">' + NUM[w.n - 1] + ' ' + (r ? '✓ ' + fmt(r.at) : live ? 's.d. ' + fmt(w.b) : t > w.b ? 'terlewat' : fmt(w.a)) + '</span>';
     }).join('') + '</div>';
@@ -734,6 +746,7 @@
     else if (a === 'vio') openViolation(true);
     else if (a === 'band') openSheet('vio');
     else if (a === 'buka') { try { AH().bukaHari(); } catch (x) { } }
+    else if (a === 'dasar') { try { LO_DASAR.open(); } catch (x) { } }
     else if (a === 'pos') { try { AH().posisi(); } catch (x) { } }
     else if (a === 'ringan') openLight();
     else if (a === 'np') openNoPhone();
@@ -1027,6 +1040,12 @@
   /* ---------------------------------------------------------------- pemeriksaan Tutup Hari */
   let passTh = false;
   function openAudit(day) {
+    if (dasarDay(day)) { // Mode Dasar: tanpa audit hectic, jam wajib aksi, dan Sesi Sistem; hari langsung ditutup
+      K().audit[day] = { done: true, at: now(), dasar: true }; save();
+      passTh = true; try { const b = $('thGo'); if (b) b.click(); } finally { passTh = false; }
+      setTimeout(() => afterClose(day), 350);
+      return;
+    }
     const k = K(), c = rules(), t = now(), hx = k.hx.filter(h => h.day === day), rec = !!(recEntry(day) && recEntry(day).st !== 'ditolak');
     const sysT = sysAll().filter(x => x.day === day).sort((a, b) => a.start - b.start);
     const sos = window.LO_SOS && LO_SOS.dayCounts ? LO_SOS.dayCounts(day) : null;
@@ -1105,7 +1124,8 @@
       vio: k.vio.filter(v => v.day === day && v.st !== 'gabung'), rec: recEntry(day),
       sys: sysAll().filter(x => x.day === day).sort((a, b) => a.start - b.start), sos: window.LO_SOS && LO_SOS.dayCounts ? LO_SOS.dayCounts(day) : null,
       rest: window.LO_REST && LO_REST.dayCounts ? LO_REST.dayCounts(day) : null,
-      bm: window.LO_RUTIN && LO_RUTIN.dayText ? LO_RUTIN.dayText(day) : null
+      bm: window.LO_RUTIN && LO_RUTIN.dayText ? LO_RUTIN.dayText(day) : null,
+      dasar: window.LO_DASAR && LO_DASAR.dayText ? LO_DASAR.dayText(day) : ''
     };
   }
   const vioLine = v => fmt(v.at) + ' ' + (RULE[v.rule] || v.rule) + ' (' + (STC[v.st] || [v.st])[0] + ')';
@@ -1120,6 +1140,7 @@
       waLine('Revival Log', s.rev + ' dari 3'),
       waLine('Kebiasaan', s.hab + (s.fines ? ', denda ' + rp(s.fines) + (hasMoney() ? ' (dipotong dari deposit)' : '') : ''))
     ];
+    if (s.dasar) L.push(waLine('Mode Dasar', s.dasar));
     if (s.sys.length) L.push(waLine('Sesi Sistem', s.sys.map(sysTxt).join('\n') + '\nSisa jatah pekan ini ' + sysLeft(day) + ' dari ' + sysPer()));
     if (s.sos && s.sos.total) L.push(waLine('Tombol SOS', s.sos.text));
     if (s.rest && s.rest.total) L.push(waLine('Rest', s.rest.text));
@@ -1532,7 +1553,7 @@
         if (v && !anyOpen()) openViolation(false);
         // pengingat lapor posisi di dalam aplikasi
         const d = today(), c = rules();
-        if (opened(d) && !closed(d) && !runningNow() && !anyOpen()) {
+        if (opened(d) && !closed(d) && !runningNow() && !anyOpen() && !dasarOn()) {
           const g = gapInfo(d, now()), lim = limitAt(d, g ? g.last : now(), now());
           if (g && now() - g.last >= (lim - 10) * 60000 && posFor !== g.last && lim === c.gap) { posFor = g.last; try { AH().posisi(); } catch (e) { } }
         }
@@ -1551,7 +1572,7 @@
   window.LO_KONTRAK = {
     appLock: appLocked, appOverride, lockOn, onHome: () => setTimeout(tick, 300), sysLocked, openSys, open: openSheet, share: (t, w, i) => share(t, w, i), paint,
     // Untuk sos.js: status kontrak dan kapan terakhir ada aktivitas hari ini.
-    state: () => { const d = today(), t = now(), g = active() && opened(d) ? gapInfo(d, t) : null; return { active: active(), work: active() && inWork(t), last: g ? g.last : 0, from: rules().work.from, to: rules().work.to, opened: !!opened(d), closed: !!closed(d), lim: g ? limitAt(d, g.last, null) : 0, closeBy: atHM(d, rules().closeBy) }; },
+    state: () => { const d = today(), t = now(), g = active() && opened(d) ? gapInfo(d, t) : null; return { active: active(), dasar: dasarOn(), work: active() && inWork(t), last: g ? g.last : 0, from: rules().work.from, to: rules().work.to, opened: !!opened(d), closed: !!closed(d), lim: g ? limitAt(d, g.last, null) : 0, closeBy: atHM(d, rules().closeBy) }; },
     // Untuk lite.js (layar kunci): lapor posisi dengan waktu asli, dan rencana pengingat jeda.
     checkin: (text, via, at) => addCheckin(text, via, at), gapPlan,
     // Untuk rutin.js: jadwal shalat, status hari, dan pelanggaran Zona Rumah.

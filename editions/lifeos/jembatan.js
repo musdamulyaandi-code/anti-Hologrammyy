@@ -46,7 +46,7 @@
   const ST = () => (typeof appState !== 'undefined' && appState) ? appState : {};
 
   const SCHEMA = 'lifeos.context-bridge/1', KEY = 'lo_jb_v1';
-  const CATS = [['ops', 'A', 'Operasional', 'Aksi selanjutnya, to-do, jadwal & deadline, laporan sesi, update posisi, rutin & Zona Rumah, Rest, proyek & catatannya, Area & Journey, kontrak harian, might-do, kalimat komitmen, pengingat.'],
+  const CATS = [['ops', 'A', 'Operasional', 'Aksi selanjutnya, to-do, jadwal & deadline, laporan sesi, update posisi, rutin & Zona Rumah, Mode Dasar, Rest, proyek & catatannya, Area & Journey, kontrak harian, might-do, kalimat komitmen, pengingat.'],
     ['raw', 'B', 'Pikiran mentah', 'Starting Day, capture (ide, issue, yapping, hal penting), SOS Buntu/Macet/Wasted, Jurnal VOMIT, Revival Log, jurnal dari AI, Buka & Tutup Hari, Sesi Bedah, rencana GRIND, Hectic. Dikirim apa adanya.'],
     ['sens', 'C', 'Pribadi & sensitif', 'Catatan yang menyangkut emosi, kesehatan, ibadah, keluarga, atau uang, termasuk capture Pribadi. Tidak pernah ikut kecuali kamu pilih dan tinjau sendiri.']];
   const CATN = { ops: 'A · Operasional', raw: 'B · Pikiran mentah', sens: 'C · Pribadi & sensitif' };
@@ -89,7 +89,7 @@
   // [urutan, label grup]
   const TYPES = {
     sesi: [10, 'Sesi sekarang'], aksi: [12, 'Aksi selanjutnya'], todo: [20, 'To-do'], jadwal: [30, 'Jadwal & deadline'], log: [40, 'Laporan sesi (time log)'],
-    posisi: [50, 'Update posisi'], rutin: [60, 'Rutin & Zona Rumah'], rest: [70, 'Rest'], proyek: [80, 'Proyek & roadmap'], area: [82, 'Area & Journey'],
+    posisi: [50, 'Update posisi'], rutin: [60, 'Rutin & Zona Rumah'], dasar: [62, 'Mode Dasar'], rest: [70, 'Rest'], proyek: [80, 'Proyek & roadmap'], area: [82, 'Area & Journey'],
     might: [85, 'Might-do'], kontrak: [88, 'Kontrak harian'], komit: [90, 'Kalimat komitmen'], pengingat: [95, 'Pengingat'],
     sd: [110, 'Starting Day'], cap: [120, 'Capture'], buntu: [125, 'SOS · Buntu'], macet: [130, 'SOS · Macet'], wasted: [140, 'SOS · Wasted'],
     vomit: [150, 'Jurnal VOMIT'], revlog: [155, 'Revival Log'], refleksi: [158, 'Refleksi'], tutup: [160, 'Buka & Tutup Hari'], grind: [165, 'Rencana GRIND'],
@@ -212,6 +212,8 @@
       const ds = {}; Object.keys(RU.days || {}).forEach(d => { ds[d] = 1; }); Object.keys(RU.mm || {}).forEach(d => { if (d <= t0) ds[d] = 1; }); ds[t0] = 1;
       Object.keys(ds).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= t0 && inR(d)).sort().forEach(d => { try { rutinRec(d); } catch (e) { } });
     }
+    // Mode Dasar (dasar.js): empat dasar harian dan pesan untuk AI supaya sarannya tetap kecil.
+    try { (window.LO_DASAR && LO_DASAR.records ? LO_DASAR.records(inR, t0) : []).forEach(add); } catch (e) { }
     const RN = { micro: 'Microsleep', quran: "Rest + Qur'an", yap: 'Baring + yapping', yapping: 'Baring + yapping' };
     ((s.rest && s.rest.log) || []).forEach(x => {
       const d = x && (x.day || (x.start ? ymd(new Date(x.start)) : null)); if (!d || !inR(d)) return;

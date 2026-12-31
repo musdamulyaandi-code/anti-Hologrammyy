@@ -52,7 +52,8 @@ Setiap kiriman memuat:
 - jumlah bagian yang disamarkan;
 - daftar area di LIFE OS beserta proyeknya;
 - referensi sumber tiap catatan, misalnya `cap:qc_…`, `log:log_…`, `rutin:2026-12-21`, `vomit:2026-12-21`, `revlog:…`, `bedah:…`, `grind:rencana`, `hectic:…`;
-- petunjuk area dan proyek tiap catatan (kalau ada), supaya AI bisa mengelompokkannya. Catatan tanpa area atau proyek berarti belum berkategori.
+- petunjuk area dan proyek tiap catatan (kalau ada), supaya AI bisa mengelompokkannya. Catatan tanpa area atau proyek berarti belum berkategori;
+- selama Mode Dasar menyala (sejak 1.8.0): satu catatan `dasar:<tanggal>` per hari di Operasional, berisi empat dasar harian, aksi kecilnya, alasan turun gigi, dan pesan supaya AI cukup menyarankan satu aksi kecil per hari.
 
 Teks pikiran mentah dikirim **persis seperti ditulis**: baris, kontradiksi, dan emosinya tidak dihapus atau diringkas. Foto dan rekaman suara tidak ikut; yang ikut hanya keterangan bahwa lampirannya ada di LIFE OS.
 

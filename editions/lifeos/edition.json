@@ -56,6 +56,7 @@
       "compact.css",
       "sorot.css",
       "jembatan.css",
+      "dasar.css",
       "zoom.css"
     ],
     "js": [
@@ -72,6 +73,7 @@
       "jembatan.js",
       "ingat.js",
       "terima.js",
+      "dasar.js",
       "lite.js",
       "compact.js"
     ],

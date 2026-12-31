@@ -107,6 +107,7 @@
     const hx = window.AH19 && AH19.hectic && AH19.hectic();
     if (hx && same) return { t: clip((AH19.hxBandText && AH19.hxBandText()) || 'Mode hectic', 70), x: 'Saat HP di tangan, catat posisi. ' + cnt, l: lines(), a: [A.reply, A.add, A.lite] };
     if (h >= 4 && h < 18 && !day.open) return { t: 'Hari ini belum dibuka', x: cnt, l: lines(), a: [app('Buka hari', 'buka'), A.add, A.lite] };
+    if (same && k && k.active && k.dasar && k.opened && !k.closed && t < (k.closeBy || Infinity)) return { t: '🌱 Mode Dasar', x: 'Jeda tidak dihitung · ' + cnt, l: lines(), a: [A.add, A.lite] };
     if (same && k && k.active && k.opened && !k.closed && k.last && t < (k.closeBy || Infinity)) {
       return { t: 'Update terakhir ' + hm(k.last), x: (k.lim ? 'Batas jeda ' + k.lim + ' m · ' : '') + cnt, l: lines(), ch: { b: k.last, d: 0 }, a: [A.reply, A.add, A.lite], g: 1 };
     }

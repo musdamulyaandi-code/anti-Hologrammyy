@@ -311,6 +311,7 @@
     ['buntu', 'Buntu', 'brick', 'pulih', { click: '#sosRow [data-sos="buntu"]', card: 'heroSection' }],
     ['macet', 'Macet', 'cone', 'pulih', { click: '#sosRow [data-sos="macet"]', card: 'heroSection' }],
     ['wasted', 'Wasted', 'hourglass', 'pulih', { click: '#sosRow [data-sos="wasted"]', card: 'heroSection' }],
+    ['dasar', 'Mode Dasar', 'buoy', 'pulih', { fn: lo('LO_DASAR', 'open') }],
     ['rest', 'Rest', 'bed', 'pulih', { click: '#sosRow [data-rest-open]', card: 'heroSection' }],
     ['bm', 'Bare Minimum', 'sprout', 'rutin', { tab: 'rutin' }],
     ['zona', 'Zona Rumah', 'house', 'rutin', { fn: function () { rutinBlk('siang', '.rt-zone'); } }],
@@ -518,6 +519,6 @@
       setTimeout(function () { toast('Tampilan baru: Compact. Tema lama tetap ada di Semua fitur › Tampilan lama.'); }, 1400);
     }
   }
-  window.LO_COMPACT = { open: openAll, icon: svg, sums: sums, _t: { F: F, EMO: EMO, walk: walk, autoFold: autoFold, seen: function () { return seen; } } };
+  window.LO_COMPACT = { open: openAll, icon: svg, sums: sums, go: go, _t: { F: F, EMO: EMO, walk: walk, autoFold: autoFold, seen: function () { return seen; } } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
