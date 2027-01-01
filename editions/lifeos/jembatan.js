@@ -46,7 +46,7 @@
   const ST = () => (typeof appState !== 'undefined' && appState) ? appState : {};
 
   const SCHEMA = 'lifeos.context-bridge/1', KEY = 'lo_jb_v1';
-  const CATS = [['ops', 'A', 'Operasional', 'Aksi selanjutnya, to-do, jadwal & deadline, laporan sesi, update posisi, rutin & Zona Rumah, Mode Dasar, Rest, proyek & catatannya, Area & Journey, kontrak harian, might-do, kalimat komitmen, pengingat.'],
+  const CATS = [['ops', 'A', 'Operasional', 'Aksi selanjutnya, to-do, jadwal & deadline, laporan sesi, update posisi, rutin & Zona Rumah, Mode Dasar & fokus utama, Rest, proyek & catatannya, Area & Journey, kontrak harian, might-do, kalimat komitmen, pengingat.'],
     ['raw', 'B', 'Pikiran mentah', 'Starting Day, capture (ide, issue, yapping, hal penting), SOS Buntu/Macet/Wasted, Jurnal VOMIT, Revival Log, jurnal dari AI, Buka & Tutup Hari, Sesi Bedah, rencana GRIND, Hectic. Dikirim apa adanya.'],
     ['sens', 'C', 'Pribadi & sensitif', 'Catatan yang menyangkut emosi, kesehatan, ibadah, keluarga, atau uang, termasuk capture Pribadi. Tidak pernah ikut kecuali kamu pilih dan tinjau sendiri.']];
   const CATN = { ops: 'A · Operasional', raw: 'B · Pikiran mentah', sens: 'C · Pribadi & sensitif' };
@@ -89,10 +89,10 @@
   // [urutan, label grup]
   const TYPES = {
     sesi: [10, 'Sesi sekarang'], aksi: [12, 'Aksi selanjutnya'], todo: [20, 'To-do'], jadwal: [30, 'Jadwal & deadline'], log: [40, 'Laporan sesi (time log)'],
-    posisi: [50, 'Update posisi'], rutin: [60, 'Rutin & Zona Rumah'], dasar: [62, 'Mode Dasar'], rest: [70, 'Rest'], proyek: [80, 'Proyek & roadmap'], area: [82, 'Area & Journey'],
+    posisi: [50, 'Update posisi'], rutin: [60, 'Rutin & Zona Rumah'], dasar: [62, 'Mode Dasar'], fokus: [63, 'Fokus utama'], rest: [70, 'Rest'], proyek: [80, 'Proyek & roadmap'], area: [82, 'Area & Journey'],
     might: [85, 'Might-do'], kontrak: [88, 'Kontrak harian'], komit: [90, 'Kalimat komitmen'], pengingat: [95, 'Pengingat'],
     sd: [110, 'Starting Day'], cap: [120, 'Capture'], buntu: [125, 'SOS · Buntu'], macet: [130, 'SOS · Macet'], wasted: [140, 'SOS · Wasted'],
-    vomit: [150, 'Jurnal VOMIT'], revlog: [155, 'Revival Log'], refleksi: [158, 'Refleksi'], tutup: [160, 'Buka & Tutup Hari'], grind: [165, 'Rencana GRIND'],
+    vomit: [150, 'Jurnal VOMIT'], revlog: [155, 'Revival Log'], ibadah: [157, 'Catatan ibadah'], refleksi: [158, 'Refleksi'], tutup: [160, 'Buka & Tutup Hari'], grind: [165, 'Rencana GRIND'],
     bedah: [170, 'Sesi Bedah'], hectic: [175, 'Hectic'], uang: [200, 'Cashflow']
   };
   const CAPN = { idea: 'Ide', issue: 'Issue', yapping: 'Yapping', penting: 'Hal penting', deadline: 'Deadline', cashflow: 'Cashflow', pribadi: 'Pribadi' };

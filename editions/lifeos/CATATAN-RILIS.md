@@ -2,6 +2,18 @@
 
 Bagian untuk versi yang sedang dirilis ikut tampil di halaman Releases.
 
+## 1.9.0 · 1 Januari 2027
+
+- **Mode Dasar** sekarang punya progres sederhana per area. Setiap area bisa dibuka-tutup supaya layar tetap ringkas.
+  - **Ibadah:** centang shalat 5 waktu dan catatan ibadah dengan pertanyaan yang berganti tiap hari, mis. "Bagaimana sesi ibadahmu hari ini?". Ada juga pilihan catatan bebas.
+  - **Tidur:** isi jam tidur semalam dan jam bangun. Durasinya dihitung otomatis dan "tidur cukup" ikut tercentang kalau sampai target (6, 7, atau 8 jam). Jejak 7 atau 14 hari tampil sebagai grafik, lengkap dengan rata-rata jam tidur dan jam bangun.
+  - **Makan & self care:** sarapan, makan siang, makan malam, sayur/buah, air putih, mandi, sikat gigi, skincare, beres rumah, laundry, plus catatan makan.
+  - **Olahraga:** jenis, menit, dan catatan, dengan ringkasan 7 hari terakhir.
+  - **Fokus utama:** tetapkan satu fokus untuk 1, 3, atau 6 bulan (mis. Belajar CPNS), lalu catat progres harian (mis. 15 soal TIU). Riwayatnya dikelompokkan per hari dan bisa diperpanjang atau diganti. Aksi kecil yang ditandai Sudah bisa ikut tercatat ke fokus utama.
+- **Kalender mini** di bagian bawah Mode Dasar untuk menandai deadline atau event dan mencatat pengeluaran. Semuanya masuk juga ke Jadwal & deadline dan Cashflow aplikasi lengkap.
+- Halaman Mode Dasar bisa dibuka dari Semua fitur › Pulih meski Mode Dasar sedang mati, supaya progres tetap bisa diisi. Menyalakan Mode Dasar lewat tombol di halaman itu.
+- Ringkasan Tutup Hari selama Mode Dasar mencatat tidur, olahraga, dan progres fokus utama. **Bawa ke AI** membawa semua progres ini. Catatan ibadah masuk kategori C, jadi kamu tinjau dulu sebelum dikirim.
+
 ## 1.8.0 · 31 Desember 2026
 
 - **Mode Dasar** (Semua fitur › Pulih): versi paling minimal untuk hari-hari berat. Bukan berhenti; progres tetap jalan sampai kamu siap kembali.
