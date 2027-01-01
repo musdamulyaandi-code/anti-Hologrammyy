@@ -48,9 +48,13 @@
   const X = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
 
   const PRAY = [['subuh', 'Subuh'], ['zuhur', 'Zuhur'], ['ashar', 'Asar'], ['maghrib', 'Magrib'], ['isya', 'Isya']];
-  const EAT = [['sarapan', 'Sarapan'], ['siang', 'Makan siang'], ['malam', 'Makan malam'], ['sayur', 'Sayur/buah'], ['air', 'Air putih cukup']];
+  const EAT = [['sarapan_kr', 'Sarapan', 'Kukus/rebus'], ['siang_kr', 'Makan siang', 'Kukus/rebus'], ['malam', 'Makan malam', 'Free'],
+    ['kopi', 'Kopi', 'Tidak lewat jam 4 sore'], ['sayur', 'Sayur + buah'], ['protein', 'Tinggi protein'], ['air', 'Air']];
+  const EAT_OLD = [['sarapan', 'Sarapan'], ['siang', 'Makan siang']]; // centang 1.9.0, tanpa cara masak: tetap dibaca apa adanya
   const SELF = [['mandi', 'Mandi'], ['gigi', 'Sikat gigi'], ['skincare', 'Skincare'], ['rumah', 'Beres rumah'], ['laundry', 'Laundry']];
-  const MEALS = ['sarapan', 'siang', 'malam'];
+  // Tanda sudah makan hari ini (dasar "Makan"). Kopi dan air tidak dihitung; 'makan' = tombol versi 1.8.0.
+  const ATE = ['sarapan_kr', 'siang_kr', 'malam', 'sayur', 'protein', 'sarapan', 'siang', 'makan'];
+  const eatName = ([, t, x]) => x ? t + ' ' + x.toLowerCase() : t;
   const SPORT = ['Jalan kaki', 'Stretching', 'Lari', 'Senam', 'Sepeda', 'Lainnya'];
   const SPORT_MIN = [10, 20, 30, 45, 60];
   const WRITE = [['yapping', 'Catatan'], ['penting', 'Penting'], ['pribadi', 'Pribadi'], ['todo', 'To-do']];
@@ -120,11 +124,11 @@
   function basics(d) {
     const r = dayRec(d), c = r.care || {};
     const pray = PRAY.map(([id, n]) => ({ id, n, at: prayAt(d, id) }));
-    const meals = MEALS.filter(k => c[k]).length || (c.makan ? 1 : 0); // c.makan = tombol Makan versi 1.8.0
-    const care = [{ id: 'makan', n: 'Makan', at: meals ? (c.sarapan || c.siang || c.malam || c.makan) : 0 }, { id: 'mandi', n: 'Mandi', at: c.mandi || 0 }, { id: 'tidur', n: 'Tidur cukup', at: c.tidur || 0 }];
+    const ate = ATE.reduce((a, k) => a || c[k] || 0, 0) || (r.eatNote ? 1 : 0); // menu yang ditulis juga berarti sudah makan
+    const care = [{ id: 'makan', n: 'Makan', at: ate }, { id: 'mandi', n: 'Mandi', at: c.mandi || 0 }, { id: 'tidur', n: 'Tidur cukup', at: c.tidur || 0 }];
     const aksi = listOf(d, 'aksi').filter(a => a.text), logs = logsOf(d), caps = capsOf(d), fk = listOf(d, 'fokus').filter(f => f.text), ib = listOf(d, 'ibadah').filter(x => x.text);
     const ok = [pray.every(p => p.at), care.every(x => x.at), !!(aksi.length || logs.length || fk.length), !!(r.catat || caps.length || ib.length)];
-    return { pray, care, meals, aksi, logs, caps, fk, ib, ok, n: ok.filter(Boolean).length };
+    return { pray, care, ate, aksi, logs, caps, fk, ib, ok, n: ok.filter(Boolean).length };
   }
   // Satu baris untuk ringkasan Tutup Hari / laporan ke saksi (catatan ibadah tidak ikut).
   function dayText(d) {
@@ -396,7 +400,7 @@
   /* ------------------------------------------------------------------ layar */
   let shown = false, dismissed = false, hidAt = 0, offArm = 0, sig = '', timer = null;
   let openArea = null, dur = 0, wcat = 'yapping', ibq = 0, ork = '', orm = 0, gm = 3, gEdit = false, fkAll = false;
-  let calM = '', calSel = '', calTab = 'ev', evKind = 'deadline';
+  let calDay = '', calM = '', calSel = '', calTab = 'ev', evKind = 'deadline';
   const dr = {}; // isian yang belum disimpan tetap ada walau layar digambar ulang
   const val = (id, def) => dr[id] != null ? dr[id] : def;
   const slpPreview = (bed, wake) => { const m = sleepMin(bed, wake); return m ? 'Durasi ' + durS(m) + (m >= target() * 60 ? ' · cukup' : ' · kurang dari target ' + target() + ' jam') : 'Isi jam tidur dan jam bangun.'; };
@@ -538,13 +542,14 @@
     return area('tidur', '🌙', 'Tidur', s ? durS(s.mins) : '–', tidur, esc(sum), body);
   }
   function makanArea(d, b) {
-    const r = dayRec(d), c = r.care || {}, note = r.eatNote || '', n = EAT.concat(SELF).filter(([k]) => c[k]).length, self = SELF.filter(([k]) => c[k]).length;
-    const sum = 'Makan ' + b.meals + '× · self care ' + self + '/5' + (note ? ' · ' + esc(clip(note, 40)) : '');
-    const body = '<div class="ds-sub2">Makan &amp; nutrisi</div><div class="ds-chips">' + EAT.map(([k, t]) => chip('care', k, t, !!c[k])).join('') + '</div>' +
+    const r = dayRec(d), c = r.care || {}, note = r.eatNote || '', nut = EAT.filter(([k]) => c[k]).length, self = SELF.filter(([k]) => c[k]).length;
+    const sum = 'Nutrisi ' + nut + '/' + EAT.length + ' · self care ' + self + '/' + SELF.length + (note ? ' · ' + esc(clip(note, 40)) : '');
+    const tile = ([k, t, x]) => '<button type="button" class="ds-nt' + (c[k] ? ' on' : '') + '" data-ds="care" data-id="' + k + '" aria-pressed="' + !!c[k] + '"><span><b>' + esc(t) + '</b>' + (x ? '<small>' + esc(x) + '</small>' : '') + '</span>' + (c[k] ? '<em>✓</em>' : '') + '</button>';
+    const body = '<div class="ds-sub2">Nutrisi</div><div class="ds-nut">' + EAT.map(tile).join('') + '</div>' +
       '<div class="ds-sub2">Self care</div><div class="ds-chips">' + SELF.map(([k, t]) => chip('care', k, t, !!c[k])).join('') + '</div>' +
       '<div class="ds-inl ds-gap"><input id="dsEat" class="jb-in" maxlength="300" enterkeyhint="done" placeholder="Makan apa hari ini?" value="' + esc(val('dsEat', note)) + '">' +
       '<button type="button" class="jb-b jb-sec" data-ds="eatnote"><span>Simpan</span></button></div>';
-    return area('makan', '🍽️', 'Makan & self care', n + '/10', b.meals > 0 && !!c.mandi, sum, body);
+    return area('makan', '🍽️', 'Makan & self care', (nut + self) + '/' + (EAT.length + SELF.length), !!b.ate && !!c.mandi, sum, body);
   }
   function olahragaArea(d) {
     const L = orOf(d), tot = L.reduce((a, o) => a + (+o.min || 0), 0), wk = [];
@@ -618,7 +623,7 @@
     return h + '</section>';
   }
   function calCard() {
-    const t0 = today(); if (!calM) calM = t0.slice(0, 7); if (!calSel) calSel = t0;
+    const t0 = today();
     const s = ST() || {}, Y = +calM.slice(0, 4), M = +calM.slice(5, 7), nDays = new Date(Y, M, 0).getDate(), lead = (new Date(Y, M - 1, 1).getDay() + 6) % 7;
     const inM = x => x && typeof x.date === 'string' && x.date.slice(0, 7) === calM;
     const ev = {}, ex = {};
@@ -638,7 +643,7 @@
     const form = calTab === 'ev'
       ? '<div class="ds-chips">' + pick('evk', 'deadline', '⏰ Deadline', evKind === 'deadline') + pick('evk', 'event', '📅 Event', evKind === 'event') + '</div>' +
         '<input id="dsEvT" class="jb-in ds-gap" maxlength="300" enterkeyhint="done" placeholder="' + (evKind === 'deadline' ? 'Mis. Kumpulkan berkas' : 'Mis. Rapat, kajian, janji temu') + '" value="' + esc(val('dsEvT', '')) + '">' +
-        '<div class="ds-inl ds-gap"><label class="ds-tl"><span>Jam (opsional)</span><input id="dsEvH" type="time" class="jb-in" value="' + esc(val('dsEvH', '')) + '"></label>' +
+        '<div class="ds-inl ds-gap"><label class="ds-tl"><span>' + (evKind === 'deadline' ? 'Jam (kosong = 15.00)' : 'Jam (opsional)') + '</span><input id="dsEvH" type="time" class="jb-in" value="' + esc(val('dsEvH', '')) + '"></label>' +
         '<button type="button" class="jb-b jb-pri" data-ds="evsave"><span>Tandai ' + esc(dShort(calSel)) + '</span></button></div>'
       : '<div class="ds-inl"><input id="dsExA" class="jb-in ds-amt" inputmode="numeric" maxlength="12" enterkeyhint="next" placeholder="Nominal (Rp)" value="' + esc(val('dsExA', '')) + '">' +
         '<input id="dsExN" class="jb-in" maxlength="300" enterkeyhint="done" placeholder="Untuk apa?" value="' + esc(val('dsExN', '')) + '"></div>' +
@@ -657,13 +662,16 @@
   function render() {
     const m = $('dsLayer'); if (!m || !shown) return;
     const s = ST(); if (!s) return;
-    const d = today(), b = basics(d), st = streak(), isOn = on(), ae = document.activeElement, fid = ae && m.contains(ae) ? ae.id : '';
+    const d = today();
+    // Ganti hari: kalender kembali ke hari ini (pengeluaran tidak tercatat di tanggal kemarin) dan isian jam tidur kemarin dibuang.
+    if (calDay !== d) { calDay = d; calM = d.slice(0, 7); calSel = d; delete dr.dsBed; delete dr.dsWake; }
+    const b = basics(d), st = streak(), isOn = on(), ae = document.activeElement, fid = ae && m.contains(ae) ? ae.id : '';
     const sel = fid && ae.setSelectionRange && /^(text|search|textarea)$/.test(ae.type || 'text') ? [ae.selectionStart, ae.selectionEnd] : null;
     const bodyEl = $('dsBody'), scroll = bodyEl ? bodyEl.scrollTop : 0;
     const dots = st.dots.map(x => '<i class="' + (x.n === 4 ? 'f' : x.n ? 'p' : '') + (x.t ? ' t' : '') + '" title="' + esc(dShort(x.d) + ': ' + x.n + '/4') + '"></i>').join('');
     const ask = isOn && S().ask !== d ? '<div class="ds-ask"><b>☀️ Hari baru. Masih butuh Mode Dasar hari ini?</b><small>Dua-duanya boleh. Progresmu tidak hilang.</small>' +
       '<div class="ds-btns"><button type="button" class="jb-b jb-pri" data-ds="stay"><span>Ya, tetap</span></button><button type="button" class="jb-b jb-sec" data-ds="off2"><span>Mode lengkap</span></button></div></div>' : '';
-    const offb = !isOn ? '<div class="ds-ask ds-offb"><b>Mode Dasar sedang mati.</b><small>Kontrak penuh berlaku. Progres di bawah tetap bisa kamu isi.</small>' +
+    const offb = !isOn ? '<div class="ds-ask ds-offb"><b>Mode Dasar sedang mati.</b><small>' + (kOn() ? 'Kontrak penuh berlaku. ' : '') + 'Progres di bawah tetap bisa kamu isi.</small>' +
       '<div class="ds-btns"><button type="button" class="jb-b jb-pri" data-ds="nyala"><span>🌱 Nyalakan Mode Dasar</span></button></div></div>' : '';
     const kn = isOn && kOn() ? '<div class="ds-k">🛡️ <span><b>Kontrak turun gigi.</b> Yang dihitung hanya Buka/Tutup Hari. Yang lain berhenti dulu tanpa denda.</span></div>' : '';
     m.innerHTML = '<div class="ds-top"><div class="ds-tt"><b>🌱 Mode Dasar</b><small>' + (isOn ? 'Hari ke-' + st.n + ' · dasar penuh ' + st.full + ' hari' : 'Sedang mati · progres tetap tercatat') + '</small>' +
@@ -702,7 +710,7 @@
     if (a === 'goto') {
       if (id === 'aksi') { const bd = $('dsBody'), el = $('dsAksi'); if (bd) bd.scrollTop = 0; if (el) el.focus(); return; }
       if (id === 'catat') { const el = $('dsTulis'); if (el) el.focus({ preventScroll: true }); reveal('#dsWrite'); return; }
-      const c = dayRec(today()).care || {}, key = id === 'makan' && basics(today()).meals > 0 && c.mandi && !c.tidur ? 'tidur' : id;
+      const c = dayRec(today()).care || {}, key = id === 'makan' && basics(today()).ate && c.mandi && !c.tidur ? 'tidur' : id;
       openArea = key; render(); reveal('[data-ar="' + key + '"]'); return;
     }
     if (a === 'ibq') { ibq++; return render(); }
@@ -777,14 +785,14 @@
       try {
         const r = dayRec(d), c = r.care || {}, b = basics(d), p = spanOf(d), act = dayActive(d), yn = v => v ? 'x' : ' ', sl = sleepOf(d), or = orOf(d);
         const pr = b.pray.filter(q => q.at).map(q => q.n), ak = b.aksi.map(a => a.text), fk = b.fk.map(f => f.text);
-        const eat = EAT.filter(([k]) => c[k]).map(([, t]) => t), self = SELF.filter(([k]) => c[k]).map(([, t]) => t);
+        const old = EAT_OLD.filter(([k]) => c[k]).map(([, t]) => t), eat = EAT.filter(([k]) => c[k]).map(eatName).concat(old), self = SELF.filter(([k]) => c[k]).map(([, t]) => t);
         const text = [(act ? 'Mode Dasar hari ke-' + dayNo(d) + (p ? ' (nyala sejak ' + dShort(ymd(new Date(p.a))) + ')' : '') : 'Progres dasar (Mode Dasar sedang mati)') + '. Dasar terpenuhi ' + b.n + ' dari 4.',
           '- [' + yn(b.ok[0]) + '] Shalat 5 waktu (' + pr.length + '/5' + (pr.length ? ': ' + pr.join(', ') : '') + ')' + (b.ib.length ? ', ' + b.ib.length + ' catatan ibadah (terpisah, kategori C)' : ''),
           '- [' + yn(b.ok[1]) + '] Makan, mandi, tidur cukup (' + b.care.map(q => q.n.toLowerCase() + ' ' + (q.at ? '✓' : '–')).join(', ') + ')',
           '- [' + yn(b.ok[2]) + '] 1 aksi kecil untuk proyek' + (ak.length ? ': ' + ak.join('; ') : b.logs.length ? ' (' + b.logs.length + ' sesi fokus)' : fk.length ? ' (progres fokus utama)' : ''),
           '- [' + yn(b.ok[3]) + '] 1 baris catatan',
           sl ? 'Tidur: ' + fromMin(toMin(sl.bed)) + ' → ' + fromMin(toMin(sl.wake)) + ' (' + durS(sl.mins) + ', target ' + target() + ' jam)' : '',
-          eat.length || r.eatNote ? 'Makan & nutrisi: ' + (eat.length ? eat.join(', ') : '–') + (r.eatNote ? ' · ' + r.eatNote : '') : '',
+          eat.length || r.eatNote ? 'Nutrisi: ' + (eat.length ? eat.join(', ') : '–') + (r.eatNote ? ' · ' + r.eatNote : '') : '',
           self.length ? 'Self care: ' + self.join(', ') : '',
           or.length ? 'Olahraga: ' + or.map(o => o.kind + ' ' + o.min + ' mnt' + (o.note ? ' (' + o.note + ')' : '')).join('; ') : '',
           b.fk.length ? 'Progres fokus utama: ' + b.fk.map(f => (gl(f.goal) ? gl(f.goal) + ': ' : '') + f.text).join('; ') : '',
@@ -795,7 +803,8 @@
           fields: { date: d, modeDasar: act, day: act ? dayNo(d) : null, since: act && p ? ymd(new Date(p.a)) : null, met: b.n, of: 4,
             basics: { shalat: pr, makan: !!b.care[0].at, mandi: !!b.care[1].at, tidurCukup: !!b.care[2].at, aksiKecil: ak, sesiFokus: b.logs.length, catatan: b.ok[3] },
             tidur: sl ? { jamTidur: sl.bed, bangun: sl.wake, durasiMenit: sl.mins, targetJam: target() } : null,
-            makanNutrisi: { sarapan: !!c.sarapan, makanSiang: !!c.siang, makanMalam: !!c.malam, sayurBuah: !!c.sayur, airPutih: !!c.air, catatan: r.eatNote || null },
+            makanNutrisi: Object.assign({ sarapanKukusRebus: !!c.sarapan_kr, makanSiangKukusRebus: !!c.siang_kr, makanMalam: !!c.malam, kopiTidakLewatJam4Sore: !!c.kopi, sayurBuah: !!c.sayur, tinggiProtein: !!c.protein, air: !!c.air, catatan: r.eatNote || null },
+              old.length ? { tanpaCaraMasak: old } : {}),
             selfCare: { mandi: !!c.mandi, sikatGigi: !!c.gigi, skincare: !!c.skincare, beresRumah: !!c.rumah, laundry: !!c.laundry },
             olahraga: or.map(o => ({ jenis: o.kind, menit: +o.min || 0, catatan: o.note || null })),
             fokusUtama: b.fk.map(f => ({ fokus: gl(f.goal) || null, progres: f.text })),

@@ -2,6 +2,14 @@
 
 Bagian untuk versi yang sedang dirilis ikut tampil di halaman Releases.
 
+## 1.9.1 · 1 Januari 2027
+
+- **Nutrisi** di Mode Dasar punya opsi baru: Sarapan (kukus/rebus), Makan siang (kukus/rebus), Makan malam (free), Kopi (tidak lewat jam 4 sore), Sayur + buah, Tinggi protein, dan Air.
+  - Dasar "Makan" tetap terpenuhi kalau menunya bukan kukus/rebus: centang Makan malam, Sayur + buah, atau Tinggi protein, atau tulis menunya.
+  - Centang Sarapan dan Makan siang dari 1.9.0 tetap tersimpan, tanpa diberi label kukus/rebus.
+- Perbaikan: kalender mini kembali ke hari ini saat ganti hari. Sebelumnya tanggal kemarin tetap terpilih kalau aplikasi tidak ditutup, jadi pengeluaran bisa tercatat di tanggal yang salah.
+- Keterangan jam deadline lebih jelas: kalau dikosongkan, jamnya 15.00.
+
 ## 1.9.0 · 1 Januari 2027
 
 - **Mode Dasar** sekarang punya progres sederhana per area. Setiap area bisa dibuka-tutup supaya layar tetap ringkas.

@@ -151,3 +151,13 @@ html.ds-on, html.ds-on body{overflow:hidden!important}
 .ds-calp{margin-top:8px;padding-top:6px;border-top:1px solid var(--border-light,rgba(0,0,0,.07))}
 .ds-tabs{display:flex;gap:6px;margin:12px 0 10px}
 .ds-tabs .ds-c{flex:1;justify-content:center}
+/* 1.9.1 · opsi nutrisi: dua kolom, nama + aturannya */
+.ds-nut{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ds-nt{display:flex;align-items:center;gap:6px;min-width:0;min-height:54px;padding:8px 12px;border:0;border-radius:16px;background:var(--bg-base,#F4F5F9);color:inherit;font:inherit;text-align:left;cursor:pointer;box-shadow:inset 0 0 0 1.5px var(--border-light,rgba(0,0,0,.12))}
+.ds-nt span{flex:1;min-width:0;display:flex;flex-direction:column}
+.ds-nt b{font-size:14px;font-weight:700;line-height:1.3}
+.ds-nt small{font-size:12px;line-height:1.35;color:var(--text-muted,#5B6275)}
+.ds-nt em{flex:none;font-style:normal;font-weight:800}
+.ds-nt.on{background:var(--lc-sel,#1C2140);color:var(--lc-sel-fg,#fff);box-shadow:none}
+.ds-nt.on small{color:inherit;opacity:.82}
+.ds-nt:last-child:nth-child(odd){grid-column:1/-1}
