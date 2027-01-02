@@ -53,7 +53,7 @@ Setiap kiriman memuat:
 - daftar area di LIFE OS beserta proyeknya;
 - referensi sumber tiap catatan, misalnya `cap:qc_…`, `log:log_…`, `rutin:2026-12-21`, `vomit:2026-12-21`, `revlog:…`, `bedah:…`, `grind:rencana`, `hectic:…`;
 - petunjuk area dan proyek tiap catatan (kalau ada), supaya AI bisa mengelompokkannya. Catatan tanpa area atau proyek berarti belum berkategori;
-- Mode Dasar (sejak 1.8.0, diperluas di 1.9.0): satu catatan `dasar:<tanggal>` per hari di Operasional, berisi empat dasar harian, tidur, makan & self care, olahraga, progres fokus utama, aksi kecil, dan alasan turun gigi. Selama Mode Dasar menyala ada pesan supaya AI cukup menyarankan satu aksi kecil per hari. Fokus utama ikut sebagai `fokus:<id>` dengan riwayat progresnya. Catatan ibadah ikut sebagai `ibadah:<tanggal>` di C.
+- Mode Dasar (sejak 1.8.0, diperluas di 1.9.0): satu catatan `dasar:<tanggal>` per hari di Operasional, berisi empat dasar harian, tidur, makan & self care, olahraga, progres fokus utama, aksi kecil, dan alasan turun gigi. Selama Mode Dasar menyala ada pesan supaya AI cukup menyarankan satu aksi kecil per hari. Fokus utama ikut sebagai `fokus:<id>` dengan riwayat progresnya. Catatan ibadah ikut sebagai `ibadah:<tanggal>` di C. Sejak 1.9.2, baris yang dicoret diberi `[selesai]` dan tambahan catatannya ikut sebagai `(catatan: …)` di teks, serta `selesai` dan `catatanTambahan` di JSON.
 
 Teks pikiran mentah dikirim **persis seperti ditulis**: baris, kontradiksi, dan emosinya tidak dihapus atau diringkas. Foto dan rekaman suara tidak ikut; yang ikut hanya keterangan bahwa lampirannya ada di LIFE OS.
 

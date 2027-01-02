@@ -2,6 +2,19 @@
 
 Bagian untuk versi yang sedang dirilis ikut tampil di halaman Releases.
 
+## 1.9.2 · 2 Januari 2027
+
+- **Coret yang selesai** di Mode Dasar: tiap baris punya kotak di kiri. Ketuk untuk mencoret, ketuk lagi untuk membatalkan. Jam selesainya ikut tercatat.
+- **+ Catatan** di tiap baris untuk menambah keterangan, mis. "sudah 3 video, lanjut deret angka". Isi aslinya tidak berubah, dan satu baris bisa punya beberapa tambahan.
+- Berlaku di Ibadah, Tidur, Makan & self care, Olahraga, Fokus utama, to-do, dan deadline/event di kalender mini. Aksi kecil dan pengeluaran hanya punya + Catatan.
+  - Tidur dan self care punya tombol catatan baru.
+  - Menu makan sekarang bisa lebih dari satu baris per hari. Menu dari versi sebelumnya tetap ada.
+- **Catatan hari ini** tampil di bagian Tulis, jadi yang kamu tulis hari itu juga bisa dicoret atau ditambah catatan. Isi catatan 🔒 Pribadi baru terlihat setelah kamu ketuk Lihat.
+- Coretan dan tambahan pada to-do, jadwal, catatan, dan pengeluaran tampil juga di aplikasi lengkap. Deadline yang dicoret tidak diingatkan lagi.
+- Coretan tidak mengubah hitungan empat dasar. Tambahan catatan tidak dikirim ke saksi; progres fokus utama yang dicoret hanya diberi tanda ✓. **Bawa ke AI** membawa tanda selesai dan tambahan catatannya.
+- Perbaikan: cek acak yang sudah dijadwalkan sebelum Mode Dasar dinyalakan di hari yang sama ikut berhenti. Sebelumnya lembarnya masih muncul dan tertulis "terlewat" di ringkasan.
+- Perbaikan: Ibadah selalu dimulai dengan satu pertanyaan tiap hari; catatan bebas ada di akhir putaran. Tanda ✓ di tema gelap lebih terbaca.
+
 ## 1.9.1 · 1 Januari 2027
 
 - **Nutrisi** di Mode Dasar punya opsi baru: Sarapan (kukus/rebus), Makan siang (kukus/rebus), Makan malam (free), Kopi (tidak lewat jam 4 sore), Sayur + buah, Tinggi protein, dan Air.

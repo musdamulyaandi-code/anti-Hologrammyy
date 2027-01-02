@@ -243,12 +243,14 @@
     if (s <= t) c.s = s; // sudah mulai: jam mulainya tidak bergeser lagi
     return s;
   }
+  const dasarAt = t => { try { return !!(window.LO_DASAR && LO_DASAR.activeAt(t)); } catch (e) { return false; } };
   // Status satu cek: wait (belum waktunya) · due (sedang berlangsung) · ok · late (dijawab telat) · miss (terlewat) · skip
   function cekSt(d, c, t) {
     t = t || now();
     const s = cekStart(c, t), dl = s + cekCfg(d).win * 60000, z = zone(d);
     if (c.ans) return { st: c.ans > dl + 30000 ? 'late' : 'ok', s, dl };
     if (c.sentA && t < dl) return { st: 'due', s, dl };
+    if (dasarAt(s) || dasarAt(dl)) return { st: 'skip', why: 'Mode Dasar', s, dl }; // termasuk cek yang sudah dijadwalkan sebelum Mode Dasar dinyalakan
     if (z && s >= z.b) return { st: 'skip', why: 'Zona sudah selesai', s, dl };
     if (S().permits.some(p => p.day === d && !p.self && p.start <= s && (!p.down || p.down > s))) return { st: 'skip', why: 'sedang izin naik', s, dl };
     if (t < s) return { st: 'wait', s, dl };
@@ -1057,7 +1059,7 @@
   }
   window.LO_RUTIN = {
     render, pickBlk, open: () => goTab('rutin'), openPermit, openDown, openSelf, openGroom, openSet, openCek, tick, untick, leaveNow, sleepNow, startTimer, endTimer,
-    activity, missed, counts, zoneVio, zone, activePermit, closeCheck, finalizeMM, prefillSD, status, items, S, liteData, liteTick,
+    activity, missed, counts, zoneVio, zone, activePermit, closeCheck, finalizeMM, prefillSD, status, items, S, liteData, liteTick, plan: planNotifs,
     dayText(d) {
       const c = counts(d), P = S().permits.filter(p => p.day === d), late = P.filter(p => !p.self && !p.auto && p.down && p.down > p.est + 60000).length, self = P.filter(p => p.self).length, open = P.filter(p => !p.down).length;
       const parts = [];

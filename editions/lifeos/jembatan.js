@@ -109,6 +109,7 @@
   }
   const lines = a => a.filter(x => x != null && str(x).trim() !== '').join('\n');
   const lab = (k, v) => filled(v) ? k + ': ' + (Array.isArray(v) ? v.map(str).join(', ') : str(v)) : '';
+  const nte = x => x && filled(x.note) ? '\n  catatan: ' + str(x.note).trim().replace(/\s*\n+\s*/g, '; ') : ''; // tambahan catatan pada item
   const media = x => x && Array.isArray(x.media) && x.media.length ? ' (ada ' + x.media.length + ' lampiran foto/suara di LIFE OS, tidak ikut)' : '';
   function clLines(L) { return (L || []).map(c => '  '.repeat(Math.min(+c.lvl || 0, 3)) + '- [' + (c.done ? 'x' : ' ') + '] ' + str(c.text)); }
   // scan 'eh' (catatan baru sejak 1.7.0: rutin, kontrak, area, Revival Log, jurnal dari AI, Sesi Bedah, GRIND, SOS, Hectic):
@@ -164,12 +165,12 @@
       const steps = Array.isArray(x.steps) ? x.steps.map(st => '  - [' + (st && st.done ? 'x' : ' ') + '] ' + str(st && (st.text || st.t) || st)) : [], h = hintTodo(x);
       add({ ref: 'todo:' + x.id, from: 'ops', type: 'todo', line: true, title: 'To-do', date: x.date, area: h[0], project: h[1],
         text: (x.done ? '[x] ' : x.st === 'batal' ? '[batal] ' : '[ ] ') + str(x.text) + (x.st === 'proses' && !x.done ? ' (sedang dikerjakan)' : '') + (x.estMin ? ' · ' + x.estMin + ' menit' : '') + media(x) +
-          (x.note ? '\n  catatan: ' + str(x.note) : '') + (steps.length ? '\n' + steps.join('\n') : '') });
+          nte(x) + (steps.length ? '\n' + steps.join('\n') : '') });
     });
     (s.scheduled || []).forEach(x => {
       if (!x || !inR(x.date)) return;
       add({ ref: 'jadwal:' + x.id, from: 'ops', type: 'jadwal', line: true, title: 'Jadwal', date: x.date, time: hmStr(x.time),
-        text: (x.done ? '[x] ' : x.st === 'batal' ? '[batal] ' : '[ ] ') + (x.time ? hmStr(x.time) + ' ' : '') + str(x.title) });
+        text: (x.done ? '[x] ' : x.st === 'batal' ? '[batal] ' : '[ ] ') + (x.time ? hmStr(x.time) + ' ' : '') + str(x.title) + nte(x) });
     });
     (s.logs || []).forEach(x => {
       if (!x || !inR(x.date)) return;
@@ -275,7 +276,7 @@
       for (let d = from, n = 0; d <= to && n < 125; d = addDays(d, 1), n++) { try { kRec(d); } catch (e) { } }
       try { if (LO_KONTRAK.api && LO_KONTRAK.api.hasMoney && LO_KONTRAK.api.hasMoney() && typeof KT.balance === 'function') add({ ref: 'kontrak-uang:saldo', from: 'ops', type: 'uang', gl: 'Deposit & denda kontrak', title: 'Sisa deposit kontrak', sens: ['keuangan'], text: 'Sisa deposit: Rp' + Number(KT.balance()).toLocaleString('id-ID') }); } catch (e) { }
     }
-    (s.mightDos || []).forEach(x => { if (x && filled(x.text)) add({ ref: 'might:' + x.id, from: 'ops', type: 'might', line: true, title: 'Might-do', text: '- ' + str(x.text) }); });
+    (s.mightDos || []).forEach(x => { if (x && filled(x.text)) add({ ref: 'might:' + x.id, from: 'ops', type: 'might', line: true, title: 'Might-do', text: '- ' + str(x.text) + (x.done ? ' [selesai]' : '') + nte(x) }); });
     const ku = s.kunci; if (ku && filled(ku.pledge)) add({ ref: 'komit:kalimat', from: 'ops', type: 'komit', title: 'Kalimat komitmen', text: str(ku.pledge) + (ku.pledgeAt ? '\n(ditulis ' + dLong(ymd(new Date(ku.pledgeAt))) + ')' : '') });
     try {
       const IC = window.LO_INGAT && typeof LO_INGAT.conf === 'function' ? LO_INGAT.conf() : null, L = IC && Array.isArray(IC.custom) ? IC.custom.filter(r => r && filled(r.text)) : [];
@@ -401,11 +402,11 @@
     (s.quickCaptures || []).forEach(x => {
       if (!x || !inR(x.date)) return;
       const c = x.cat || 'idea';
-      if (c === 'deadline') return add({ ref: 'cap:' + x.id, from: 'ops', type: 'jadwal', line: true, title: 'Deadline', date: x.deadlineDate || x.date, time: hmStr(x.deadlineTime || x.time), text: 'Deadline ' + hmStr(x.deadlineTime || x.time) + ': ' + str(x.text) + media(x) });
+      if (c === 'deadline') return add({ ref: 'cap:' + x.id, from: 'ops', type: 'jadwal', line: true, title: 'Deadline', date: x.deadlineDate || x.date, time: hmStr(x.deadlineTime || x.time), text: 'Deadline ' + hmStr(x.deadlineTime || x.time) + ': ' + str(x.text) + (x.done ? ' [selesai]' : '') + media(x) + nte(x) });
       if (c === 'cashflow') return add({ ref: 'cap:' + x.id, from: 'ops', type: 'uang', line: true, title: 'Cashflow', date: x.date, time: hmStr(x.time), sens: ['keuangan'],
-        text: (x.time ? hmStr(x.time) + ' · ' : '') + ({ in: 'Masuk', out: 'Keluar', note: 'Catatan saldo' }[x.cashType] || str(x.cashType || '')) + (x.amount ? ' Rp' + Number(x.amount).toLocaleString('id-ID') : '') + ' · ' + str(x.text) });
+        text: (x.time ? hmStr(x.time) + ' · ' : '') + ({ in: 'Masuk', out: 'Keluar', note: 'Catatan saldo' }[x.cashType] || str(x.cashType || '')) + (x.amount ? ' Rp' + Number(x.amount).toLocaleString('id-ID') : '') + ' · ' + str(x.text) + nte(x) });
       // Capture "pribadi" selalu masuk C · Pribadi & sensitif.
-      add({ ref: 'cap:' + x.id, from: 'raw', type: 'cap', gl: 'Capture · ' + (CAPN[c] || c), title: 'Capture · ' + (CAPN[c] || c), date: x.date, time: hmStr(x.time), sens: c === 'pribadi' ? ['catatan pribadi'] : [], text: str(x.text) + media(x) });
+      add({ ref: 'cap:' + x.id, from: 'raw', type: 'cap', gl: 'Capture · ' + (CAPN[c] || c), title: 'Capture · ' + (CAPN[c] || c), date: x.date, time: hmStr(x.time), sens: c === 'pribadi' ? ['catatan pribadi'] : [], text: str(x.text) + (x.done ? ' [selesai]' : '') + media(x) + nte(x) });
     });
     out.sort((a, b) => a.ord - b.ord || (a.gl < b.gl ? -1 : a.gl > b.gl ? 1 : 0) || (a.und - b.und) || str(a.date).localeCompare(str(b.date)) || str(a.time).localeCompare(str(b.time)));
     return out;

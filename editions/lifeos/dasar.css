@@ -18,13 +18,15 @@ html.ds-on, html.ds-on body{overflow:hidden!important}
 .ds-h2{margin-top:14px}
 .ds-n{letter-spacing:0;text-transform:none;font-size:12.5px;padding:3px 9px;border-radius:10px;background:var(--bg-card-2,#E9EBF2);color:var(--text-main,#141826)}
 .ds-n.full{background:var(--lo-accent,#B5532E);color:#fff}
+html[data-theme="lo-gelap"] .ds-n.full{color:#1a150c}
+html[data-theme="lo-compact-malam"] .ds-n.full{color:#11142a}
 .ds-lbl{display:block;margin:0 2px 6px;font-size:14px;font-weight:700}
 .ds-hint{display:block;margin:6px 2px 0;font-size:12.5px;line-height:1.45;color:var(--text-muted,#5B6275)}
 .ds-dur{display:flex;gap:6px;margin:10px 0 0}
 .ds-btns{display:flex;gap:8px;margin-top:10px}
 .ds-btns .jb-b{flex:1;height:48px;padding:0 12px}
 .ds-now .ds-btns .jb-b:first-child{flex:1.5}
-.ds-c{min-height:38px;border:0;border-radius:19px;padding:0 13px;background:var(--bg-base,#F4F5F9);color:inherit;font:inherit;font-size:14px;font-weight:700;display:inline-flex;align-items:center;gap:4px;cursor:pointer;box-shadow:inset 0 0 0 1.5px var(--border-light,rgba(0,0,0,.12))}
+.ds-c{min-height:38px;border:0;border-radius:19px;padding:5px 13px;background:var(--bg-base,#F4F5F9);color:inherit;font:inherit;font-size:14px;font-weight:700;display:inline-flex;align-items:center;gap:4px;cursor:pointer;box-shadow:inset 0 0 0 1.5px var(--border-light,rgba(0,0,0,.12))}
 .ds-c.on{background:var(--lc-sel,#1C2140);color:var(--lc-sel-fg,#fff);box-shadow:none}
 .ds-chips{display:flex;flex-wrap:wrap;gap:6px}
 .ds-wc{margin-top:8px}
@@ -42,15 +44,8 @@ html.ds-on, html.ds-on body{overflow:hidden!important}
 .ds-count{font-family:var(--font-head,inherit);font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
 .ds-run.end b{color:var(--lo-accent,#B5532E)}
 .ds-tg{margin-top:4px;font-size:14.5px;line-height:1.45;overflow-wrap:anywhere}
-.ds-done{list-style:none;margin:12px 0 0;padding:10px 0 0;border-top:1px dashed var(--border-light,rgba(0,0,0,.14));font-size:13.5px;line-height:1.5}
-.ds-done li{overflow-wrap:anywhere}
 .ds-ta{min-height:64px}
-.ds-td{list-style:none;margin:0;padding:0}
-.ds-td li{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--border-light,rgba(0,0,0,.07));font-size:14.5px;line-height:1.35}
-.ds-td li:first-child{border-top:0}
-.ds-td li span{flex:1;min-width:0;overflow-wrap:anywhere}
-.ds-td li.done span{text-decoration:line-through;color:var(--text-muted,#5B6275)}
-.ds-tk{flex:none;width:30px;height:30px;border:0;border-radius:9px;background:transparent;box-shadow:inset 0 0 0 2px var(--border,rgba(0,0,0,.28));color:#fff;font:inherit;font-weight:800;cursor:pointer}
+.ds-tk{position:relative;flex:none;width:30px;height:30px;border:0;border-radius:9px;background:transparent;box-shadow:inset 0 0 0 2px var(--border,rgba(0,0,0,.28));color:var(--lc-sel-fg,#fff);font:inherit;font-weight:800;cursor:pointer}
 .ds-tk.on{background:var(--lc-sel,#1C2140);box-shadow:none}
 .ds-to{flex:none;width:40px;height:34px;border:0;border-radius:11px;background:var(--bg-card-2,#E9EBF2);color:inherit;font:inherit;font-size:17px;font-weight:800;cursor:pointer}
 .ds-day{display:flex;align-items:center;gap:10px}
@@ -90,7 +85,7 @@ html.ds-on, html.ds-on body{overflow:hidden!important}
 .ds-sub2{margin:12px 0 6px;font-size:12.5px;font-weight:800;color:var(--text-muted,#5B6275)}
 .ds-row2{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .ds-sm{align-self:center;margin-right:2px;font-size:12.5px;font-weight:700;color:var(--text-muted,#5B6275)}
-.ds-c.sm{min-height:34px;padding:0 11px;font-size:13px}
+.ds-c.sm{min-height:34px;padding:4px 11px;font-size:13px}
 .ds-q{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin:0 0 8px;font-size:14.5px;font-weight:700;line-height:1.45}
 .ds-mini{flex:none;min-height:34px;border:0;border-radius:12px;padding:0 10px;background:var(--bg-card-2,#E9EBF2);color:inherit;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
 .ds-list{list-style:none;margin:12px 0 0;padding:0}
@@ -161,3 +156,28 @@ html.ds-on, html.ds-on body{overflow:hidden!important}
 .ds-nt.on{background:var(--lc-sel,#1C2140);color:var(--lc-sel-fg,#fff);box-shadow:none}
 .ds-nt.on small{color:inherit;opacity:.82}
 .ds-nt:last-child:nth-child(odd){grid-column:1/-1}
+/* 1.9.2 · tiap baris: coret yang selesai + tambahan catatan */
+.ds-list.ds-l0{margin-top:0}
+.ds-list.ds-done{border-top:1px dashed var(--border-light,rgba(0,0,0,.14));padding-top:4px}
+.ds-list li.ds-ses{font-size:13.5px;color:var(--text-muted,#5B6275)}
+.ds-list li.ds-e{gap:10px;padding:10px 0 6px}
+.ds-tk::after{content:"";position:absolute;inset:-7px}
+.ds-ck{flex:none;width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800;color:var(--lo-accent,#B5532E)}
+.ds-tx{padding-top:4px;font-size:14.5px;line-height:1.45;white-space:pre-line;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:8;overflow:hidden}
+.ds-tx.hid{font-style:italic;color:var(--text-muted,#5B6275)}
+.ds-li>small:first-child{padding-top:4px}
+.ds-li>small:first-child+.ds-tx{padding-top:1px}
+.ds-e.done>.ds-li>.ds-tx{text-decoration:line-through;color:var(--text-muted,#5B6275)}
+.ds-nl{margin:6px 0 2px;padding-left:9px;border-left:2px solid var(--border,rgba(0,0,0,.25))}
+.ds-no{display:flex;align-items:flex-start;gap:6px;padding:2px 0;font-size:13.5px;line-height:1.45}
+.ds-no span{flex:1;min-width:0;padding-top:3px;white-space:pre-line;overflow-wrap:anywhere}
+.ds-no em{padding-top:5px}
+.ds-no .ds-x{min-width:30px;height:28px;font-size:15px;background:none}
+.ds-no .ds-x.arm{background:var(--lc-sel,#1C2140);font-size:12.5px}
+.ds-mt{display:flex;flex-wrap:wrap;align-items:center;column-gap:10px;min-height:34px;font-size:12.5px;color:var(--text-muted,#5B6275)}
+.ds-add{min-height:34px;border:0;padding:0 2px;background:none;color:var(--text-main,#141826);font:inherit;font-size:13px;font-weight:800;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.ds-mt>.ds-add:first-child{margin-left:-2px}
+.ds-nb{margin:2px 0 8px}
+.ds-nb .jb-ta{min-height:60px}
+.ds-nb .ds-btns{margin-top:6px}
+.ds-nb .ds-btns .jb-b{height:44px}
